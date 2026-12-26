@@ -1,0 +1,194 @@
+'use strict';
+// Bäume, Gras, Autos und Straßenmöbel. Nahe Dinge kommen aus gemeinsamen Vorräten, ferne Bäume sind Tafeln.
+let BAUM, MOD; const vorrat = {}, LEER = new THREE.Vector3();
+const BLATT = { t: { linde: [.62, .66, .50], eiche: [.58, .60, .42], birke: [.72, .74, .50], kiefer: [.46, .52, .40], busch: [.58, .62, .46], waldbaum: [.60, .66, .46] } };
+const ARTEN = ['linde', 'eiche', 'birke', 'kiefer', 'busch', 'waldbaum'];
+
+function netzAus(d) {
+  const g = new THREE.BufferGeometry(), P = auspacken(d.p, Int16Array), N = auspacken(d.n, Int8Array), p = new Float32Array(P.length), s = d.m / 32767; for (let i = 0; i < P.length; i++) p[i] = P[i] * s;
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3, true));
+  if (d.u) { const U2 = auspacken(d.u, Int16Array), u = new Float32Array(U2.length); for (let i = 0; i < u.length; i++) u[i] = U2[i] / 32767 * d.um; g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); }
+  if (d.a) g.setAttribute('ao', new THREE.BufferAttribute(auspacken(d.a, Uint8Array), 1, true)); g.setIndex(new THREE.BufferAttribute(auspacken(d.i, Uint16Array), 1)); return g;
+}
+/** Teile zu einer Form verbinden: [Geometrie, Farbe, [x,y,z], [sx,sy,sz], [Rauheit, Metall, Leuchten], [rx,ry,rz]] */
+function form(teile) {
+  const pos = [], nor = [], col = [], rm = [], c = new THREE.Color(), M = new THREE.Matrix4(), q = new THREE.Quaternion();
+  for (const [geo, farbe, o, gr = [1, 1, 1], art = [.6, 0, 0], dr = [0, 0, 0]] of teile) {
+    const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.applyMatrix4(M.compose(new THREE.Vector3(...o), q.setFromEuler(new THREE.Euler(...dr)), new THREE.Vector3(...gr))); c.set(farbe);
+    for (const v of g.attributes.position.array) pos.push(v); for (const v of g.attributes.normal.array) nor.push(v); for (let i = 0; i < g.attributes.position.count; i++) { col.push(c.r, c.g, c.b); rm.push(...art); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('rm', new THREE.Float32BufferAttribute(rm, 3)); return g;
+}
+const kiste = new THREE.BoxGeometry(1, 1, 1), rohr = new THREE.CylinderGeometry(1, 1, 1, 10, 1), kugelF = new THREE.SphereGeometry(1, 14, 10), mastR = new THREE.CylinderGeometry(.62, 1, 1, 10, 1, true);
+const MET = [.45, .7, 0], LACK = [.4, .1, 0], PLA = [.6, 0, 0], HOLZ = [.75, 0, 0];
+// Bank: Sitzfläche zeigt nach +x, Lehne steht bei -x
+const BANK = [...[0, 1, 2, 3].map(i => [kiste, '#7d5a3a', [-.21 + i * .125, .45, 0], [.105, .04, 1.8], HOLZ]), ...[0, 1, 2].map(i => [kiste, '#7d5a3a', [-.30 - i * .035, .62 + i * .125, 0], [.035, .1, 1.8], HOLZ, [0, 0, .26]]), ...[-.7, .7].flatMap(z => [[kiste, '#2d3236', [-.02, .21, z], [.44, .05, .05], MET], [kiste, '#2d3236', [.16, .21, z], [.05, .43, .05], MET], [kiste, '#2d3236', [-.2, .21, z], [.05, .43, .05], MET], [kiste, '#2d3236', [-.33, .66, z], [.03, .5, .05], MET, [0, 0, .26]]])];
+const FORMEN = {
+  laterne: () => form([[mastR, '#7e8683', [0, 2.9, 0], [.085, 5.8, .085], MET], [rohr, '#7e8683', [0, .45, 0], [.105, .9, .105], MET], [rohr, '#7e8683', [.42, 5.86, 0], [.032, .9, .032], MET, [0, 0, Math.PI / 2 - .12]], [kiste, '#6d7472', [1.05, 5.93, 0], [.74, .09, .25], LACK, [0, 0, .06]], [kiste, '#ffe0b0', [1.08, 5.875, 0], [.56, .03, .19], [.3, 0, 14], [0, 0, .06]]]),
+  ampel: () => {
+    const t = [[mastR, '#8b918f', [0, 1.75, 0], [.075, 3.5, .075], MET]], dach = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true, Math.PI * .5, Math.PI);
+    t.push([kiste, '#15181a', [-.13, 2.95, 0], [.17, .92, .31], PLA], [kiste, '#e9e9e4', [-.05, 2.95, 0], [.02, 1.02, .41], PLA]);
+    [['#ff2010', 3.24, 2], ['#ffb000', 2.95, 3], ['#10ff70', 2.66, 4]].forEach(([f, y, k]) => { t.push([rohr, f, [-.222, y, 0], [.105, .02, .105], [.25, 0, k], [0, 0, Math.PI / 2]], [dach, '#101214', [-.29, y, 0], [.12, .16, .12], PLA, [Math.PI, 0, Math.PI / 2]]); });
+    return form([...t, [kiste, '#e8c31c', [.0, 1.15, .1], [.12, .2, .07], PLA]]);
+  },
+  halt: () => form([[rohr, '#8b918f', [0, 1.35, 0], [.035, 2.7, .035], MET], [rohr, '#f2c811', [0, 2.72, 0], [.235, .03, .235], LACK, [Math.PI / 2, 0, 0]], [rohr, '#0b6b3a', [0, 2.72, 0], [.25, .024, .25], LACK, [Math.PI / 2, 0, 0]], ...[-1, 1].flatMap(s => [[kiste, '#0b6b3a', [-.07, 2.72, s * .018], [.045, .24, .006], LACK], [kiste, '#0b6b3a', [.07, 2.72, s * .018], [.045, .24, .006], LACK], [kiste, '#0b6b3a', [0, 2.72, s * .018], [.1, .045, .006], LACK]]), [kiste, '#f4f4f2', [0, 1.55, 0], [.36, .5, .03], LACK]]),
+  haus: () => form([...[[-1.9, -.65], [-1.9, .65], [1.9, -.65], [0, -.65]].map(([x, z]) => [kiste, '#3c4246', [x, 1.2, z], [.07, 2.4, .07], MET]), [kiste, '#3c4246', [0, 2.44, 0], [4.2, .1, 1.7], MET], [kiste, '#dfe3e4', [0, 2.38, 0], [4.0, .03, 1.5], [.4, 0, .9]], [kiste, '#7a5638', [-.2, .48, -.4], [2.4, .05, .36], HOLZ], [kiste, '#3c4246', [-1.1, .23, -.4], [.05, .46, .3], MET], [kiste, '#3c4246', [.7, .23, -.4], [.05, .46, .3], MET], [kiste, '#e8ecee', [1.9, 1.2, 0], [.09, 1.75, 1.1], [.2, 0, 1.6]], [kiste, '#b4552c', [1.952, 1.2, 0], [.01, 1.6, .98], [.3, 0, 1.2]], [kiste, '#3c4246', [0, .08, -.65], [3.8, .06, .05], MET]]),
+  scheibe: () => { const g = new THREE.BufferGeometry(), p = [], n = []; for (const [a, b, c] of [[[-1.87, .15, -.65], [1.87, .15, -.65], 0], [[-1.9, .15, -.62], [-1.9, .15, .62], 1]]) { const q = [a, b, [b[0], 2.3, b[2]], [a[0], 2.3, a[2]]]; for (const i of [0, 1, 2, 0, 2, 3]) { p.push(...q[i]); n.push(...(c ? [1, 0, 0] : [0, 0, 1])); } } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); return g; },
+  bank: () => form(BANK), bankplatte: () => form([...BANK, [kiste, '#6b655b', [0, -.25, 0], [1.24, .5, 2.2], [.9, 0, 0]]]), // Platte reicht bis an den Wegrand, Oberkante bei 0
+  korb: () => form([[rohr, '#6a7276', [.24, .55, 0], [.028, 1.1, .028], MET], [mastR, '#d9641a', [0, .72, 0], [.2, .55, .2], PLA, [Math.PI, 0, 0]], [rohr, '#1b1d1e', [0, .985, 0], [.19, .02, .19], PLA], [rohr, '#d9641a', [0, 1.02, 0], [.21, .03, .21], PLA]]),
+  post: () => form([[kiste, '#f2c200', [0, 1.02, 0], [.36, .62, .5], LACK], [rohr, '#f2c200', [0, 1.33, 0], [.18, .5, .1], LACK, [Math.PI / 2, 0, 0]], [kiste, '#17181a', [.182, 1.2, 0], [.01, .035, .34], PLA], [kiste, '#17181a', [.182, 1.0, .02], [.01, .1, .2], PLA], [kiste, '#4a4f52', [0, .36, 0], [.09, .72, .09], MET]]),
+  zebra: () => form([[rohr, '#8b918f', [0, 1.2, 0], [.03, 2.4, .03], MET], [kiste, '#1552a8', [0, 2.35, 0], [.03, .6, .6], LACK], [kiste, '#f4f4f2', [-.018, 2.35, 0], [.006, .4, .44], LACK, [0, 0, 0]], [kiste, '#15181a', [-.024, 2.34, .02], [.006, .22, .05], LACK, [.2, 0, 0]], [kugelF, '#15181a', [-.022, 2.48, -.01], [.006, .03, .03], LACK], ...[-.14, -.05, .04, .13].map(z => [kiste, '#15181a', [-.024, 2.2, z], [.006, .06, .045], LACK])])
+};
+
+/** Vorrat gleicher Dinge rund um den Spieler */
+class Schwarm {
+  constructor(name, geo, mat, max, weite, o = {}) {
+    const m = this.m = new THREE.InstancedMesh(geo, mat, max); m.frustumCulled = false; m.count = 0; m.castShadow = !!o.schatten; m.receiveShadow = o.empf !== false; Object.assign(this, { name, max, weite, ab: o.ab || 0, farben: o.farben }); if (o.tiefe) m.customDepthMaterial = o.tiefe;
+    if (o.farben) { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); this.c = o.farben.map(f => new THREE.Color(...[].concat(f))); } szene.add(m); vorrat[o.schluessel || name] = this;
+  }
+  fuellen(x, z, ax, az) {
+    const m = this.m, A = m.instanceMatrix.array, w2 = this.weite ** 2, a2 = this.ab ** 2; let n = 0; m.position.set(ax, 0, az);
+    for (const T of kacheln.values()) {
+      const L = T.dinge && T.dinge[this.name]; if (!L || !T.gruppe.parent || abstand(T, x, z) > this.weite) continue;
+      for (let i = 0; i < L.length && n < this.max; i += 8) { // x, y, z, Drehung, Größe, Höhe, Neigung, Farbe
+        const d = (L[i] - x) ** 2 + (L[i + 2] - z) ** 2; if (d > w2 || d < a2) continue; const c = Math.cos(L[i + 3]), s = Math.sin(L[i + 3]), g = L[i + 4], k = n * 16, cn = Math.cos(L[i + 6]), sn = Math.sin(L[i + 6]);
+        A[k] = c * cn * g; A[k + 1] = sn * g; A[k + 2] = -s * cn * g; A[k + 3] = 0; A[k + 4] = -c * sn * g; A[k + 5] = cn * g * L[i + 5]; A[k + 6] = s * sn * g; A[k + 7] = 0; A[k + 8] = s * g; A[k + 9] = 0; A[k + 10] = c * g; A[k + 11] = 0; A[k + 12] = L[i] - ax; A[k + 13] = L[i + 1]; A[k + 14] = L[i + 2] - az; A[k + 15] = 1;
+        if (this.farben) { const f = this.c[L[i + 7] % this.c.length], q = m.instanceColor.array; q[n * 3] = f.r; q[n * 3 + 1] = f.g; q[n * 3 + 2] = f.b; } n++;
+      }
+    }
+    m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  }
+}
+const LACKE = ['#c9cdd0', '#1b1d21', '#6f767b', '#5c1216', '#142d54', '#e4e4e1', '#2f3940', '#23402c', '#8a8f92', '#9c1c1c', '#d8d5cc', '#0d1016'];
+const TOENE = [[1, 1, 1], [1.12, 1.08, .92], [.88, .95, .85], [1.18, 1.10, .80], [.80, .88, .84], [1.05, .98, .8]];
+const WIND = 'vec3 bp=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float wi=sin(uZeit*1.1+bp.x*.13+bp.z*.17)+.5*sin(uZeit*2.3+bp.x*.31);transformed.xz+=vec2(.8,.6)*wi*pow(max(position.y,0.)*.1,1.7)*.14;vWeg=distance(cameraPosition.xz,bp.xz)/uBaumNah;';
+const IGNF = 'float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}';
+
+function autoForm(d, fern, nr) {
+  const g = netzAus(fern ? d.fern : d.nah), n = g.attributes.position.count, P = [...g.attributes.position.array], N = [...g.attributes.normal.array].map(v => v / 127), U2 = Array(n * 2).fill(0), T = Array(n * 2).fill(0).map((_, i) => i & 1 ? 0 : nr), I = [...g.index.array], [v, h, r] = d.rad, k = fern ? 10 : 22;
+  for (const x of [v, h]) for (const s of [-1, 1]) for (const [r2, tief] of [[r, .0], [r, .21]].slice(0, 1)) {
+    const a = P.length / 3, za = s * (d.w - .02), zi = s * (d.w - .24); P.push(x, r, za + s * -.02); N.push(0, 0, s); U2.push(0, 0); T.push(nr, 1);
+    for (let i = 0; i <= k; i++) { const w = i / k * 6.28318, c = Math.cos(w), t = Math.sin(w); P.push(x + c * r2, r + t * r2, za); N.push(c * .4, t * .4, s); U2.push(c, t); T.push(nr, 1); P.push(x + c * r2, r + t * r2, zi); N.push(c, t, 0); U2.push(c * 1.02, t * 1.02); T.push(nr, 1); }
+    for (let i = 0; i < k; i++) { const p = a + 1 + i * 2; s > 0 ? I.push(a, p, p + 2, p, p + 1, p + 2, p + 1, p + 3, p + 2) : I.push(a, p + 2, p, p, p + 2, p + 1, p + 1, p + 2, p + 3); }
+  }
+  const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); e.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); e.setAttribute('uv', new THREE.Float32BufferAttribute(U2, 2)); e.setAttribute('teil', new THREE.Float32BufferAttribute(T, 2)); e.setIndex(I); return e;
+}
+let blattTex, fernU, grasU;
+async function naturLaden() {
+  const tex = (b, srgb, art = 8) => { const t = new THREE.Texture(b); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = art; t.needsUpdate = true; return t; };
+  const [B, M, auto, maske, ff, fn, ...zw] = await Promise.all([json('bilder/baeume.json'), json('bilder/modelle.json'), ...['auto.jpg', 'auto_maske.png', 'fern_farbe.webp', 'fern_normale.webp', 'zweig_linde.png', 'zweig_eiche.png', 'zweig_birke.png', 'zweig_kiefer.png'].map(n => foto('bilder/' + n))]);
+  BAUM = B; MOD = M; blattTex = zw.map(b => tex(b, true, 4)); const A2C = Q.msaa > 0;
+
+  // Nahe Bäume
+  const flug = 'attribute float ao;varying float vAo,vWeg;varying vec2 vTu;uniform float uBaumNah;';
+  const weg = 'if(ign(gl_FragCoord.xy)>1.-smoothstep(.84,1.,vWeg))discard;';
+  const holz = pbr({}, s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + flug).replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo=ao;vTu=uv;' + WIND);
+    einsetzen(s, weg + ACHSEN + 'vec2 u=vTu*vec2(2.,.6);Stoff g=stoffG(17.,u,dFdx(u),dFdy(u));alb=g.f*1.5;ra=.9;gRaum=vAo;nW=normalize(N+T*g.n.x*.8);', IGNF + 'varying float vAo,vWeg;varying vec2 vTu;');
+  }, 'holz');
+  ARTEN.forEach((a, i) => {
+    const t = blattTex[[0, 1, 2, 3, 0, 0][i]], ton = BLATT.t[a];
+    const laub = pbr({ side: THREE.DoubleSide, alphaToCoverage: A2C }, s => {
+      s.uniforms.uBl = { value: t }; s.uniforms.uTon = { value: new THREE.Color(...ton) };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + flug).replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo=ao;vTu=uv;' + WIND + 'transformed+=normal*sin(uZeit*2.7+dot(position,vec3(3.1,2.3,4.7)))*.03;');
+      einsetzen(s, weg + `vec4 bl=texture2D(uBl,vTu);${A2C ? 'float al=smoothstep(.34,.34+max(fwidth(bl.a),.02),bl.a);if(al<=0.)discard;diffuseColor.a=al;' : 'if(bl.a<.42)discard;'}vec3 N=normalize(vWN),nW=N,em=vec3(0.),alb=bl.rgb*uTon*mix(.45,1.,vAo)*vColor;float ra=.62,me=0.;gRaum=mix(.5,1.,vAo);gSchatten=1.;gGlanz=.03;`, IGNF + 'varying float vAo,vWeg;varying vec2 vTu;uniform sampler2D uBl;uniform vec3 uTon;float gSchatten;');
+      s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');
+    }, 'laub' + A2C, true);
+    const G = B.arten[i].teile, max = i === 4 ? 420 : i === 5 ? Math.max(260, NAHE * 1.4 | 0) : 260;
+    new Schwarm('b' + i, netzAus(G.holz), holz, max, Q.baumNah + 12, { schluessel: 'holz' + i }); new Schwarm('b' + i, netzAus(G.laub), laub, max, Q.baumNah + 12, { schluessel: 'laub' + i, farben: TOENE });
+  });
+
+  // Ferne Bäume als Tafeln mit acht Ansichten
+  fernU = { uFf: { value: tex(ff, true, 4) }, uFn: { value: tex(fn, false, 2) }, uBr: { value: B.arten.map(a => new THREE.Vector2(a.br, a.bh || a.br * 2)) }, uTo: { value: ARTEN.map(a => new THREE.Vector3(...BLATT.t[a])) } };
+  const FV = 'attribute vec4 iA,iB;varying vec2 vU1,vU2;varying vec4 vF;varying vec3 vTo;uniform vec2 uBr[6];uniform vec3 uTo[6];';
+  const FB = zu => `vec3 bp=iA.xyz+modelMatrix[3].xyz;vec2 r=normalize((${zu}).xz);int ar=int(iB.y);vec2 br=uBr[ar]*iA.w;vec3 transformed=iA.xyz+vec3(r.y,0.,-r.x)*position.x*br.x+vec3(0.,position.y*br.y*iB.w,0.);
+    float k=(atan(r.x,r.y)-iB.x)/6.2831853*8.,k0=floor(k),lu=position.x*.5+.5;vF=vec4(k-k0,distance(cameraPosition.xz,bp.xz),iB.x,position.y);vec2 lv=vec2(lu*.984+.008,1.-(float(ar)+1.-position.y*.984-.008)/6.);vU1=vec2((mod(k0,8.)+lv.x)/8.,lv.y);vU2=vec2((mod(k0+1.,8.)+lv.x)/8.,lv.y);
+    vec3 f=vec3(fract(iB.z*7.),fract(iB.z*13.),fract(iB.z*29.));vTo=uTo[ar]*mix(vec3(.82,.88,.80),vec3(1.18,1.10,.92),f.x);`;
+  const fern = pbr({ side: THREE.DoubleSide, alphaToCoverage: A2C }, s => {
+    Object.assign(s.uniforms, fernU); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + FV).replace('#include <begin_vertex>', FB('cameraPosition-bp'));
+    einsetzen(s, `float ig=ign(gl_FragCoord.xy);if(ig<=1.-smoothstep(.84,1.,vF.y/uBaumNah))discard;vec2 q=fract(ig*7.31+.13)<smoothstep(.25,.75,vF.x)?vU2:vU1;float lo=clamp(log2(vF.y*.012),0.,4.);vec4 bl=textureLod(uFf,q,lo);
+      ${A2C ? 'float al=smoothstep(.30,.62,bl.a*(1.+lo*.25));if(al<=.02)discard;diffuseColor.a=al;' : 'if(bl.a*(1.+lo*.25)<.45)discard;'}
+      vec3 o=normalize(textureLod(uFn,q,lo).rgb*2.-1.);float c=cos(vF.z),si=sin(vF.z);vec3 nW=vec3(o.x*c+o.z*si,o.y,-o.x*si+o.z*c),em=vec3(0.),alb=bl.rgb*vTo;float ra=.75,me=0.;gRaum=mix(.45,1.,smoothstep(.1,.8,vF.w));gGlanz=.02;`, IGNF + 'varying vec2 vU1,vU2;varying vec4 vF;varying vec3 vTo;uniform sampler2D uFf,uFn;uniform float uBaumNah;');
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=vec3(0.,0.,1.);vec3 nonPerturbedNormal=normal;');
+  }, 'fern' + A2C, true);
+  const fernTiefe = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+  fernTiefe.onBeforeCompile = s => { Object.assign(s.uniforms, U, fernU); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSonne;' + FV).replace('#include <begin_vertex>', FB('uSonne')); s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec2 vU1,vU2;varying vec4 vF;uniform sampler2D uFf;void main() {if(texture2D(uFf,vF.x>.5?vU2:vU1).a<.45)discard;'); };
+  const tafel = new THREE.BufferGeometry(); tafel.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); tafel.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); tafel.setIndex([0, 1, 2, 0, 2, 3]);
+  Object.assign(fernU, { mat: fern, tiefe: fernTiefe, tafel });
+
+  // Autos
+  const at = tex(auto, true), am = tex(maske, false); const autoMat = pbr({}, s => {
+    s.uniforms.uAt = { value: at }; s.uniforms.uAm = { value: am };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 teil,iRoll;varying vec2 vTeil,vTu;varying vec3 vO,vOn;varying float vLi;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTeil=teil;vTu=uv;vO=position;vOn=normal;vLi=iRoll.y;if(teil.y>.5){float rc=cos(iRoll.x),rs=sin(iRoll.x);vTu=vec2(uv.x*rc-uv.y*rs,uv.x*rs+uv.y*rc);}'); // iRoll: Raddrehung und Licht, nur bei fahrenden Autos gesetzt
+    einsetzen(s, `vec3 N=normalize(vWN),nW=N,em=vec3(0.),alb=vColor;float ra=.24,me=.25,ent=distance(cameraPosition,vWelt);gGlanz=.05;
+      if(vTeil.y>.5){float r=length(vTu),a=atan(vTu.y,vTu.x);float sp=smoothstep(.55,.35,abs(fract(a/1.2566+.5)-.5)*2.*(1.+r*.3));bool fe=r<.70;alb=fe?mix(vec3(.02),vec3(.55),max(sp,smoothstep(.60,.64,r))*step(.12,r)+step(r,.12)):vec3(.018);ra=fe?.32:.85;me=fe?.7:0.;gGlanz=.03;}
+      else{vec3 n=normalize(vOn);float y=clamp(vO.y/2.05,0.,1.);vec2 q=vec2(-1.);if(abs(n.z)>.6)q=vec2((vO.x+2.6)/5.2,(1.-y)*.5);else if(n.x>.3)q=vec2((1.1-vO.z)/4.4,.5+(1.-y)*.5);else if(n.x<-.3)q=vec2(.5+(vO.z+1.1)/4.4,.5+(1.-y)*.5);
+        if(q.x>=0.){vec2 u=vec2(clamp(q.x,.001,.999),1.-(vTeil.x+clamp(q.y,.001,.999))/3.);float lo=clamp(log2(ent*.22),0.,6.);vec3 c=textureLod(uAt,u,lo).rgb,m=textureLod(uAm,u,lo).rgb;alb=mix(c,vColor*c*4.4,smoothstep(.3,.7,m.r));if(m.g>.5){alb=vec3(.012,.016,.018);ra=.04;me=0.;gGlanz=.10;}else if(m.b>.5){ra=.12;me=0.;gGlanz=.08;bool br=vLi>1.5;float an=br?vLi-2.:vLi;if(n.x>.3)em=vec3(1.,.93,.78)*an*mix(1.2,5.,uNacht);else if(n.x<-.3)em=vec3(1.,.03,.015)*(an*.5+(br?2.2:0.));}else if(m.r<.5){ra=.6;me=0.;}}
+        alb*=mix(.55,1.,smoothstep(.15,.75,vO.y))*mix(1.,.93,fbm(vO.xz*3.+vWelt.xz));gRaum=mix(.35,1.,smoothstep(.1,.7,vO.y));}
+      ra=mix(ra,ra*.6,uNass);`, 'varying vec2 vTeil,vTu;varying vec3 vO,vOn;varying float vLi;uniform sampler2D uAt,uAm;');
+  }, 'auto');
+  M.autos.forEach((a, i) => { new Schwarm('auto' + i, autoForm(a, 0, i), autoMat, 40, FERN ? 16 : 32, { schluessel: 'nah' + i, schatten: true, farben: LACKE }); new Schwarm('auto' + i, autoForm(a, 1, i), autoMat, 260, FERN ? 170 : 300, { schluessel: 'fern' + i, ab: FERN ? 16 : 32, schatten: true, farben: LACKE }); });
+  // Straßenmöbel
+  const w = FERN ? .55 : 1; for (const [n, max, weit] of [['laterne', 420, 380], ['ampel', 90, 260], ['halt', 40, 160], ['haus', 24, 200], ['bank', 80, 110], ['bankplatte', 80, 110], ['korb', 60, 90], ['post', 12, 120], ['zebra', 30, 130]]) new Schwarm(n, FORMEN[n](), dingMat, max, weit * w, { schatten: true });
+  new Schwarm('haus', FORMEN.scheibe(), pbr({ color: '#0d1214', roughness: .04, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false }, null, 'scheibe'), 24, 200 * w, { schluessel: 'scheibe', empf: false });
+  if (Q.gras) grasBauen();
+}
+
+// ---------- Gras rund um den Spieler; Höhe und Bewuchs liest der Shader aus Texturen
+const GF = 128, GN = 256; let grasMaske, grasHoehe, grasMitte = null;
+function grasBauen() {
+  const r = zufall(11), P = [], NN = [], UV = [], I = [], HB = 6;
+  for (let b = 0; b < HB; b++) { const a = r() * 6.28, d = Math.sqrt(r()) * .13, x = Math.cos(a) * d, z = Math.sin(a) * d, w = r() * 6.28, br = .0065 + r() * .005, h = .55 + r() * .6, bg = .25 + r() * .5, c = Math.cos(w), s = Math.sin(w), o = P.length / 3; for (const [t, q] of [[0, -1], [0, 1], [.55, -.8], [.55, .8], [1, 0]]) { const bi = bg * t * t * .28; P.push(x + c * q * br - s * bi, t * h, z + s * q * br + c * bi); NN.push(-s * .4, 1, c * .4); UV.push(q, t); } I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); }
+  const g = new THREE.InstancedBufferGeometry(), n = Math.round(26000 * Q.gras), iG = new Float32Array(n * 4); for (let i = 0; i < n; i++) { iG[i * 4] = r(); iG[i * 4 + 1] = r(); iG[i * 4 + 2] = r() * 6.28; iG[i * 4 + 3] = r(); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(NN, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.setAttribute('iG', new THREE.InstancedBufferAttribute(iG, 4)); g.instanceCount = n;
+  grasMaske = new THREE.DataTexture(new Uint8Array(GN * GN), GN, GN, THREE.RedFormat); grasMaske.minFilter = grasMaske.magFilter = THREE.LinearFilter; const gh = Math.ceil(GF / HR) + 3; grasHoehe = new THREE.DataTexture(new Float32Array(gh * gh), gh, gh, THREE.RedFormat, THREE.FloatType); grasHoehe.needsUpdate = true;
+  grasU = { uGm: { value: grasMaske }, uHt: { value: grasHoehe }, uHo: { value: new THREE.Vector3(HX, HZ, HR) }, uGo: { value: new THREE.Vector2() }, uGc: { value: new THREE.Vector2() }, uGr: { value: 50 } };
+  const m = pbr({ side: THREE.DoubleSide }, s => {
+    Object.assign(s.uniforms, grasU);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+      attribute vec4 iG;uniform sampler2D uGm;uniform highp sampler2D uHt;uniform vec3 uHo,uRad;uniform vec2 uGo,uGc;uniform float uGr;varying vec2 vTu;varying float vHo;
+      float hoch(vec2 w){vec2 q=(w-uHo.xy)/uHo.z;ivec2 i=ivec2(floor(q));vec2 f=fract(q);float a=texelFetch(uHt,i,0).r,b=texelFetch(uHt,i+ivec2(1,0),0).r,c=texelFetch(uHt,i+ivec2(0,1),0).r,d=texelFetch(uHt,i+ivec2(1,1),0).r;return f.x+f.y<=1.?a+(b-a)*f.x+(c-a)*f.y:d+(c-d)*(1.-f.x)+(b-d)*(1.-f.y);}`)
+      .replace('#include <begin_vertex>', `vec2 gg=iG.xy*uGr,gw=gg+uGr*floor((uGc-gg)/uGr+.5);float dm=texture2D(uGm,(gw-uGo)/${GF}.).r,df=distance(gw,uGc)/(uGr*.5);float gh=(dm<.12||iG.w>dm*1.7+.12)?0.:mix(.05,.30,smoothstep(.45,.95,dm))*(.65+.7*fract(iG.w*17.))*(1.-smoothstep(.72,1.,df));
+      float gc=cos(iG.z),gs=sin(iG.z);vec3 lp=position;float br=1.+df*2.2;lp.xz*=mix(1.,br,.5);vec3 transformed=vec3(lp.x*gc-lp.z*gs,lp.y*gh,lp.x*gs+lp.z*gc);float wi=sin(uZeit*1.7+gw.x*.35+gw.y*.22)+.4*sin(uZeit*4.1+gw.x*1.3);transformed.xz+=vec2(.8,.6)*wi*.16*gh*lp.y*lp.y;
+      vec2 dr=gw+transformed.xz-uRad.xz;float dl=length(dr);transformed.xz+=dr/max(dl,.01)*smoothstep(.45,.0,dl)*.2*lp.y;transformed.y*=mix(.35,1.,smoothstep(.1,.45,dl));transformed*=step(.001,gh);transformed+=vec3(gw.x,hoch(gw),gw.y);vTu=vec2(uv.x,uv.y);vHo=gh;`);
+    einsetzen(s, `vec3 N=vec3(0.,1.,0.),nW=normalize(mix(vec3(0.,1.,0.),vWN,.45)),em=vec3(0.);float r2=fbm(vWelt.xz*.045),r3=rausch(vWelt.xz*.35);vec3 alb=vec3(.078,.115,.026)*mix(vec3(.74,.66,.80),vec3(1.22,.92,1.05),r2)*mix(.86,1.12,r3)*mix(.55,1.55,vTu.y);float ra=.6,me=0.;gRaum=mix(.6,1.,vTu.y);gGlanz=.02;gF90=.1;`, 'varying vec2 vTu;varying float vHo;');
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=vec3(0.,0.,1.);vec3 nonPerturbedNormal=normal;');
+  }, 'gras', true);
+  const M = new THREE.Mesh(g, m); M.frustumCulled = false; M.receiveShadow = true; szene.add(M); vorrat.gras = { m: M };
+}
+function grasNachfuehren(x, z) {
+  if (!grasU) return; const f = 9; grasU.uGc.value.set(x + Math.sin(R0.kurs) * f, z - Math.cos(R0.kurs) * f);
+  if (grasMitte && Math.hypot(grasMitte[0] - x, grasMitte[1] - z) < 14 && grasMitte[2] === kachelStand) return; grasMitte = [x, z, kachelStand]; const s = GF / GN, x0 = Math.floor((x - GF / 2) / s) * s, z0 = Math.floor((z - GF / 2) / s) * s, d = grasMaske.image.data; d.fill(0); grasU.uGo.value.set(x0, z0);
+  for (const T of kacheln.values()) { if (!T.wuchs) continue; const X = T.kx * K, Z2 = T.kz * K, i0 = Math.max(0, Math.ceil((X - x0) / s)), i1 = Math.min(GN, Math.ceil((X + K - x0) / s)), j0 = Math.max(0, Math.ceil((Z2 - z0) / s)), j1 = Math.min(GN, Math.ceil((Z2 + K - z0) / s)), W = T.wuchs, n = T.wuchsN, q = n / (K + 80); for (let j = j0; j < j1; j++) { const r = ((z0 + (j + .5) * s - Z2 + 40) * q | 0) * n; for (let i = i0; i < i1; i++) d[j * GN + i] = W[r + ((x0 + (i + .5) * s - X + 40) * q | 0)]; } }
+  grasMaske.needsUpdate = true;
+  const h = grasHoehe.image, u = Math.min(HN - h.width, Math.max(0, Math.floor((x0 - HX) / HR) - 1)), v = Math.min(HM - h.height, Math.max(0, Math.floor((z0 - HZ) / HR) - 1)); // Ausschnitt des Geländes unter dem Gras
+  for (let j = 0; j < h.height; j++) for (let i = 0; i < h.width; i++) h.data[j * h.width + i] = HD[(v + j) * HN + u + i] * HS; grasHoehe.needsUpdate = true; grasU.uHo.value.set(HX + u * HR, HZ + v * HR, HR);
+}
+
+// ---------- Vorräte nachfüllen und die nächsten Laternen leuchten lassen
+/** In dichtem Wald rückt der Wechsel vom Modell zur Tafel näher heran, damit nicht zu viele Modelle zu zeichnen sind. */
+const NAHE = Math.round((Q.baumNah + 12) ** 1.7 / 4);
+function waldDichte(x, z, sprung) {
+  const w = Q.baumNah + 12, ringe = new Uint16Array(w + 1 >> 1); let n = 0, i = 0;
+  for (const T of kacheln.values()) if (T.dinge && T.gruppe.parent && abstand(T, x, z) < w) for (const a of [0, 1, 2, 3, 5]) { const L = T.dinge['b' + a]; if (L) for (let i = 0; i < L.length; i += 8) { const d = (L[i] - x) ** 2 + (L[i + 2] - z) ** 2; if (d < w * w) ringe[Math.sqrt(d) / 2 | 0]++; } }
+  while (i < ringe.length && n + ringe[i] <= NAHE) n += ringe[i++]; const u = U.uBaumNah, ziel = Math.min(Q.baumNah, Math.max(16, i * 2 - 12));
+  u.value = Math.max(u.value - 2.5, Math.min(u.value + 2.5, ziel)); n = 0; for (let k = 0; k < (u.value + 12) / 2 && k < ringe.length; k++) n += ringe[k]; if (sprung || n > NAHE * 1.3) u.value = ziel; // sonst gleitend, damit der Übergang nicht springt
+  for (let a = 0; a < 6; a++) vorrat['holz' + a].weite = vorrat['laub' + a].weite = u.value + 12;
+}
+const R0 = { kurs: 0 }; let vorOrt = null, kachelStand = 0; const lampenNah = [];
+function umgebungFuellen(x, z, kurs) {
+  R0.kurs = kurs; grasNachfuehren(x, z); if (vorOrt && Math.hypot(vorOrt[0] - x, vorOrt[1] - z) < 5 && vorOrt[2] === kachelStand) return; waldDichte(x, z, !vorOrt || Math.hypot(vorOrt[0] - x, vorOrt[1] - z) > 40); vorOrt = [x, z, kachelStand];
+  const ax = Math.round(x / 200) * 200, az = Math.round(z / 200) * 200; for (const k in vorrat) vorrat[k].fuellen && vorrat[k].fuellen(x, z, ax, az);
+  lampenNah.length = 0; for (const T of kacheln.values()) { const L = T.dinge && T.dinge.laterne; if (L && T.gruppe.parent && abstand(T, x, z) < 90) for (let i = 0; i < L.length; i += 8) { const d = Math.hypot(L[i] - x, L[i + 2] - z); if (d < 90) lampenNah.push([L[i] + Math.cos(L[i + 3]) * 1.08, L[i + 1] + 5.85, L[i + 2] - Math.sin(L[i + 3]) * 1.08]); } }
+}
+function lampenSetzen(x, z) {
+  if (!U.uNacht.value) return; for (const l of lampenNah) l[3] = Math.hypot(l[0] - x, l[2] - z); lampenNah.sort((a, b) => a[3] - b[3]); const grenze = lampenNah[LAMPEN] ? lampenNah[LAMPEN][3] : 85;
+  U.uLampen.value.forEach((v, i) => { const l = lampenNah[i]; l ? v.set(l[0], l[1], l[2], 46 * Math.min(1, Math.max(0, (grenze - l[3]) / 8 + .02))) : v.set(0, 0, 0, 0); });
+}
+/** Tafelnetz für die fernen Bäume einer Kachel; L: x, y, z, Größe, Drehung, Art, Zufall, Höhenfaktor */
+function fernBaeume(L, cx, cz, gr) {
+  if (!L.length) return; const n = L.length, A = new Float32Array(n * 4), B = new Float32Array(n * 4); let u = 1e9, o = -1e9;
+  L.forEach((b, i) => { A.set([b[0] - cx, b[1], b[2] - cz, b[3]], i * 4); B.set([b[4], b[5], b[6], b[7]], i * 4); u = Math.min(u, b[1]); o = Math.max(o, b[1] + 26); });
+  const g = new THREE.InstancedBufferGeometry(); g.index = fernU.tafel.index; for (const k of ['position', 'normal']) g.setAttribute(k, fernU.tafel.attributes[k]); g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 4)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, (u + o) / 2, 0), 372 + (o - u) / 2);
+  const m = new THREE.Mesh(g, fernU.mat); m.position.set(cx, 0, cz); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = fernU.tiefe; gr.add(m);
+}

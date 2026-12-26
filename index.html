@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Radeln durch Mülheim</title>
+<meta name="description" content="Fahrradspiel in 3D: frei durch die ganze Stadt Mülheim an der Ruhr radeln, vom Heißener Marktplatz bis Mintard, mit echten Straßen, Häusern, Höhen, Brücken und Bahnlinien. Man tritt, lenkt, klingelt, wechselt Kamera, Tageszeit und Wetter und springt über den Stadtplan zu jeder Straße. Fotorealistisch angelegte Straßen, Bäume und Himmel, mit Tastatur oder auf dem Handy spielbar. Auch: Fahrradsimulator, offene Welt, Stadtrundfahrt.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>@font-face{font-family:Overpass;font-weight:400;font-display:swap;src:url(fremd/overpass-400.woff2) format('woff2')}@font-face{font-family:Overpass;font-weight:600;font-display:swap;src:url(fremd/overpass-600.woff2) format('woff2')}@font-face{font-family:Overpass;font-weight:800;font-display:swap;src:url(fremd/overpass-800.woff2) format('woff2')}</style>
+<style>
+:root{color-scheme:light;--blau:#0b4a9c;--tief:#072c5e;--weiss:#fff;--gelb:#ffd21f;--tinte:#12202f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#a9cbe6;color:var(--tinte);font:16px/1.45 Overpass,"Segoe UI",sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+#bild{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:8px;min-height:44px;min-width:44px;padding:4px 14px;font-weight:600;background:var(--weiss)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gelb);outline-offset:2px}
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud button,#hud canvas{pointer-events:auto}
+#schild{position:absolute;left:16px;top:16px;max-width:min(60vw,440px);background:var(--blau);color:#fff;border:2px solid #fff;outline:2px solid var(--blau);border-radius:6px;padding:7px 16px 5px}
+#strasse{font-size:clamp(19px,2.6vw,27px);font-weight:800;line-height:1.15}
+#teil{font-size:15px;opacity:.92}
+#herkunft{position:absolute;left:14px;top:104px;width:min(360px,60vw);background:#fff;border-radius:8px;padding:11px 14px;font-size:15px;transition:opacity .5s;max-height:34vh;overflow:hidden}
+#meldung{position:fixed;pointer-events:none;left:50%;top:24%;transform:translateX(-50%);background:var(--gelb);padding:8px 18px;border-radius:8px;font-weight:600;transition:opacity .4s;opacity:0;text-align:center}
+#karte{position:absolute;right:16px;top:16px;width:clamp(116px,20vw,184px);height:clamp(116px,20vw,184px);border-radius:50%;border:4px solid #fff;background:#c9d5b5;cursor:pointer}
+#tacho{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--tief);color:#fff;border-radius:12px;padding:8px 20px 5px;display:flex;gap:18px;align-items:baseline;white-space:nowrap;font-variant-numeric:tabular-nums}
+#kmh{font-size:42px;font-weight:800;line-height:1;min-width:1.2em;display:inline-block;text-align:right}
+#tacho span{font-size:15px}
+#leiste{position:absolute;right:16px;top:calc(clamp(116px,20vw,184px) + 28px);display:flex;flex-direction:column;gap:8px}
+#quelle{position:absolute;left:16px;bottom:10px;font-size:13px;color:#fff;text-shadow:0 0 4px #000,0 0 2px #000;max-width:26vw;line-height:1.25}
+#schilder{position:absolute;inset:0;overflow:hidden}
+#schilder div{position:absolute;left:0;top:0;background:#fffffff0;border-left:7px solid;border-radius:6px;padding:3px 9px 1px 7px;font-weight:600;font-size:15px;white-space:nowrap;will-change:transform}
+#gruppe{background:#072c5ed9}
+#gruppe>div{width:min(460px,100%);max-height:100%;overflow:auto;background:#fff;border-radius:12px;touch-action:pan-y}
+#gruppe header{display:flex;align-items:center;gap:12px;background:var(--blau);color:#fff;padding:10px 10px 10px 20px;position:sticky;top:0}#gruppe header button{color:var(--tinte)}
+h2{font-size:23px;line-height:1.1;margin:0;font-weight:800;flex:1}
+#gruppe section{padding:18px 20px 20px;display:grid;gap:10px}#gruppe p{margin:0}#gruppe label{font-weight:600}
+#gruppe input{width:100%;font-size:17px;height:46px;border:2px solid #8fa3b8;border-radius:8px;padding:3px 12px 0;background:#fff;user-select:text;-webkit-user-select:text}
+#g-code{text-transform:uppercase;letter-spacing:.12em;font-weight:800}#g-code::placeholder{letter-spacing:0;font-weight:400;text-transform:none}
+#gruppe section button{background:#dbe7f7}#gruppe section #g-neu{background:var(--gelb);font-size:18px}
+#g-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-top:1px solid #d5dde6;padding-top:14px;margin-top:6px}#g-form label{grid-column:1/-1}
+#gruppe button:disabled{opacity:.55;cursor:wait}#gruppe small{font-size:14px;line-height:1.4;color:#3c4b5c}
+#g-tafel{display:flex;gap:12px;align-items:center;justify-content:space-between}
+#g-zeig{font-size:44px;line-height:1;font-weight:800;letter-spacing:.1em;padding-top:8px;user-select:all;-webkit-user-select:all}
+#g-liste{list-style:none;margin:0;padding:0;border-top:1px solid #d5dde6}#g-liste li{display:flex;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid #d5dde6}
+#g-liste i{width:18px;height:18px;border-radius:50%;flex:none}#g-liste b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#g-liste span{font-variant-numeric:tabular-nums}
+#g-text{background:#fff3c4;border-radius:8px;padding:10px 14px 8px;margin:0 20px 20px!important}
+.touch{display:none}
+body.tippen .touch{display:block}
+#lenk{position:absolute;left:16px;bottom:20px;width:150px;height:92px;border-radius:46px;background:#ffffff59;border:2px solid #ffffffb0;pointer-events:auto}
+#knauf{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:#fff}
+#gas,#bremse{position:absolute;right:16px;width:88px;height:88px;border-radius:50%;background:var(--gelb)}
+#gas{bottom:20px}#bremse{bottom:36px;right:114px;width:68px;height:68px;padding:0;font-size:14px;background:#ffffffd9}
+body.tippen #tacho{bottom:128px;padding:6px 14px 3px;gap:12px}body.tippen #kmh{font-size:30px}
+body.tippen #quelle{bottom:2px;max-width:92vw;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.tippen #lenk,body.tippen #gas{bottom:28px}body.tippen #bremse{bottom:42px}
+.blatt{position:fixed;inset:0;display:grid;place-items:center;padding:16px}
+@media(max-height:520px){body.tippen #karte{width:96px;height:96px}body.tippen #leiste{top:16px;right:124px;left:calc(28vw + 34px);flex-direction:row;flex-wrap:wrap;justify-content:flex-end;gap:6px}body.tippen #leiste button{padding:4px 10px;font-size:14px}body.tippen #schild{max-width:28vw;padding:5px 12px 3px}body.tippen #strasse{font-size:17px}body.tippen #tacho{bottom:28px}body.tippen #herkunft{top:84px}#g-zeig{font-size:32px}}
+@media(max-height:640px) and (orientation:portrait){body.tippen #leiste{display:grid;grid-template-columns:auto auto;gap:6px}body.tippen #leiste button{padding:4px 8px;font-size:15px}}
+#start{padding:0;overflow:hidden;color:#fff;place-items:stretch start;background:linear-gradient(90deg,#072c5ef0,#072c5eb0 30%,#072c5e00 62%)}
+#m-tafeln{width:min(500px,48vw);height:100%;padding:clamp(20px,6vh,64px) 0 0 max(24px,5vw);display:flex;flex-direction:column;overflow:hidden}
+h1{font-size:clamp(32px,5.4vh,52px);line-height:1.05;margin:0 0 10px;font-weight:800;text-wrap:balance}
+#m-stand{margin:0 0 clamp(14px,3.4vh,34px);max-width:32em}
+#m-schilder{position:relative;display:grid;gap:clamp(6px,1.1vh,10px);filter:drop-shadow(0 3px 5px #0007)}
+#m-schilder::before{content:"";position:absolute;left:26px;width:18px;top:-14px;height:200vh;border-radius:3px 3px 0 0;background:linear-gradient(90deg,#6d747b,#dfe4e8 35%,#aab1b8 60%,#565d64)}
+#m-schilder button{position:relative;display:flex;align-items:center;gap:14px;height:clamp(44px,7.4vh,58px);border-radius:0;padding:5px 40px 0 18px;text-align:left;background:#fff;color:#b3101a;clip-path:polygon(4px 0,calc(100% - 26px) 0,100% 50%,calc(100% - 26px) 100%,4px 100%,0 calc(100% - 4px),0 4px);transition:transform .12s}
+#m-schilder b{font-size:clamp(19px,2.9vh,24px);font-weight:800;white-space:nowrap}
+#m-schilder span{flex:1;text-align:right;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#m-schilder #los{background:#b3101a;color:#fff;height:clamp(52px,9.4vh,74px)}#m-schilder #los b{font-size:clamp(23px,3.8vh,31px)}
+#m-schilder #los:not(.da){background:linear-gradient(90deg,#b3101a var(--da,0%),#7d3a40 var(--da,0%))}
+#m-schilder button:disabled{cursor:wait}#m-schilder button:disabled:not(#los){background:#d9dde1;color:#8b5a5e}
+@media(hover:hover){#m-schilder button:not(:disabled):hover{transform:translateX(8px)}}
+#m-schilder button:focus-visible,#m-schilder #los:focus-visible{background:var(--gelb);color:var(--tinte);outline:0;transform:translateX(8px)}
+#m-fuss{position:relative;margin:auto 0 0;padding:0 0 10px 54px;font-size:14px}#m-fuss button{background:none;color:#fff;font-size:14px;font-weight:600;text-decoration:underline;padding:4px;margin-left:-4px;min-height:44px}
+#m-seite{width:min(640px,58vw);height:100%;padding:clamp(10px,3vh,32px) 0 clamp(10px,3vh,32px) max(16px,3vw);display:grid;color:var(--tinte);grid-template-rows:auto minmax(0,1fr)}
+#m-seite header{display:flex;align-items:center;gap:14px;background:var(--blau);color:#fff;padding:9px;border-radius:10px 10px 0 0}#m-seite header button{color:var(--tinte)}#m-seite h2{padding-top:4px}
+#m-inhalt{background:#fff;border-radius:0 0 10px 10px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;padding:0 20px 20px}
+#m-inhalt section{padding-top:18px}#m-inhalt p{margin:8px 0 0;font-size:15px;max-width:62ch}h3{font-size:18px;margin:0 0 8px;font-weight:800}
+.m-wahl{display:flex;flex-wrap:wrap;gap:6px}.m-wahl button{background:#dbe7f7;flex:1 0 auto}.m-wahl [aria-pressed=true]{background:var(--blau);color:#fff}
+.m-regler{display:flex;gap:16px;align-items:center}.m-regler output{width:3.6em;font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{flex:1;appearance:none;-webkit-appearance:none;height:44px;background:none;margin:0;touch-action:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--blau) var(--v),#c6d3e3 var(--v))}
+input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--blau) var(--v),#c6d3e3 var(--v))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:50%;background:var(--gelb);border:3px solid var(--blau)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--gelb);border:3px solid var(--blau)}
+#m-plan{width:100%;margin:18px 0 12px;background:#dbe7f7}
+.m-orte{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,46%),1fr));gap:12px}
+.m-orte button{padding:0 0 9px;text-align:left;background:#eef2f6;overflow:hidden;display:grid;align-content:start}.m-orte canvas{width:100%;aspect-ratio:16/9;display:block;background:#9fb4c6;margin-bottom:8px}
+.m-orte b,.m-orte span{padding:0 11px;line-height:1.25}.m-orte b{font-weight:800}.m-orte span{font-weight:400;font-size:14px}
+.m-orte [aria-pressed=true]{background:var(--blau);color:#fff}
+#m-hier{position:sticky;bottom:0;width:100%;margin-top:14px;height:54px;font-size:20px;font-weight:800;background:#b3101a;color:#fff;box-shadow:0 0 0 8px #fff}
+dl{display:grid;grid-template-columns:auto 1fr;gap:9px 18px;margin:0;align-items:baseline}dt{white-space:nowrap}dd{margin:0}
+kbd{display:inline-block;font:600 14px Overpass,"Segoe UI",sans-serif;border:1px solid #8fa3b8;border-bottom-width:3px;border-radius:5px;padding:4px 7px 1px;min-width:28px;text-align:center;background:#f5f8fb}
+#m-inhalt a{color:var(--blau)}#m-quellen dt{font-weight:800;white-space:normal}#m-quellen dl{grid-template-columns:minmax(0,9.5em) 1fr;font-size:15px}[data-seite=steuerung]{display:flex;flex-direction:column}body:not(.tippen) [data-seite=steuerung] section:first-child{order:2}
+@media(orientation:portrait) and (max-width:900px){#start{place-items:end stretch;background:linear-gradient(0deg,#072c5ef5,#072c5ed0 46%,#072c5e00 78%)}
+h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#m-schilder #los b{font-size:clamp(23px,7vw,31px)}#m-schilder span{font-size:15px}#m-schilder button{padding-right:34px}#m-tafeln{width:100%;height:auto;max-height:100%;padding:0 18px 0 18px}#m-seite{width:100%;height:68%;padding:0}#m-inhalt,#m-seite header{border-radius:0}#m-fuss{padding:10px 0 4px 52px}}
+@media(max-height:520px) and (orientation:landscape){#start{background:linear-gradient(90deg,#072c5ef0,#072c5ec0 60%,#072c5e40)}#m-tafeln{width:min(640px,76vw);padding-top:12px}h1{font-size:28px;margin:0 0 4px}#m-stand{font-size:14px;margin-bottom:10px}#m-schilder{grid-template-columns:1fr 1fr}#m-schilder::before{display:none}#m-schilder #los{grid-column:1/-1}#zusammen span{display:none}#m-fuss{padding-left:0}#m-seite{width:min(640px,76vw);padding-block:8px}}
+@media(max-width:480px){dl,#m-quellen dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:9px}dt{white-space:normal}}
+#plan{background:#072c5ed9}
+#plan>div{width:min(1100px,100%);height:min(860px,100%);background:#fff;border-radius:12px;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
+#kopf{display:flex;gap:8px;padding:10px;align-items:center;background:var(--blau)}
+#suche{flex:1;font-size:16px;height:44px;border:0;border-radius:8px;padding:0 14px;background:#fff;user-select:text;-webkit-user-select:text}
+#flaeche{position:relative;overflow:hidden;background:#dfe5d2}
+#gross{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+#treffer{position:absolute;left:10px;top:10px;width:min(420px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:#fff;border-radius:8px;touch-action:pan-y;box-shadow:0 4px 18px #0004}
+#treffer button{display:block;width:100%;text-align:left;border-radius:0;border-bottom:1px solid #dde3ea;font-weight:400;padding:8px 14px}
+#treffer button:hover,#treffer button:focus{background:#e6eefb}#treffer b{display:block}
+#zoom{position:absolute;right:10px;bottom:10px;display:grid;gap:6px}#zoom button{box-shadow:0 1px 6px #0005;font-size:22px}
+</style></head><body>
+<canvas id="bild"></canvas>
+<div id="hud" hidden>
+  <div id="schilder"></div>
+  <div id="schild"><div id="strasse">Heißener Marktplatz</div><div id="teil">Heißen</div></div>
+  <div id="herkunft" hidden></div>
+  <canvas id="karte" width="368" height="368" title="Stadtplan öffnen (M)"></canvas>
+  <div id="tacho"><div><b id="kmh">0</b> <span>km/h</span></div><span id="weg">0,0 km</span><span id="hoehe">0 m ü. NHN</span></div>
+  <div id="leiste"><button id="b-menue">Menü</button><button id="b-plan">Stadtplan</button><button id="b-licht">Tag</button><button id="b-kamera">Kamera</button><button id="b-klingel">Klingel</button><button id="b-gruppe">Gruppe</button></div>
+  <div id="quelle">© OpenStreetMap · Stadt Mülheim an der Ruhr</div>
+  <div class="touch"><div id="lenk"><div id="knauf"></div></div><button id="gas">Treten</button><button id="bremse">Bremse</button></div>
+</div>
+<div id="start" class="blatt">
+<div id="m-tafeln">
+  <h1 id="m-name">Radeln durch Mülheim</h1>
+  <p id="m-stand">Die ganze Stadt, vom Heißener Marktplatz bis Mintard. Kein Ziel, keine Uhr, einfach losfahren.</p>
+  <nav id="m-schilder">
+    <button id="los" disabled><b>Lädt …</b><span></span></button>
+    <button id="weiter" disabled hidden><b>Letzte Fahrt</b><span></span></button>
+    <button id="m-t-orte" disabled><b>Startort</b><span></span></button>
+    <button id="zusammen" disabled><b>Zusammen fahren</b><span>bis zu acht</span></button>
+    <button id="m-t-einstellungen" disabled><b>Einstellungen</b><span></span></button>
+    <button id="m-t-steuerung"><b>Steuerung</b><span></span></button>
+  </nav>
+  <p id="m-fuss">Karte © OpenStreetMap-Mitwirkende <button id="m-t-quellen">Quellen und Lizenzen</button></p>
+</div>
+<div id="m-seite" hidden>
+  <header><button id="m-zurueck">Zurück</button><h2 id="m-titel"></h2></header>
+  <div id="m-inhalt"><div id="m-frei"></div>
+    <div data-seite="steuerung" hidden>
+      <section><h3>Mit den Fingern</h3><p>Links lenken, rechts treten und bremsen. Ein Tipp auf die Minikarte öffnet den Stadtplan mit Straßensuche.</p></section>
+      <section><h3>Mit der Tastatur</h3><dl>
+        <dt><kbd>↑</kbd> <kbd>←</kbd> <kbd>→</kbd> oder <kbd>W</kbd> <kbd>A</kbd> <kbd>D</kbd></dt><dd>treten und lenken</dd>
+        <dt><kbd>↓</kbd> <kbd>S</kbd> oder <kbd>Leertaste</kbd></dt><dd>bremsen, im Stand rückwärts</dd>
+        <dt><kbd>Umschalt</kbd></dt><dd>kräftig treten</dd>
+        <dt><kbd>M</kbd></dt><dd>Stadtplan mit Straßensuche</dd>
+        <dt><kbd>C</kbd></dt><dd>Kamera wechseln</dd>
+        <dt><kbd>L</kbd></dt><dd>Tageszeit und Wetter wechseln</dd>
+        <dt><kbd>B</kbd></dt><dd>klingeln</dd>
+        <dt><kbd>R</kbd></dt><dd>zurück auf die Straße</dd>
+        <dt><kbd>N</kbd> <kbd>G</kbd></dt><dd>Ton an und aus, Grafikstufe</dd>
+        <dt class="g-taste"><kbd>T</kbd></dt><dd class="g-taste">zusammen fahren</dd>
+        <dt><kbd>Esc</kbd></dt><dd>anhalten und dieses Menü öffnen</dd></dl></section>
+    </div>
+    <div data-seite="quellen" hidden><section id="m-quellen"><dl>
+      <dt>Karte</dt><dd>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a> (ODbL)</dd>
+      <dt>Straßennamen, Stadtteile</dt><dd>Datenquelle: Stadt Mülheim an der Ruhr – open.muelheim-ruhr.de (<a href="https://creativecommons.org/licenses/by/3.0/de/">CC BY 3.0 DE</a>), aufbereitet</dd>
+      <dt>Gelände</dt><dd><a href="https://www.opengeodata.nrw.de/produkte/geobasis/hm/dgm1_tiff/dgm1_tiff/">DGM1, Geobasis NRW</a>, aufbereitet von <a href="https://mapterhorn.com/attribution/">Mapterhorn</a></dd>
+      <dt>Gebäudehöhen</dt><dd><a href="https://doi.org/10.5281/zenodo.11845992">ETHOS.BUILDA</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>), darin 3D-Gebäudemodell LoD2, Geobasis NRW (<a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a>), bearbeitet</dd>
+      <dt>Einzelbäume</dt><dd><a href="https://geodaten.metropoleruhr.de/einzelbaum/einzelbaum_2024?SERVICE=WMS&amp;REQUEST=GetCapabilities">Regionalverband Ruhr</a> (<a href="https://www.govdata.de/dl-de/by-2-0">Datenlizenz Deutschland – Namensnennung – Version 2.0</a>), bearbeitet</dd>
+      <dt>Haltestellen, Fahrpläne</dt><dd>Verkehrsverbund Rhein-Ruhr (VRR AöR), <a href="https://opendata.ruhr/dataset/soll-fahrplandaten-vrr">Soll-Fahrplandaten</a> (<a href="https://opendefinition.org/licenses/cc-by/">CC BY</a>), aufbereitet, ohne Gewähr</dd>
+      <dt>Radnetz</dt><dd><a href="https://www.radverkehrsnetz.nrw.de">Radverkehrsnetz NRW</a> (<a href="https://www.govdata.de/dl-de/zero-2-0">dl-de/zero-2-0</a>), Themenrouten aus OpenStreetMap</dd>
+      <dt>Oberflächen, Himmel</dt><dd><a href="https://polyhaven.com">Poly Haven</a> und <a href="https://ambientcg.com">ambientCG</a> (CC0)</dd>
+      <dt>Baummodelle</dt><dd><a href="https://github.com/dgreenheck/ez-tree">ez-tree</a> (MIT)</dd>
+      <dt>Technik</dt><dd><a href="https://threejs.org">three.js</a> (MIT), <a href="https://peerjs.com">PeerJS</a> (MIT) beim Zusammenfahren</dd></dl></section></div>
+  </div>
+</div>
+</div>
+<div id="gruppe" class="blatt" hidden><div>
+  <header><h2>Zusammen fahren</h2><button id="g-zu">Schließen</button></header>
+  <section id="g-rein">
+    <label for="g-name">Dein Name</label><input id="g-name" maxlength="16" autocomplete="off" placeholder="Gast">
+    <button id="g-neu">Neue Fahrt eröffnen</button>
+    <form id="g-form"><label for="g-code">Oder bei anderen mitfahren</label><input id="g-code" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code eingeben"><button id="g-mit">Mitfahren</button></form>
+    <small>Bis zu acht Leute. Eure Geräte verbinden sich direkt miteinander und tauschen Name und Position aus. Den ersten Kontakt vermittelt der kostenlose Dienst PeerJS. Mitfahrende und Vermittler können dabei deine Internetadresse sehen. Gib den Code nur Leuten, die du kennst.</small>
+  </section>
+  <section id="g-drin" hidden>
+    <p>Diesen Code geben die anderen bei sich ein:</p>
+    <div id="g-tafel"><output id="g-zeig"></output><button id="g-kopie">Kopieren</button></div>
+    <ul id="g-liste"></ul><p id="g-leer">Noch ist niemand dazugekommen. Du kannst schon losfahren.</p>
+    <button id="g-raus">Fahrt verlassen</button>
+  </section>
+  <p id="g-text" role="status" hidden></p>
+</div></div>
+<div id="plan" class="blatt" hidden><div>
+  <div id="kopf"><input id="suche" type="search" placeholder="Straße oder Ort suchen" aria-label="Straße oder Ort suchen" autocomplete="off"><button id="zu">Schließen</button></div>
+  <div id="flaeche"><canvas id="gross"></canvas><div id="treffer" hidden></div><div id="zoom"><button id="plus" aria-label="Vergrößern">+</button><button id="minus" aria-label="Verkleinern">−</button></div></div>
+</div></div>
+<div id="meldung" role="status"></div>
+<script type="importmap">{"imports":{"three":"./fremd/three.module.min.js","csm":"./fremd/CSM.js"}}</script>
+<script type="module">import * as T from 'three'; import { CSM } from 'csm'; window.THREE = { ...T, CSM };</script>
+<script defer src="fremd/peerjs.min.js"></script>
+<script defer src="grafik.js"></script><script defer src="welt.js"></script><script defer src="natur.js"></script><script defer src="rad.js"></script><script defer src="klang.js"></script><script defer src="leben.js"></script><script defer src="fahrplan.js"></script><script defer src="linien.js"></script><script defer src="verkehr.js"></script><script defer src="mitfahren.js"></script><script defer src="radnetz.js"></script><script defer src="menue.js"></script><script defer src="spiel.js"></script>
+</body></html>

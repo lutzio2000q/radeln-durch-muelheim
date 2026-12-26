@@ -1,0 +1,258 @@
+'use strict';
+{
+const $ = i => document.getElementById(i), klemm = (v, a, b) => Math.min(b, Math.max(a, v)), TAU = Math.PI * 2;
+const dreh = d => ((d + Math.PI) % TAU + TAU) % TAU - Math.PI;
+const melde = (() => { let t; return s => { $('meldung').textContent = s; $('meldung').style.opacity = 1; clearTimeout(t); t = setTimeout(() => $('meldung').style.opacity = 0, 2600); }; })();
+
+addEventListener('resize', groesse); groesse();
+
+// ---------- Übersicht: Stadtplan und Gelände in der Ferne
+let grenze = null, teile = [], ziele = [], strassenInfo = new Map(), planBild, P0, PS;
+function planMalen(ueb) {
+  const x0 = HX, z0 = HZ, b = (HN - 1) * HR, h = (HM - 1) * HR, s = (FERN ? 2048 : 3600) / Math.max(b, h); P0 = [x0, z0]; PS = s;
+  return leinwand(Math.round(b * s), Math.round(h * s), (g, W, HH) => {
+    const zieh = p => { g.beginPath(); for (let i = 0; i < p.length; i += 2) g[i ? 'lineTo' : 'moveTo']((p[i] - x0) * s, (p[i + 1] - z0) * s); }, art = a => ueb.filter(e => e[0] === a);
+    g.fillStyle = '#cdd5bd'; g.fillRect(0, 0, W, HH); g.lineJoin = g.lineCap = 'round';
+    zieh(grenze); g.closePath(); g.fillStyle = '#e4e6d2'; g.fill();
+    g.fillStyle = '#a5c08a'; for (const e of art('wald')) { zieh(e[1]); g.fill(); } g.fillStyle = '#7db3d8'; for (const e of art('wasser')) { zieh(e[1]); g.fill(); }
+    const strich = (a, f, w) => { g.strokeStyle = f; g.lineWidth = Math.max(w * s, .8); for (const e of art(a)) { zieh(e[1]); g.stroke(); } };
+    strich('wohn', '#b9b5a8', 12); strich('wohn', '#fff', 8); strich('bahn', '#6b6b6b', 6); strich('strasse', '#b58b2d', 22); strich('strasse', '#ffdf80', 16); strich('autobahn', '#a34b2a', 30); strich('autobahn', '#ee8a5c', 22);
+    g.setLineDash([26 * s * 3, 14 * s * 3]); strich('stadtteil', '#6b4d8a80', 9); g.setLineDash([]); zieh(grenze); g.closePath(); g.strokeStyle = '#6b4d8a'; g.lineWidth = 22 * s; g.stroke();
+  });
+}
+function ferne(ueb) {
+  const f = Math.round(100 / HR), n = Math.ceil((HN - 1) / f), m = Math.ceil((HM - 1) / f), p = [], u = [], ix = [], b = (HN - 1) * HR, h = (HM - 1) * HR;
+  for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const x = HX + Math.min(i * f, HN - 1) * HR, z = HZ + Math.min(j * f, HM - 1) * HR; p.push(x, H(x, z) - 3, z); u.push((x - HX) / b, 1 - (z - HZ) / h); if (i && j) { const D = j * (n + 1) + i, C = D - 1, B = D - n - 1, A = B - 1; ix.push(A, C, B, B, C, D); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals();
+  const c = leinwand(2048, 2048, k => {
+    const N = 2048, zug = p => { k.beginPath(); for (let i = 0; i < p.length; i += 2) k[i ? 'lineTo' : 'moveTo']((p[i] - HX) / b * N, (p[i + 1] - HZ) / h * N); }; k.lineCap = k.lineJoin = 'round';
+    k.fillStyle = '#4c6227'; k.fillRect(0, 0, N, N); const r = zufall(5); for (let i = 0; i < 5000; i++) { k.fillStyle = ['#566a2c40', '#43582340', '#6b6a3a30', '#3d512040'][r() * 4 | 0]; k.beginPath(); k.ellipse(r() * N, r() * N, 5 + r() * 26, 5 + r() * 18, r() * 3, 0, 7); k.fill(); }
+    const strich = (a, f, w) => { k.strokeStyle = f; k.lineWidth = w; for (const e of ueb) if (e[0] === a) { zug(e[1]); k.stroke(); } }, mal = (a, f) => { k.fillStyle = f; for (const e of ueb) if (e[0] === a) { zug(e[1]); k.fill(); } };
+    strich('wohn', '#7d705f', 9); strich('wohn', '#53632f', 4); mal('wald', '#2f4319'); mal('wasser', '#2b3a33'); strich('strasse', '#4d4f50', 2.5); strich('autobahn', '#55585a', 4);
+  });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const mat = pbr({ map: t, roughness: .95 }, s => { s.uniforms.uSicht = { value: SICHT * .8 }; s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uSicht;void main() {').replace('#include <map_fragment>', 'if(distance(vWelt.xz,uRad.xz)<uSicht)discard;\n#include <map_fragment>\ndiffuseColor.rgb*=mix(.75,1.2,fbm(vWelt.xz*.02));'); }, 'ferne');
+  const M = new THREE.Mesh(g, mat); M.frustumCulled = false; szene.add(M);
+}
+const imVieleck = (p, x, z) => { let d = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if (p[i + 1] > z !== p[j + 1] > z && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) d = !d; return d; };
+const RANDSTREIFEN = 460; // so weit reicht die Karte über die Stadtgrenze hinaus (450 m in 1_auslesen.py), die Brücken dort sollen ganz befahrbar sein
+const vonGrenze = (x, z) => { if (imVieleck(grenze, x, z)) return 0; let m = 1e9; for (let i = 0, j = grenze.length - 2; i < grenze.length; j = i, i += 2) { const ax = grenze[j], az = grenze[j + 1], ux = grenze[i] - ax, uz = grenze[i + 1] - az, f = klemm(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1), 0, 1); m = Math.min(m, Math.hypot(x - ax - ux * f, z - az - uz * f)); } return m; };
+
+// ---------- Straßenschilder
+const schildTex = new Map(), schilder = [], schildPfahl = pbr({ color: '#8d9496', roughness: .4, metalness: .7 }), rueckMat = pbr({ color: '#9aa0a2', roughness: .5, metalness: .4 });
+function schildBild(n) {
+  if (!schildTex.has(n)) {
+    if (schildTex.size > 90) { const [k, v] = schildTex.entries().next().value; schildTex.delete(k); v.map.dispose(); v.dispose(); }
+    const c = leinwand(512, 80, g => { g.fillStyle = '#0b4a9c'; g.fillRect(0, 0, 512, 80); g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeRect(5, 5, 502, 70); g.fillStyle = '#fff'; g.font = '600 46px Overpass,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 256, 44, 474); });
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; schildTex.set(n, pbr({ map: t, roughness: .35 }, null, 'schild'));
+  } const m = schildTex.get(n); schildTex.delete(n); schildTex.set(n, m); return m;
+}
+for (let i = 0; i < 16; i++) {
+  const g = new THREE.Group(), pf = new THREE.Mesh(new THREE.CylinderGeometry(.032, .032, 3.1, 10), schildPfahl); pf.position.y = 1.55; g.add(pf);
+  g.tafeln = [2.95, 2.62].map(y => { const t = new THREE.Group(); t.position.y = y; const e = new THREE.PlaneGeometry(1.9, .3), a = new THREE.Mesh(e), b = new THREE.Mesh(e); a.position.z = .02; b.position.z = -.02; b.rotation.y = Math.PI; const kern = new THREE.Mesh(new THREE.BoxGeometry(1.92, .32, .034), rueckMat); kern.castShadow = true; t.add(a, b, kern); a.schild = b.schild = true; g.add(t); return t; }); g.visible = false; szene.add(g); schilder.push(g);
+}
+function schilderSetzen() {
+  const l = []; for (const T of kacheln.values()) if (T.schilder && abstand(T, R.x, R.z) < 130) for (const s of T.schilder) { const d = (s.x - R.x) ** 2 + (s.z - R.z) ** 2; if (d < 16900) l.push([d, s]); }
+  l.sort((a, b) => a[0] - b[0]);
+  schilder.forEach((g, i) => { const s = l[i] && l[i][1]; g.visible = !!s; if (!s || g.s === s) return; g.s = s; g.position.set(s.x, H(s.x, s.z), s.z); [[s.a, s.wa], [s.b, s.wb]].forEach(([n, w], k) => { const m = schildBild(n); g.tafeln[k].rotation.y = -w; g.tafeln[k].children.forEach(p => p.schild && (p.material = m)); }); });
+}
+
+// ---------- Ladenschilder mit den echten Namen
+const ladenTex = new Map(), laeden = [], LT = [['#ffffff', '#1a2430'], ['#1d3557', '#ffffff'], ['#7a1420', '#fff4e4'], ['#f2c230', '#221c10'], ['#14532d', '#f5f1e2'], ['#222428', '#f0e6cf'], ['#e8e2d4', '#7a1420'], ['#c2410c', '#ffffff']];
+function ladenBild(l) {
+  const s = l.n + '|' + l.b; if (!ladenTex.has(s)) {
+    if (ladenTex.size > 70) { const [k, v] = ladenTex.entries().next().value; ladenTex.delete(k); v.map.dispose(); v.dispose(); }
+    let q = 0; for (const c of l.n) q = q * 31 + c.charCodeAt(0) | 0; const [grund, schrift] = l.art === 'pharmacy' ? ['#ffffff', '#c8102e'] : LT[Math.abs(q) % LT.length], w = Math.min(1024, Math.round(l.b / .62 * 96)), art = ['800 58px Overpass,sans-serif', '600 56px Georgia,serif', '600 60px Overpass,sans-serif', 'italic 600 56px Georgia,serif'][Math.abs(q >> 4) % 4];
+    const c = leinwand(w, 96, g => { g.fillStyle = grund; g.fillRect(0, 0, w, 96); g.fillStyle = schrift; g.font = art; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(l.n, w / 2, 52, w - 40); }), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    ladenTex.set(s, pbr({ map: t, roughness: .3, emissive: '#fff', emissiveMap: t, emissiveIntensity: 1 }, s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance=texture2D(map,vMapUv).rgb*(.02+uNacht*.8);'); }, 'laden'));
+  } const m = ladenTex.get(s); ladenTex.delete(s); ladenTex.set(s, m); return m;
+}
+{ const kern = new THREE.BoxGeometry(1, .62, .14), vorne = new THREE.PlaneGeometry(1, .62); for (let i = 0; i < 26; i++) { const g = new THREE.Group(), k = new THREE.Mesh(kern, rueckMat), v = new THREE.Mesh(vorne, rueckMat); v.position.z = .074; k.castShadow = true; g.add(k, v); g.v = v; g.visible = false; szene.add(g); laeden.push(g); } }
+function laedenSetzen() {
+  const l = []; for (const T of kacheln.values()) if (T.laeden && T.laeden.length && abstand(T, R.x, R.z) < 150) for (const s of T.laeden) { const d = (s.x - R.x) ** 2 + (s.z - R.z) ** 2; if (d < 22500) l.push([d, s]); }
+  l.sort((a, b) => a[0] - b[0]); laeden.forEach((g, i) => { const s = l[i] && l[i][1]; g.visible = !!s; if (!s || g.s === s) return; g.s = s; g.position.set(s.x + Math.cos(s.w) * .16, H(s.x, s.z) + 3.08, s.z + Math.sin(s.w) * .16); g.rotation.y = Math.PI / 2 - s.w; g.scale.x = s.b * .92; g.v.material = ladenBild(s); });
+}
+
+// ---------- Eingabe
+const tasten = new Set(), tipp = { lenk: 0, gas: false, bremse: false }; let faehrt = false, kameraArt = +merk.lies('radkamera') % 3 || 0;
+const TASTE = { ArrowUp: 'vor', KeyW: 'vor', ArrowDown: 'rueck', KeyS: 'rueck', Space: 'bremse', ArrowLeft: 'links', KeyA: 'links', ArrowRight: 'rechts', KeyD: 'rechts', ShiftLeft: 'kraft', ShiftRight: 'kraft' };
+addEventListener('keydown', e => {
+  if (!$('plan').hidden) { if (e.key === 'Escape') planZu(); return; }
+  if (!$('gruppe').hidden) { if (e.key === 'Escape') Mit.zu(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!faehrt) return Menue.taste(e); if (e.key === 'Escape') return anhalten();
+  if (TASTE[e.code]) { tasten.add(TASTE[e.code]); e.preventDefault(); if (document.activeElement !== document.body) document.activeElement.blur(); return; }
+  if (e.repeat) return; if (e.code === 'KeyM') e.preventDefault(); ({ KeyM: planAuf, KeyC: kameraWechsel, KeyG: grafikWechsel, KeyL: zeitWechsel, KeyB: klingeln, KeyN: tonWechsel, KeyR: zurueck, KeyT: Mit.auf }[e.code] || (() => {}))();
+});
+addEventListener('keyup', e => tasten.delete(TASTE[e.code])); addEventListener('blur', () => { tasten.clear(); tipp.gas = tipp.bremse = false; tipp.lenk = 0; });
+if (FERN) document.body.classList.add('tippen');
+{ const L = $('lenk'), z = e => { const r = L.getBoundingClientRect(); tipp.lenk = klemm((e.clientX - r.left - r.width / 2) / 48, -1, 1); $('knauf').style.transform = `translateX(${tipp.lenk * 42}px)`; }, aus = () => { tipp.lenk = 0; $('knauf').style.transform = ''; };
+  L.addEventListener('pointerdown', e => { L.setPointerCapture(e.pointerId); z(e); }); L.addEventListener('pointermove', e => L.hasPointerCapture(e.pointerId) && z(e)); L.addEventListener('pointerup', aus); L.addEventListener('pointercancel', aus);
+  for (const k of ['gas', 'bremse']) { $(k).addEventListener('pointerdown', e => { $(k).setPointerCapture(e.pointerId); tipp[k] = true; }); for (const a of ['pointerup', 'pointercancel']) $(k).addEventListener(a, () => tipp[k] = false); } }
+addEventListener('contextmenu', e => FERN && e.preventDefault());
+
+function zeitWechsel() { const z = (zeit + 1) % ZEITEN.length; tageszeit(z).then(Menue.zeitGewechselt); Mit.ruf({ a: 'zeit', z }); }
+function klingeln() { laeuten(1); Leben.klingeln(); Mit.ruf({ a: 'klingel' }); }
+const laeuten = Klang.klingel;
+function tonWechsel() { const an = Klang.umschalten(); melde(an ? 'Ton eingeschaltet' : 'Ton ausgeschaltet'); }
+function kameraWechsel() { kameraArt = (kameraArt + 1) % 3; merk.setz('radkamera', kameraArt); melde(['Kamera hinter dem Rad', 'Kamera weiter weg', 'Blick über den Lenker'][kameraArt]); }
+
+// ---------- Fahren
+const R = { x: 0, z: 0, y: 0, hub: 0, kurs: Math.PI / 2, v: 0, lenk: 0, neig: 0, nick: 0, weg: 0, wo: 0, stoesse: 0, gleitet: 0, klemmt: 0 };
+function stellen(x, z, kurs, h) { R.x = x; R.z = z; R.v = 0; R.lenk = R.neig = 0; if (kurs != null) R.kurs = kurs; R.y = h ?? H(x, z); R.hub = 0; kamKurs = R.kurs; kamPos = null; }
+function zurueck() { const w = naechsterWeg(R.x, R.z, w => w.k > AUTOBAHN && w.k < BAHN && w.k !== TREPPE); if (w) stellen(w.x, w.z, Math.abs(dreh(w.kurs - R.kurs)) > Math.PI / 2 ? w.kurs + Math.PI : w.kurs, w.h); }
+const frei = (x, z) => { if (Verkehr.blockt(x, z, R.y)) return false; const u = untergrund(x, z), f = fahrflaeche(x, z, R.y); if (R.deck && R.y > H(x, z) + .85 && (!f.deck && !(R.y < f.y + .95 && wegHier(x, z) && wegHier(R.x, R.z)) || f.y < R.y - .9 && !(f.treppe != null && f.y > R.y - 2.6 && Math.cos(f.treppe - R.kurs) > .4))) return false; /* Geländer, auch über der Treppe nebenan; vom Rand auf den Weg, auf dem man ohnehin fährt, geht es hinunter, nur in Treppenrichtung geht es hinunter */ if (f.deck && f.y > H(x, z) + 2.5) return true; if (u === 'wasser' && !f.deck) { if (Math.abs(R.v) > 1) melde('Da geht es ins Wasser'); return false; } return u !== 'haus' && ((f.deck ? f.mitte : wegHier(x, z)) || !imDamm(x, z, f.y)); };
+let warnung = 0;
+function fahren(dt) {
+  const t = tasten, gas = t.has('vor') || tipp.gas, kraft = t.has('kraft'), brems = t.has('bremse') || tipp.bremse || t.has('rueck');
+  const ziel = klemm((t.has('rechts') ? 1 : 0) - (t.has('links') ? 1 : 0) + tipp.lenk, -1, 1); R.lenk += (ziel - R.lenk) * Math.min(1, dt * 5);
+  const fx = Math.sin(R.kurs), fz = -Math.cos(R.kurs), belag = R.deck ? 'strasse' : untergrund(R.x, R.z);
+  const eben = d => { const h = fahrflaeche(R.x + fx * d, R.z + fz * d, R.y).y; return Math.abs(h - R.y) > .6 ? R.y : h; }, hv = eben(.55), hh = eben(-.55), steig = klemm((hv - hh) / 1.1, -.3, .3);
+  let a = 0; const w = Math.abs(R.v);
+  if (gas) a += R.v < 0 ? 5 : Math.min(2.6, (kraft ? 420 : 230) / (85 * Math.max(w, 1.4)));
+  if (gas && steig > .02 && w < 2.6) a += 9.81 * steig * .9; // im kleinen Gang kommt man jeden Berg hoch
+  if (brems) { if (R.v > .15) a -= 6; else if (t.has('rueck') || tipp.bremse) a -= R.v > -1.3 ? 1.6 : 0; }
+  a -= 9.81 * steig * (gas || w > .6 ? 1 : 0); a -= Math.sign(R.v) * ((belag === 'strasse' ? .07 : .5) + .0042 * w * w + (gas || w > 1.5 ? 0 : .5));
+  const v0 = R.v; R.v = klemm(R.v + a * dt, -1.5, 19); if (!gas && !brems && Math.sign(v0) !== Math.sign(R.v) && w < .6) R.v = 0; if (brems && v0 > 0 && R.v < 0) R.v = 0;
+  const rate = R.lenk * 1.75 / (1 + Math.abs(R.v) * .16) * klemm(Math.abs(R.v) / 1.6, 0, 1) * Math.sign(R.v || 1); R.kurs = dreh(R.kurs + rate * dt);
+  // Hindernisse: erst geradeaus, sonst mit der kleinsten Ausweichrichtung daran entlanggleiten, sonst stehen bleiben
+  const weit = Math.abs(R.v) * dt, hin = R.kurs + (R.v < 0 ? Math.PI : 0); let x = R.x, z = R.z; R.gleitet = 0;
+  if (!frei(x, z)) { x += Math.sin(hin) * weit; z -= Math.cos(hin) * weit; }
+  else if (weit > 1e-5) {
+    const w1 = R.lenk < 0 ? -1 : 1; let auf = false;
+    for (const a of [0, .2, .45, .8, 1.15]) { for (const s of a ? [w1, -w1] : [1]) { const k = hin + a * s, sx = Math.sin(k), sz = -Math.cos(k); if (!frei(x + sx * (weit + .6), z + sz * (weit + .6)) || !frei(x + sx * weit * Math.cos(a), z + sz * weit * Math.cos(a))) continue; const c = Math.cos(a); x += sx * weit * c; z += sz * weit * c; if (a) { R.gleitet = a; R.kurs = dreh(R.kurs + s * Math.min(a, dt * 2.6) * Math.sign(R.v)); R.v *= 1 - a * 1.6 * dt; } auf = true; break; } if (auf) break; }
+    if (!auf) { if (Math.abs(R.v) > .6) R.stoesse++; R.v *= -.15; R.klemmt = .5; }
+  }
+  if ((R.klemmt -= dt) > 0 && (gas || t.has('rueck') || tipp.bremse)) R.kurs = dreh(R.kurs + R.lenk * 1.5 * dt); // vor der Wand das Rad umsetzen
+  if (vonGrenze(x, z) > RANDSTREIFEN && vonGrenze(x, z) > vonGrenze(R.x, R.z)) { x = R.x; z = R.z; R.v *= .5; R.klemmt = .5; if (performance.now() > warnung) { warnung = performance.now() + 3000; melde('Hier hört Mülheim auf'); } }
+  const s = Math.hypot(x - R.x, z - R.z); R.weg += s; R.x = x; R.z = z;
+  const f = fahrflaeche(x, z, R.y); R.deck = f.deck; const soll = f.y + (belag === 'strasse' ? .11 : .02); R.y += (soll - R.y) * Math.min(1, dt * (Math.abs(soll - R.y) > .5 ? 9 : 22)); R.hub += (platteUeber(x, z, f.y) - R.hub) * Math.min(1, dt * 9); if (R.hub < .005) R.hub = 0;
+  R.neig += (klemm(-Math.atan(R.v * rate / 9.81), -.6, .6) - R.neig) * Math.min(1, dt * 7); R.nick += (Math.atan(steig) - R.nick) * Math.min(1, dt * 9); R.steht = Math.abs(R.v) < .3;
+  R.brems = brems; R.tritt = gas ? (kraft ? 1.35 : 1.15) : 0; rad.treten(gas ? Math.max(R.v, 1) * dt * (kraft ? 1.35 : 1.15) : 0, R.v * dt / .345, -R.lenk * .5 / (1 + Math.abs(R.v) * .25)); if (belag !== 'strasse') rad.koerper.position.y = Math.sin(R.weg * 9) * .008 * Math.min(1, w / 3); else rad.koerper.position.y = 0;
+}
+let kamKurs = R.kurs, kamPos = null, kreis = 11; const blick = new THREE.Vector3(), soll = new THREE.Vector3();
+function kamera(dt, t) {
+  rad.position.set(R.x, R.y + R.hub, R.z); rad.rotation.set(R.nick, -R.kurs, R.neig, 'YXZ'); rad.visible = true; rad.koerper.visible = kameraArt < 2 || !faehrt;
+  if (!faehrt) { // im Menü kreist die Kamera um das Rad und weicht Hauswänden aus
+    const a = t * .07 + 2.2, c = Math.cos(a), s = Math.sin(a), hoch = innerHeight > innerWidth; let l = 11; for (let q = 1.5; q < l; q += .5) if (untergrund(R.x + c * q, R.z + s * q) === 'haus') { l = Math.max(2.2, q - .8); break; } kreis += (l - kreis) * Math.min(1, dt * (l < kreis ? 6 : .8));
+    kam.up.set(0, 1, 0); kam.position.set(R.x + c * kreis, 0, R.z + s * kreis); kam.position.y = Math.max(H(kam.position.x, kam.position.z), R.y) + 1.4 + kreis * .25; kam.lookAt(R.x, R.y + 1.6, R.z); kam.setViewOffset(innerWidth, innerHeight, hoch ? 0 : -innerWidth * .19, hoch ? innerHeight * .31 : 0, innerWidth, innerHeight); return;
+  }
+  if (kam.view && kam.view.enabled) kam.clearViewOffset();
+  if (kameraArt === 2) { const s = Math.sin(R.kurs), c = -Math.cos(R.kurs); kam.position.set(R.x - s * .2, R.y + R.hub + 1.55, R.z - c * .2); kam.up.set(0, 1, 0); kam.lookAt(R.x + s * 10, R.y + R.hub - 1.2 + Math.tan(R.nick) * 10, R.z + c * 10); kam.rotateZ(R.neig * .5); return; }
+  kamKurs += dreh(R.kurs - kamKurs) * Math.min(1, dt * 3.2); let l = kameraArt ? 11 : 4.6 + Math.abs(R.v) * .09; const s = Math.sin(kamKurs), c = -Math.cos(kamKurs);
+  if (!R.deck) for (let q = 1; q < l; q += .5) if (untergrund(R.x - s * q, R.z - c * q) === 'haus' && untergrund(R.x, R.z) !== 'haus') { const k = kameraArt ? 11 : 4.6; l = Math.max(1.8, Math.min(l, q - .4 + (k > 5 ? 1 : 0))); break; }
+  const hx = R.x - s * l, hz = R.z - c * l; soll.set(hx, Math.max(R.y + R.hub + (kameraArt ? 5 : 2.15) - Math.tan(R.nick) * l * .5, fahrflaeche(hx, hz, R.y + 1).y + 1), hz);
+  if (!kamPos) kamPos = soll.clone(); kamPos.x = soll.x; kamPos.z = soll.z; kamPos.y += (soll.y - kamPos.y) * Math.min(1, dt * 7); kam.position.copy(kamPos); kam.lookAt(blick.set(R.x + s * 2, R.y + R.hub + 1.25 + Math.tan(R.nick) * 1.5, R.z + c * 2));
+}
+
+// ---------- Anzeige
+const gezeigt = new Set(); let strasse = '', hTimer;
+function ortAnzeigen() {
+  const w = naechsterWeg(R.x, R.z, w => w.n && w.k < BAHN && (R.deck ? !!w.h : !w.h || w.h[0] < R.y + 3), 28); let n = w ? w.w.n : 'Abseits der Straßen'; if (Math.hypot(R.x, R.z) < 28) n = 'Heißener Marktplatz';
+  let nr = '', bd = 900; const T = kachelBei(R.x, R.z); if (T && T.nummern && n !== 'Heißener Marktplatz' && w && w.w.k <= ZUFAHRT) for (const q of T.nummern) { const d = (q[0] - R.x) ** 2 + (q[1] - R.z) ** 2; if (d < bd) { bd = d; nr = q[2]; } }
+  const teil = teile.find(t => imVieleck(t.p, R.x, R.z)); $('teil').textContent = (teil ? teil.n : 'Hinter der Stadtgrenze') + (nr ? ` · nahe Hausnummer ${nr}` : '');
+  const a = naechsterWeg(R.x, R.z, w => w.k === AUTOBAHN, 6); if (a && !(a.h && a.h > R.y + 3) && Math.abs(R.v) > 1 && performance.now() > warnung) { warnung = performance.now() + 15000; melde('Vorsicht, Autobahn! Hier dürfte kein Rad fahren'); }
+  if (n !== strasse) { strasse = n; $('strasse').textContent = n; const i = strassenInfo.get(n); if (i && i[3] && !gezeigt.has(n)) { gezeigt.add(n); $('herkunft').textContent = i[3]; $('herkunft').hidden = false; $('herkunft').style.top = $('schild').offsetHeight + 28 + 'px'; $('herkunft').style.opacity = 1; clearTimeout(hTimer); hTimer = setTimeout(() => $('herkunft').style.opacity = 0, 10000); } else if (i || w) $('herkunft').style.opacity = 0; }
+}
+const mk = $('karte').getContext('2d');
+function minikarte() {
+  const g = mk, s = 1.05 * 184 / 200 * 2 * .9, B = 368; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#c9d5b5'; g.fillRect(0, 0, B, B); g.translate(B / 2, B * .6); g.rotate(-kamKurs); g.scale(s, s); g.translate(-R.x, -R.z);
+  for (const T of kacheln.values()) if (T.karte && abstand(T, R.x, R.z) < 170) g.drawImage(T.karte, T.kx * K - .3, T.kz * K - .3, K + .6, K + .6);
+  Radnetz.minikarte(g, R.x, R.z);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.lineWidth = 5; g.strokeStyle = '#fff'; const co = Math.cos(-kamKurs) * s, si = Math.sin(-kamKurs) * s;
+  for (const p of Mit.punkte()) { let u = B / 2 + (p.x - R.x) * co - (p.z - R.z) * si, v = B * .6 + (p.x - R.x) * si + (p.z - R.z) * co; const w = Math.hypot(u - B / 2, v - B / 2), am = w > 158; if (am) { u = B / 2 + (u - B / 2) * 158 / w; v = B / 2 + (v - B / 2) * 158 / w; } g.fillStyle = p.farbe; g.beginPath(); g.arc(u, v, am ? 11 : 14, 0, 7); g.stroke(); g.fill(); }
+  g.setTransform(1, 0, 0, 1, B / 2, B * .6); g.rotate(R.kurs - kamKurs); g.fillStyle = '#d8232a'; g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, -22); g.lineTo(15, 16); g.lineTo(0, 7); g.lineTo(-15, 16); g.closePath(); g.stroke(); g.fill();
+  g.setTransform(1, 0, 0, 1, B / 2, B / 2); g.rotate(-kamKurs); g.fillStyle = '#072c5e'; g.font = '800 34px Overpass,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.translate(0, -154); g.rotate(kamKurs); g.fillText('N', 0, 2);
+}
+
+// ---------- Stadtplan
+const plan = { x: 0, z: 0, s: .2 }, G = $('gross'), gg = G.getContext('2d');
+function planZeichnen() {
+  const d = Math.min(devicePixelRatio, 2), W = G.clientWidth, Hh = G.clientHeight; if (!W) return; G.width = W * d; G.height = Hh * d; const g = gg; g.setTransform(d, 0, 0, d, 0, 0);
+  const k = (x, z) => [W / 2 + (x - plan.x) * plan.s, Hh / 2 + (z - plan.z) * plan.s]; g.fillStyle = '#cdd5bd'; g.fillRect(0, 0, W, Hh); g.imageSmoothingQuality = 'high'; const [a, b] = k(...P0); g.drawImage(planBild, a, b, planBild.width / PS * plan.s, planBild.height / PS * plan.s); Radnetz.stadtplan(g, k, plan.s, W, Hh);
+  g.textAlign = 'center'; g.lineJoin = 'round'; const text = (n, x, z, f, c) => { const [u, v] = k(x, z); if (u < -80 || v < -20 || u > W + 80 || v > Hh + 20) return; g.font = f; g.strokeStyle = '#ffffffe0'; g.lineWidth = 4; g.strokeText(n, u, v); g.fillStyle = c; g.fillText(n, u, v); };
+  if (plan.s > .16) for (const o of ziele) if (o.ort) { const [u, v] = k(o.x, o.z); g.fillStyle = '#d8232a'; g.beginPath(); g.arc(u, v, 4, 0, 7); g.fill(); if (plan.s > .3) text(o.n, o.x, o.z - 9 / plan.s, '600 13px Overpass,sans-serif', '#7c1418'); }
+  for (const t of teile) text(t.n, t.x, t.z, '800 17px Overpass,sans-serif', '#4a2f66'); if (plan.s > .7) for (const o of ziele) if (!o.ort) text(o.n, o.x, o.z, '400 13px Overpass,sans-serif', '#12202f');
+  for (const p of Mit.punkte()) { const [u, v] = k(p.x, p.z); g.save(); g.translate(u, v); g.rotate(p.kurs); g.fillStyle = p.farbe; g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.stroke(); g.fill(); g.restore(); text(p.name, p.x, p.z - 18 / plan.s, '800 14px Overpass,sans-serif', '#12202f'); }
+  Radnetz.stadtplan(g, k, plan.s, W, Hh, true); const [u, v] = k(R.x, R.z); g.save(); g.translate(u, v); g.rotate(R.kurs); g.fillStyle = '#0b4a9c'; g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 11); g.lineTo(0, 5); g.lineTo(-10, 11); g.closePath(); g.stroke(); g.fill(); g.restore();
+}
+function planAuf() { $('plan').hidden = false; tasten.clear(); $('suche').value = ''; $('treffer').hidden = true; plan.x = R.x; plan.z = R.z; plan.s = Math.max(.13, Math.min(G.clientWidth, G.clientHeight) / 4500); planZeichnen(); if (!FERN) $('suche').focus(); }
+function planZu() { $('plan').hidden = true; $('suche').blur(); letzte = performance.now(); }
+function zoomen(f, u = G.clientWidth / 2, v = G.clientHeight / 2) { const n = klemm(plan.s * f, .04, 1.6), du = u - G.clientWidth / 2, dv = v - G.clientHeight / 2; plan.x += du / plan.s - du / n; plan.z += dv / plan.s - dv / n; plan.s = n; planZeichnen(); }
+G.addEventListener('wheel', e => { e.preventDefault(); zoomen(Math.exp(-e.deltaY * .0015), e.offsetX, e.offsetY); }, { passive: false }); $('plus').onclick = () => zoomen(1.5); $('minus').onclick = () => zoomen(1 / 1.5);
+{ const z = new Map(); let weg = 0;
+  G.addEventListener('pointerdown', e => { G.setPointerCapture(e.pointerId); if (!z.size) weg = 0; z.set(e.pointerId, [e.offsetX, e.offsetY]); });
+  G.addEventListener('pointermove', e => { const a = z.get(e.pointerId); if (!a) return; const b = [e.offsetX, e.offsetY]; weg += Math.hypot(b[0] - a[0], b[1] - a[1]); if (z.size === 1) { plan.x -= (b[0] - a[0]) / plan.s; plan.z -= (b[1] - a[1]) / plan.s; planZeichnen(); } else { const c = [...z.entries()].find(q => q[0] !== e.pointerId)[1], v = Math.hypot(a[0] - c[0], a[1] - c[1]), n = Math.hypot(b[0] - c[0], b[1] - c[1]); if (v > 5) zoomen(n / v, c[0], c[1]); } z.set(e.pointerId, b); });
+  G.addEventListener('pointerup', e => { const n = z.size; z.delete(e.pointerId); if (n === 1 && weg < 8) reisen(plan.x + (e.offsetX - G.clientWidth / 2) / plan.s, plan.z + (e.offsetY - G.clientHeight / 2) / plan.s); }); G.addEventListener('pointercancel', e => z.delete(e.pointerId)); }
+const norm = s => s.toLowerCase().replace(/ß/g, 'ss').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/str\.|strasse/g, 'str').replace(/[^a-z0-9]/g, '');
+function suchen() {
+  const q = norm($('suche').value), T = $('treffer'); T.textContent = ''; T.hidden = !q; if (!q) return []; const l = ziele.filter(z => z.s.includes(q)).sort((a, b) => a.s.indexOf(q) - b.s.indexOf(q) || a.n.localeCompare(b.n, 'de')).slice(0, 14);
+  for (const o of l) { const b = document.createElement('button'), n = document.createElement('b'); n.textContent = o.n; b.append(n, o.ort ? 'Ort' : o.i || 'Straße'); b.onclick = () => reisen(o.x, o.z, o.ort ? null : o.n); T.append(b); } if (!l.length) { T.textContent = 'Nichts gefunden. Vielleicht anders geschrieben?'; T.style.padding = '12px'; } else T.style.padding = ''; return l;
+}
+$('suche').addEventListener('input', suchen); $('suche').addEventListener('keydown', e => { if (e.key === 'Enter') { const l = suchen(); if (l[0]) reisen(l[0].x, l[0].z, l[0].ort ? null : l[0].n); } });
+let reise = null;
+function reisen(x, z, name) { if (vonGrenze(x, z) > 250) return melde('Das liegt außerhalb von Mülheim'); planZu(); stellen(x, z); reise = { name }; melde('Einen Moment …'); }
+/** Beim Einsteigen: zur Gruppe springen, wenn sie weiter weg ist, oder daneben, wenn man genau in jemandem stünde */
+function dazu() { const l = Mit.punkte().map(p => [Math.hypot(p.x - R.x, p.z - R.z), p.id]).sort((a, b) => a[0] - b[0]); if (l.length && (l[0][0] < 1.1 || l[0][0] > 60)) zuFreund(l[0][1]); }
+function zuFreund(id) { const f = Mit.wo(id); if (!f) return; if (!$('plan').hidden) planZu(); stellen(f.x, f.z, f.kurs, f.y); reise = { freund: id }; melde('Einen Moment …'); }
+function nebenFreund(f) {
+  R.y = f.y; const deck = fahrflaeche(f.x, f.z, f.y).deck, s = Math.sin(f.kurs), c = -Math.cos(f.kurs), belegt = Mit.punkte(); R.deck = deck;
+  for (const [vor, seit] of [[-.4, 1.5], [-.4, -1.5], [-3, 0], [-3, 1.6], [-3, -1.6], [-5.5, 0], [3, 1.5], [3, -1.5], [-5.5, 1.6], [-8, 0]]) { const x = f.x + s * vor - c * seit, z = f.z + c * vor + s * seit; if (belegt.some(p => Math.hypot(p.x - x, p.z - z) < 1.1)) continue; const q = fahrflaeche(x, z, f.y); if (Math.abs(q.y - f.y) < .7 && !!q.deck === !!deck && frei(x, z)) return stellen(x, z, f.kurs, q.y); }
+  stellen(f.x - s * 2.5, f.z - c * 2.5, f.kurs, f.y); if (!frei(R.x, R.z)) zurueck();
+}
+function ankommen() {
+  if (reise.freund) { const f = Mit.wo(reise.freund); if (f) { if (Math.hypot(f.x - R.x, f.z - R.z) > 60) stellen(f.x, f.z, f.kurs, f.y); if (!fertigUm(R.x, R.z, 130)) return; nebenFreund(f); reise = null; $('meldung').style.opacity = 0; strasse = ''; return; } }
+  if (!fertigUm(R.x, R.z, 130)) return; if (reise.genau) return angekommen(); const ok = w => w.k > AUTOBAHN && w.k < BAHN && w.k !== TREPPE; const w = reise.name && naechsterWeg(R.x, R.z, w => ok(w) && w.n === reise.name, 400) || naechsterWeg(R.x, R.z, ok); if (w) stellen(w.x, w.z, reise.kurs != null && Math.cos(w.kurs - reise.kurs) < 0 ? w.kurs + Math.PI : w.kurs, w.h); angekommen();
+}
+function angekommen() { const f = reise.los; reise = null; $('meldung').style.opacity = 0; strasse = ''; kreis = 11; ortAnzeigen(); if (f) los(); else if (!faehrt) Menue.beschriften(); }
+$('b-plan').onclick = $('karte').onclick = planAuf; $('zu').onclick = planZu; $('b-licht').onclick = zeitWechsel; $('b-kamera').onclick = kameraWechsel; $('b-klingel').onclick = klingeln; $('b-menue').onclick = anhalten;
+addEventListener('resize', () => !$('plan').hidden && planZeichnen());
+
+// ---------- Ablauf
+const stand = () => ({ x: +R.x.toFixed(1), z: +R.z.toFixed(1), kurs: +R.kurs.toFixed(3), weg: Math.round(R.weg), zeit, h: R.deck ? +R.y.toFixed(1) : null });
+const merken = () => { try { localStorage.setItem('radmuelheim', JSON.stringify({ ...stand(), s: strasse })); } catch {} };
+function los() { faehrt = true; Klang.wecken(); Menue.zu(); $('hud').hidden = false; kamPos = null; kamKurs = R.kurs; }
+/** Fahrt unterbrechen und das Menü zeigen */
+function anhalten() { if (!faehrt) return; merken(); faehrt = false; R.v = 0; tasten.clear(); tipp.gas = tipp.bremse = false; tipp.lenk = 0; $('hud').hidden = true; Menue.auf(); }
+$('los').onclick = los;
+let letzte = performance.now(), planTakt = 0, takt = 0, langsam = 0, bereit = false, weiter = false, unterRad = 'asphalt';
+function runde(t) {
+  requestAnimationFrame(runde); const dt = Math.min(.05, (t - letzte) / 1000), roh = t - letzte; letzte = t; if (!$('plan').hidden) { Klang.bild(null); if (Mit.dabei && t > planTakt) { planTakt = t + 400; planZeichnen(); } return; }
+  U.uZeit.value = t / 1000 % 3600; nachladenBei(t); weiterbauen(bereit && !reise ? (FERN ? 4 : 6) : 40, R.x, R.z);
+  if (!bereit) { const l = [...kacheln.values()].filter(T => abstand(T, R.x, R.z) < 300), f = l.filter(T => T.fertig).length; Menue.laden(Math.round(80 + 20 * f / Math.max(1, l.length))); if (!fertigUm(R.x, R.z, 300)) return; bereit = true; if (untergrund(R.x, R.z) === 'haus') zurueck(); ortAnzeigen(); Menue.bereit(); if (weiter) los(); Mit.fortsetzen(); }
+  if (reise) ankommen(); else if (faehrt && fertigUm(R.x, R.z, 5)) for (let i = 0, n = Math.max(1, Math.ceil(dt / .017)); i < n; i++) fahren(dt / n);
+  if (faehrt && !reise) { if (takt % 12 === 0) unterRad = Klang.boden(R.x, R.z, R.deck); Klang.bild({ x: R.x, z: R.z, v: R.v, gas: R.tritt > 0, kraft: R.tritt > 1.2, brems: R.brems, boden: unterRad, zeit }); } else if (!faehrt) Klang.bild({ x: R.x, z: R.z, v: 0, gas: false, kraft: false, brems: 0, boden: unterRad, zeit });
+  if (bereit && !reise) { Leben.bild(dt, R, zeit); Verkehr.bild(dt, R, zeit); Fahrplan.bild(R, t / 1000); }
+  kamera(dt, t / 1000); Mit.bild(roh / 1000); himmel.position.copy(kam.position); U.uRad.value.set(R.x, R.y, R.z);
+  const s = Math.sin(R.kurs), c = -Math.cos(R.kurs); U.uSchein.value.set(R.x + s * .5, R.y + .95, R.z + c * .5, zeit ? (zeit === 2 ? 9 : 5) : 0); U.uScheinR.value.set(s, -.13, c).normalize();
+  if (faehrt && ++takt % 5 === 0) { $('kmh').textContent = Math.round(Math.abs(R.v) * 3.6); minikarte(); Radnetz.fuehren(); if (takt % 15 === 0) { ortAnzeigen(); $('weg').textContent = (R.weg / 1000).toFixed(1).replace('.', ',') + ' km'; $('hoehe').textContent = Math.round(R.y) + ' m ü. NHN'; } if (takt % 180 === 0) merken(); } if (takt % 20 === 0 || reise) { schilderSetzen(); laedenSetzen(); Radnetz.schilderSetzen(R.x, R.z); lampenSetzen(R.x, R.z); } umgebungFuellen(R.x, R.z, R.kurs);
+  if (document.visibilityState === 'visible' && bereit && !reise) { if (roh > 29 && roh < 250) langsam += roh > 45 ? 2 : 1; else langsam = Math.max(0, langsam - .6); if (langsam > 90 && !window.festeGrafik) { langsam = 0; sparen(); } }
+  zeichnen(faehrt && kameraArt < 3 ? Math.max(0, Math.abs(R.v) - 6.5) / 7 : 0);
+}
+/** Bei zu wenig Bildern je Sekunde schrittweise entlasten */
+let sparstufe = 0; function sparen() {
+  const s = sparstufe++; if (s < 2) { schaerfe = Math.max(.75, schaerfe * .82); groesse(); } else if (s === 2) { Q.ao = 0; Q.strahlen = 0; } else if (s === 3 && vorrat.gras) vorrat.gras.m.visible = false; else if (s === 4) { SICHT = Math.min(SICHT, 520); csm.lights.forEach((l, i) => { if (i) l.shadow.autoUpdate = false; }); } else if (s < 7) { schaerfe = Math.max(.6, schaerfe * .85); groesse(); }
+}
+function grafikWechsel() { const n = Object.keys(STUFEN); grafikSetzen(n[(n.indexOf(stufe) + 1) % n.length]); }
+function grafikSetzen(n) { stufe = n; merk.setz('radgrafik', stufe); merken(); try { sessionStorage.setItem('radweiter', JSON.stringify({ ...stand(), faehrt })); } catch { } location.reload(); }
+let naechstes = 0; function nachladenBei(t) { if (t > naechstes || reise) { naechstes = t + 400; nachladen(R.x, R.z); } }
+async function start(heiss) {
+  try {
+    const zeige = setInterval(() => { if (!fortschritt.fertig) Menue.laden(Math.round(80 * fortschritt.da / Math.max(8, fortschritt.alle))); }, 120);
+    const [hz, ueb, str] = await Promise.all([...['hoehen.json', 'uebersicht.json', 'strassen.json'].map(n => zaehlen(holen(n))), texturenLaden(), zaehlen(Radnetz.laden().catch(e => console.warn('ohne Radnetz', e)))]); hoehenSetzen(hz); grenze = ueb.find(e => e[0] === 'grenze')[1]; stadtDateien = new Set(ueb.find(e => e[0] === 'kacheln')[1]);
+    teile = ueb.filter(e => e[0] === 'stadtteil').map(e => ({ p: e[1], n: e[2], x: e[3], z: e[4] })); for (const s of str) strassenInfo.set(s[0], s);
+    ziele = [...ueb.filter(e => e[0] === 'ort').map(e => ({ n: e[2], x: e[1][0], z: e[1][1], ort: true })), ...str.map(s => ({ n: s[0], x: s[1], z: s[2], i: s[4] })), ...Radnetz.ziele]; ziele.forEach(z => z.s = norm(z.n)); ziele = ziele.filter((z, i) => !z.ort || !ziele.some((o, j) => j < i && o.ort && o.s === z.s && Math.hypot(o.x - z.x, o.z - z.z) < 300)); // „Schloss“ und „Schloß“ nur einmal
+   
+    await Promise.all([naturLaden(), Leben.laden(), Fahrplan.laden()]); rad = radBauen(); planBild = planMalen(ueb); Radnetz.karte = [planBild, P0, PS]; ferne(ueb);
+    fortschritt.fertig = true; clearInterval(zeige); let alt = heiss && heiss.x != null ? heiss : null; if (!alt) try { alt = JSON.parse(sessionStorage.getItem('radweiter')); sessionStorage.removeItem('radweiter'); } catch { }
+    stellen(0, 0, Math.PI / 2); if (alt) { stellen(alt.x, alt.z, alt.kurs, alt.h ?? undefined); R.weg = alt.weg; } else { try { R.weg = JSON.parse(localStorage.getItem('radmuelheim')).weg || 0; } catch {} } await tageszeit(alt ? alt.zeit : Menue.startzeit); weiter = alt && alt.faehrt; letzte = performance.now();
+    requestAnimationFrame(runde);
+  } catch (e) { console.error(e); $('los').textContent = 'Laden fehlgeschlagen'; }
+}
+Mit.anbinden({ R, melde, laeuten, los, zu: zuFreund, dazu, unterwegs: () => faehrt, pause: () => !faehrt || !!reise || !$('plan').hidden, halt: () => { tasten.clear(); tipp.gas = tipp.bremse = false; tipp.lenk = 0; $('knauf').style.transform = ''; } });
+Radnetz.anbinden({ R, plan, melde, reisen, stellen, los, planZu, planZeichnen, vonGrenze, unterwegs: () => faehrt, reist: () => !!reise, planOffen: () => !$('plan').hidden });
+Menue.anbinden({ R, los, bereit: () => bereit, ort: () => strasse, plan: planAuf, kamera: () => kameraArt, kameraSetzen: n => { kameraArt = n; merk.setz('radkamera', n); }, grafik: grafikSetzen,
+  zeit: (z, senden) => { tageszeit(z); if (senden) Mit.ruf({ a: 'zeit', z }); }, hin: (x, z, kurs) => { stellen(x, z, kurs); reise = { kurs }; }, fortsetzen: a => { stellen(a.x, a.z, a.kurs, a.h ?? undefined); reise = { genau: true, los: true }; Klang.wecken(); } });
+const heiss = window.claude?.hot; heiss?.snapshot?.(stand); if (heiss?.ready) heiss.ready(start); else start(heiss?.data);
+window.spiel = { frei, imVieleck, get teile() { return teile; }, vonGrenze, umfeld: () => { schilderSetzen(); laedenSetzen(); while (Radnetz.schilderSetzen(R.x, R.z)); lampenSetzen(R.x, R.z); ortAnzeigen(); }, R, fahren, tasten, stellen, reisen, los, tageszeit, planAuf, anhalten, kamera: n => kameraArt = n, bereit: () => bereit && !reise && !bauliste.length, bild };
+}

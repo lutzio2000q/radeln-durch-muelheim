@@ -1,0 +1,101 @@
+'use strict';
+// Geräusche. Alles entsteht im Browser aus Rauschen und Tönen, es gibt keine Tondateien: Wind, Reifen, Freilauf, Kette, Regen, Vögel, Wasser, ferner Verkehr, Klingel.
+const Klang = (() => {
+  let GESAMT = 1.7 * (+merk.lies('radlaut') || 1); let ac = null, summe, hall, aus = merk.lies('radton') === 'aus', laeufer = {}, naechsterRuf = 0, umwelt = { gruen: 0, wasser: 0, strasse: 0, haeuser: 0 }, pause = false;
+  const zz = (a, b) => a + Math.random() * (b - a), nehmen = l => l[Math.random() * l.length | 0];
+  /** Tonpuffer füllen und auf gleiche mittlere Stärke bringen, damit die Regler vergleichbar sind */
+  const puffer = (sek, f, staerke = .2) => { const n = sek * ac.sampleRate | 0, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); f(d, ac.sampleRate); let s = 0; for (const v of d) s += v * v; const k = staerke / Math.sqrt(s / n || 1); for (let i = 0; i < n; i++) d[i] *= k; return b; };
+  /** Ende und Anfang ineinander blenden, damit die Schleife nicht knackt */
+  const nahtlos = (d, k) => { for (let i = 0; i < k; i++) { const f = i / k; d[i] = d[i] * Math.sqrt(f) + d[d.length - k + i] * Math.sqrt(1 - f); } return d.length - k; };
+  const filter = (art, f, q = .7) => { const b = ac.createBiquadFilter(); b.type = art; b.frequency.value = f; b.Q.value = q; return b; };
+  function schleife(name, buf, ...f) {
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf.b || buf; s.loop = true; if (buf.ende) s.loopEnd = buf.ende / ac.sampleRate; g.gain.value = 0; let k = s; for (const x of f) k = k.connect(x); k.connect(g).connect(summe); s.start(0, Math.random() * s.buffer.duration * .9); laeufer[name] = { s, f, g: g.gain, a: g };
+  }
+  function bauen() {
+    const presse = ac.createDynamicsCompressor(); presse.threshold.value = -16; presse.ratio.value = 5; summe = ac.createGain(); summe.gain.value = aus ? 0 : GESAMT; const tief = filter('highpass', 75); summe.connect(tief).connect(presse).connect(ac.destination);
+    const sr = ac.sampleRate; let ende;
+    const weiss = { b: puffer(3, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; ende = nahtlos(d, 4000); }) }; weiss.ende = ende;
+    const braun = { b: puffer(5, d => { let v = 0; for (let i = 0; i < d.length; i++) { v = v * .996 + (Math.random() * 2 - 1) * .06; d[i] = v; } ende = nahtlos(d, 20000); }) }; braun.ende = ende;
+    // Kies und Laub: viele einzelne Knackser
+    const kies = puffer(3, d => { for (let n = 0; n < 1500; n++) { const o = Math.random() * d.length | 0, l = zz(.0006, .006) * sr, a = zz(.05, 1) ** 3, f = zz(900, 5200) / sr * 6.283; for (let i = 0; i < l * 4; i++) d[(o + i) % d.length] += a * Math.exp(-i / l) * Math.sin(i * f + n) * .8; } });
+    // Pflasterfugen: ein Meter Fahrt je Durchlauf bei 1 m/s, sechs Meter lang
+    const fugen = puffer(6, d => { for (let m = 0; m < 6; m += zz(.10, .15)) { const o = m * sr | 0, a = zz(.35, 1), f = zz(85, 190); for (let i = 0; i < sr * .06; i++) d[(o + i) % d.length] += a * Math.exp(-i / (sr * .011)) * (Math.sin(i / sr * 6.283 * f) + (Math.random() - .5) * .5); } });
+    const klacken = (jeM, schaerfe) => puffer(2, d => { const n = Math.round(jeM * 2); for (let k = 0; k < n; k++) { const o = k * d.length / n | 0, a = k % 2 ? 1 : .8; for (let i = 0; i < sr * .01; i++) d[(o + i) % d.length] += a * Math.exp(-i / (sr * schaerfe)) * (Math.random() * 2 - 1); } });
+    schleife('wind', braun, filter('bandpass', 420, .5)); schleife('ohr', weiss, filter('bandpass', 900, .6)); schleife('reifen', weiss, filter('bandpass', 700, .9), filter('lowpass', 2600));
+    schleife('kies', kies, filter('highpass', 500), filter('lowpass', 6500)); schleife('gras', weiss, filter('bandpass', 2600, .5)); schleife('fugen', fugen, filter('lowpass', 900));
+    schleife('freilauf', klacken(11, .0011), filter('bandpass', 3900, 1.6)); schleife('kette', klacken(5, .002), filter('bandpass', 2300, 1.2)); schleife('bremse', weiss, filter('bandpass', 1900, 5));
+    schleife('regen', weiss, filter('highpass', 1400), filter('lowpass', 9000)); schleife('tropfen', kies, filter('highpass', 1800)); schleife('wasser', braun, filter('bandpass', 520, .6)); schleife('auto', braun, filter('bandpass', 240, .6)); schleife('auto2', weiss, filter('bandpass', 900, .5)); schleife('zug', braun, filter('bandpass', 330, .5)); for (const n of ['auto', 'auto2']) if (ac.createStereoPanner) { const L = laeufer[n], p = L.p = ac.createStereoPanner(); L.a.disconnect(); L.a.connect(p).connect(summe); } schleife('ferne', braun, filter('bandpass', 170, .5)); schleife('laub', weiss, filter('bandpass', 3300, .4));
+    schleife('grillen', puffer(2, d => { for (let k = 0; k < 6; k++) for (let j = 0; j < 4; j++) { const o = (k / 3 + j * .034 + (k & 1) * .02) * sr | 0; for (let i = 0; i < sr * .022; i++) d[(o + i) % d.length] += Math.sin(i / (sr * .022) * Math.PI) * Math.sin(i / sr * 6.283 * 4350) * .6; } }));
+    hall = ac.createConvolver(); { const n = 1.1 * sr | 0, b = ac.createBuffer(2, n, sr); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sr * .16)); } hall.buffer = b; } const hg = ac.createGain(); hg.gain.value = .22; hall.connect(hg).connect(summe);
+  }
+  /** Muss aus einem Tastendruck oder Tippen heraus geschehen, vorher erlauben Browser keinen Ton */
+  function wecken() { try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); bauen(); } if (ac.state !== 'running' && !document.hidden) ac.resume(); } catch { ac = null; } return !!ac; }
+  for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, () => { if (ac ? ac.state === 'suspended' : navigator.userActivation?.isActive) wecken(); }, { passive: true });
+  document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
+  const stell = (n, v, t = .12) => laeufer[n].g.setTargetAtTime(v, ac.currentTime, t), dreh1 = (p, v, t = .08) => p.setTargetAtTime(v, ac.currentTime, t);
+
+  // ---------- Einzelne Laute
+  /** Ein Ton mit Tonhöhenverlauf: f = [[Zeit, Hz], …], laut = Spitze */
+  function laut(ziel, t, f, dauer, spitze, art = 'sine', an = .012) { const o = ac.createOscillator(), g = ac.createGain(); o.type = art; f.forEach(([s, h], i) => o.frequency[i ? 'exponentialRampToValueAtTime' : 'setValueAtTime'](h, t + s)); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(spitze, t + an); g.gain.setValueAtTime(spitze, t + Math.max(an, dauer * .55)); g.gain.exponentialRampToValueAtTime(.0001, t + dauer); o.connect(g).connect(ziel); o.start(t); o.stop(t + dauer + .02); }
+  /** Platz in der Umgebung: Richtung und Entfernung; weit weg klingt leiser und dumpfer */
+  function platz(weit, seite = zz(-1, 1)) { const g = ac.createGain(), f = filter('lowpass', 9000 / (1 + weit * .035)), p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); if (p.pan) p.pan.value = seite * .85; g.gain.value = 1 / (1 + weit * .09); g.connect(f).connect(p).connect(summe); p.connect(hall); setTimeout(() => p.disconnect(), 9000); return g; }
+  const LAUTE = {
+    meise(z, t) { const h = zz(.94, 1.08), n = 3 + Math.random() * 4 | 0; for (let i = 0; i < n; i++) { laut(z, t + i * .27, [[0, 4300 * h], [.1, 4200 * h]], .11, .05); laut(z, t + i * .27 + .13, [[0, 3350 * h], [.1, 3300 * h]], .12, .05); } },
+    fink(z, t) { const h = zz(.95, 1.06); let s = 0; for (let i = 0; i < 11; i++) { laut(z, t + s, [[0, (5400 - i * 190) * h], [.05, (3700 - i * 130) * h]], .06, .045); s += .125 - i * .005; } laut(z, t + s, [[0, 2600 * h], [.07, 4700 * h], [.17, 2300 * h]], .19, .055); },
+    amsel(z, t) { let s = 0; for (let i = 0, n = 4 + Math.random() * 4 | 0; i < n; i++) { const a = zz(1700, 2700), d = zz(.12, .3); laut(z, t + s, [[0, a], [d * .5, a * zz(.8, 1.3)], [d, a * zz(.85, 1.15)]], d, .06, 'sine', .03); s += d + zz(.01, .07); } for (let i = 0; i < 4; i++) laut(z, t + s + i * .045, [[0, zz(4200, 6200)], [.035, zz(3600, 5600)]], .04, .016); },
+    spatz(z, t) { for (let i = 0, n = 2 + Math.random() * 5 | 0; i < n; i++) { const a = zz(3000, 4300), s = t + i * zz(.16, .24); laut(z, s, [[0, a], [.025, a * 1.35], [.08, a * .8]], .09, .035, 'triangle', .006); } },
+    taube(z, t) { [[0, .28, 430], [.36, .62, 500], [1.05, .42, 455], [1.62, .22, 440], [1.9, .3, 425]].forEach(([s, d, f]) => { laut(z, t + s, [[0, f * .93], [d * .4, f], [d, f * .92]], d, .085, 'sine', .06); laut(z, t + s, [[0, f * 1.86], [d, f * 1.84]], d, .008, 'sine', .06); }); },
+    kraehe(z, t) { const b = filter('bandpass', 1300, 1.4); b.connect(z); for (let i = 0, n = 2 + Math.random() * 2 | 0; i < n; i++) laut(b, t + i * .48, [[0, 560], [.08, 640], [.28, 470]], .3, .14, 'sawtooth', .025); },
+    kauz(z, t) { laut(z, t, [[0, 790], [.25, 860], [.8, 760]], .85, .06, 'sine', .15); for (let i = 0; i < 5; i++) laut(z, t + 2.6 + i * .12, [[0, 800], [.09, 820]], .1, .04, 'sine', .03); laut(z, t + 3.25, [[0, 800], [.3, 880], [1.1, 740]], 1.15, .065, 'sine', .12); },
+    ente(z, t) { const b = filter('bandpass', 1150, 1.8); b.connect(z); for (let i = 0, n = 2 + Math.random() * 5 | 0; i < n; i++) laut(b, t + i * .24, [[0, 270], [.04, 330], [.16, 235]], .17, .17 * (1 - i * .1), 'sawtooth', .012); },
+    moewe(z, t) { for (let i = 0, n = 2 + Math.random() * 3 | 0; i < n; i++) laut(z, t + i * .42, [[0, 1150], [.09, 1750], [.34, 1050]], .36, .045, 'triangle', .03); }
+  };
+  function rufen(was, weit, seite) { if (ac && !aus && ac.state === 'running') LAUTE[was](platz(weit, seite), ac.currentTime + .03); }
+  function klingel(l) {
+    if (!wecken()) return;
+    for (const [t0, k] of [[0, 1], [.09, 1], [.18, 1], [.42, 1.0], [.51, 1], [.6, 1]]) for (const [f, a] of [[2350, .11], [3740, .05], [5900, .025]]) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0; o.frequency.value = f * k; g.gain.setValueAtTime(Math.max(.0002, a * l), t); g.gain.exponentialRampToValueAtTime(.0001, t + .5); o.connect(g).connect(summe); g.connect(hall); o.start(t); o.stop(t + .5); }
+  }
+
+  // ---------- Was gibt es rundherum zu hören?
+  function horchen(x, z) {
+    let b = 0, h = 0, wasser = 90; for (const T of kacheln.values()) { if (!T.dinge || abstand(T, x, z) > 45) continue; for (let a = 0; a < 5; a++) { const L = T.dinge['b' + a]; if (L) for (let i = 0; i < L.length; i += 8) if (Math.abs(L[i] - x) < 45 && Math.abs(L[i + 2] - z) < 45) b++; } }
+    for (const r of [4, 10, 18, 30, 45, 70]) for (let i = 0; i < 12; i++) { const u = untergrund(x + Math.cos(i * .5236) * r, z + Math.sin(i * .5236) * r); if (u === 'wasser') wasser = Math.min(wasser, r); if (u === 'haus' && r < 40) h++; }
+    const s = naechsterWeg(x, z, w => w.k <= HAUPT, 160), auto = s && s.w.k === AUTOBAHN; umwelt = { gruen: Math.min(1, b / 34), wasser: Math.max(0, 1 - wasser / 80) ** 1.5, strasse: s ? (1 - s.d / 160) ** 1.6 * (auto ? 1.5 : .8) : 0, haeuser: Math.min(1, h / 22) };
+  }
+  function vogelruf(zeit) {
+    const u = umwelt, l = []; if (zeit === 3) return zz(9, 25);
+    if (zeit === 2) { if (u.gruen > .35) l.push('kauz'); naechsterRuf = 0; if (l.length) rufen('kauz', zz(25, 70)); return zz(14, 40); }
+    for (const [n, k] of [['meise', u.gruen * 3], ['fink', u.gruen * 3], ['amsel', (u.gruen * 2 + u.haeuser) * (zeit === 1 ? 3 : 1)], ['spatz', u.haeuser * 3 + .3], ['taube', .6 + u.haeuser], ['kraehe', .5], ['ente', u.wasser * 5], ['moewe', u.wasser * 2.5]]) for (let i = 0; i < k * 4; i++) l.push(n);
+    rufen(nehmen(l), zz(6, 55)); return zz(.7, 3.2) / (.35 + u.gruen + u.wasser * .5 + u.haeuser * .3);
+  }
+  const BODEN = { asphalt: [.16, 0, 0, 0], platten: [.15, .07, 0, 0], stein: [.12, .20, 0, 0], kies: [.05, .03, .16, .03], wiese: [.0, .05, .05, .13] };
+  let hoerZeit = 0;
+  /** Jedes Bild: L = { x, z, v, gas, kraft, brems, steht, boden, zeit } oder null, wenn der Stadtplan offen ist */
+  function bild(L) {
+    if (!ac || ac.state !== 'running') return; const t = ac.currentTime, v = L ? Math.abs(L.v) : 0, f = laeufer; if (!L !== pause) { pause = !L; dreh1(summe.gain, aus ? 0 : pause ? .5 : GESAMT, .25); } if (!L) return;
+    const [ra, rf, rk, rg] = BODEN[L.boden] || BODEN.asphalt, k = Math.min(1, v / 7), nass = L.zeit === 3 ? 1 : 0;
+    stell('wind', .03 + Math.min(.6, v * v * .0034)); dreh1(f.wind.f[0].frequency, 260 + v * 42); stell('ohr', Math.min(.12, Math.max(0, v - 3) ** 2 * .0011)); dreh1(f.ohr.f[0].frequency, 700 + v * 60);
+    stell('reifen', k * (ra + nass * .06)); dreh1(f.reifen.f[0].frequency, (nass ? 1500 : 480) + v * 45); stell('fugen', rf * Math.min(1, v / 3.5)); dreh1(f.fugen.s.playbackRate, Math.max(.2, v)); stell('kies', rk * Math.min(1, v / 5)); dreh1(f.kies.s.playbackRate, .45 + v * .16); stell('gras', rg * k);
+    const rollt = v > .5 && !L.gas; stell('freilauf', rollt ? .11 : 0, .03); dreh1(f.freilauf.s.playbackRate, Math.max(.3, v), .05); stell('kette', L.gas && v > .3 ? (L.kraft ? .05 : .03) : 0, .05); dreh1(f.kette.s.playbackRate, Math.max(.4, v)); stell('bremse', L.brems && v > 1 ? .035 * Math.min(1, v / 5) : 0, .04);
+    if (t > hoerZeit) {
+      hoerZeit = t + .7; horchen(L.x, L.z); const u = umwelt, tag = L.zeit < 2; stell('regen', nass * .13, .6); stell('tropfen', nass * (.05 + u.gruen * .06), .6); stell('wasser', u.wasser * .34, .8); stell('ferne', u.strasse * (L.zeit === 2 ? .07 : .16), .8); stell('laub', u.gruen * .012, .8); stell('grillen', L.zeit === 2 ? .012 + u.gruen * .03 : L.zeit === 1 ? u.gruen * .012 : 0, .8);
+      if (!naechsterRuf) naechsterRuf = t + (tag ? 1 : 5);
+    }
+    if (naechsterRuf && t > naechsterRuf) naechsterRuf = t + vogelruf(L.zeit);
+  }
+  /** Vorbeifahrende Autos (Stärke, Seite -1 bis 1) und Bahnen */
+  function verkehr(l, seite, zug) { if (!ac || ac.state !== 'running') return; const n = Math.min(1, l); stell('auto', n * .30); stell('auto2', n * n * .10); stell('zug', Math.min(1, zug) * .32); for (const k of ['auto', 'auto2']) if (laeufer[k].p) dreh1(laeufer[k].p.pan, seite * .8); }
+  /** Ein wartendes Auto hupt kurz */
+  function hupe(weit) { if (!ac || aus || ac.state !== 'running') return; const z = platz(weit, 0), t = ac.currentTime + .02; for (const s of [0, .26]) for (const f of [405, 510]) laut(z, t + s, [[0, f], [.16, f]], .2, .10, 'sawtooth', .01); }
+  /** Glocke der Straßenbahn oder Pfiff des Zuges */
+  function bimmel(tram, weit) { if (!ac || aus || ac.state !== 'running') return; const z = platz(weit, 0), t = ac.currentTime + .02; if (tram) for (let i = 0; i < 5; i++) for (const [f, a] of [[1180, .16], [1960, .08], [3120, .04]]) laut(z, t + i * .16, [[0, f], [.3, f]], .34, a, 'sine', .004); else for (const f of [370, 466]) laut(z, t, [[0, f], [.9, f]], 1.0, .14, 'sawtooth', .05); }
+  /** Welcher Boden ist unter den Rädern? Gleiche Einteilung wie belag() in welt.js */
+  function boden(x, z, deck) {
+    if (!deck && untergrund(x, z) !== 'strasse') return 'wiese'; const w = naechsterWeg(x, z, w => w.k < BAHN, 7); if (!w) return 'platten'; const { k, z: s } = w.w;
+    return k <= WOHN || k === RADWEG || k === ZUFAHRT && s < .5 || k === FUSS && s < .35 ? 'asphalt' : k === PFAD ? 'kies' : k === FUSSZONE && s < .5 ? 'stein' : 'platten';
+  }
+  function umschalten() { aus = !aus; merk.setz('radton', aus ? 'aus' : 'an'); if (wecken()) dreh1(summe.gain, aus ? 0 : GESAMT, .05); return !aus; }
+  /** Lautstärke 0–1 setzen (0 = aus) oder abfragen */
+  function staerke(v) { if (v === undefined) return GESAMT / 1.7; aus = !v; merk.setz('radton', aus ? 'aus' : 'an'); if (v) { GESAMT = 1.7 * v; merk.setz('radlaut', v); } if (wecken()) dreh1(summe.gain, aus ? 0 : GESAMT, .05); }
+  return { wecken, staerke, klingel, bild, verkehr, bimmel, hupe, boden, umschalten, rufen, LAUTE, get an() { return !aus; }, get ac() { return ac; }, get summe() { return summe; }, get umwelt() { return umwelt; } };
+})();
