@@ -1,7 +1,7 @@
 'use strict';
 // Linienfahrzeuge: Bus als Form, Anzeige mit Linie und Ziel und der Linienweg Meter für Meter, angeglichen an Straßen und Gleise der geladenen Kacheln. Gefahren wird in verkehr.js.
 const Linien = (() => {
-  const formen = {}, tafeln = new Map(), LANG = 12, VORN = 2.7, RAD = 5.9, HINTEN = LANG - VORN - RAD, HALB = 1.275;
+  const formen = {}, tafeln = new Map(), LANG = 12, VORN = 2.7, RAD = 5.9, HINTEN = LANG - VORN - RAD, HALB = 1.275, BUS = { LANG, VORN, RAD, HINTEN, HALB }, TAXIBUS = { LANG: 4.9, VORN: .83, RAD: 3.1, HINTEN: .97, HALB: .96 }; // Länge, Überhang vorn, Radstand, Überhang hinten, halbe Breite
 
   // ---------- Stadtbus, 12 m: Mitte im Ursprung, vorn ist +x, rechts (Türen) ist +z
   function bus(art) {
@@ -27,7 +27,7 @@ const Linien = (() => {
   }
   /** Flächen [x, y, z, Breite, Drehung, Neigung]; Höhe ist ein Sechstel der Breite */
   function schildForm(art) {
-    const s = 'schild' + art; if (formen[s]) return formen[s]; const V = Math.PI / 2, l = { bus: [[LANG / 2 - .022, 2.67, 0, 1.95, V, .06], [3.35, 2.68, HALB + .03, 1.5, 0, 0], [-LANG / 2 - .01, 2.66, 0, 1.2, -V, 0]], tram: [[3.83, 3.08, 0, 1.3, V, .3], [2.2, 2.74, 1.18, 1.35, 0, 0], [2.2, 2.74, -1.18, 1.35, 2 * V, 0]], zug: [[8.97, 3.82, 0, 1.6, V, .3], [5.4, 3.46, 1.44, 1.6, 0, 0], [5.4, 3.46, -1.44, 1.6, 2 * V, 0]] }[art], pos = [], nor = [], uv = [], ix = [];
+    const s = 'schild' + art; if (formen[s]) return formen[s]; const V = Math.PI / 2, l = { taxi: [[1.50, 1.52, 0, .85, V, .25], [-.35, 1.18, .985, 1.15, 0, 0], [-.35, 1.18, -.985, 1.15, 2 * V, 0]], bus: [[LANG / 2 - .022, 2.67, 0, 1.95, V, .06], [3.35, 2.68, HALB + .03, 1.5, 0, 0], [-LANG / 2 - .01, 2.66, 0, 1.2, -V, 0]], tram: [[3.83, 3.08, 0, 1.3, V, .3], [2.2, 2.74, 1.18, 1.35, 0, 0], [2.2, 2.74, -1.18, 1.35, 2 * V, 0]], zug: [[8.97, 3.82, 0, 1.6, V, .3], [5.4, 3.46, 1.44, 1.6, 0, 0], [5.4, 3.46, -1.44, 1.6, 2 * V, 0]] }[art], pos = [], nor = [], uv = [], ix = [];
     for (const [x, y, z, b, dreh, neig] of l) { const g = new THREE.PlaneGeometry(b, b / 6).rotateY(dreh).rotateZ(neig).translate(x, y, z), n = pos.length / 3; pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uv.push(...g.attributes.uv.array); for (const i of g.index.array) ix.push(i + n); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return formen[s] = g;
   }
@@ -65,5 +65,5 @@ const Linien = (() => {
     /** Höchstgeschwindigkeit wegen Kurven auf den nächsten Metern; quer: erträgliche Querbeschleunigung */
     kurven(s, v, quer, brems, mind) { let best = v; const weit = Math.min(60, v * v / 2 / brems + 8), i0 = Math.floor(s / 2) * 2; this.kv ??= new Map(); for (let i = i0; i < s + weit; i += 2) { let k = this.kv.get(i); if (k === undefined) { const w = Math.abs(this.knick(i - 5, i + 5)); k = w < .06 ? 99 : Math.max(mind, Math.sqrt(quer * 10 / w)); this.kv.set(i, k); } if (k < 99) best = Math.min(best, Math.sqrt(k * k + 2 * brems * Math.max(0, i - s - 3))); } return best; }
   }
-  return { bus, beschriften, Weg, LANG, VORN, RAD, HINTEN, HALB };
+  return { bus, beschriften, Weg, BUS, TAXIBUS };
 })();

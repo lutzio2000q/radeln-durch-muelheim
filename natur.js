@@ -23,7 +23,11 @@ const kiste = new THREE.BoxGeometry(1, 1, 1), rohr = new THREE.CylinderGeometry(
 const MET = [.45, .7, 0], LACK = [.4, .1, 0], PLA = [.6, 0, 0], HOLZ = [.75, 0, 0];
 // Bank: Sitzfläche zeigt nach +x, Lehne steht bei -x
 const BANK = [...[0, 1, 2, 3].map(i => [kiste, '#7d5a3a', [-.21 + i * .125, .45, 0], [.105, .04, 1.8], HOLZ]), ...[0, 1, 2].map(i => [kiste, '#7d5a3a', [-.30 - i * .035, .62 + i * .125, 0], [.035, .1, 1.8], HOLZ, [0, 0, .26]]), ...[-.7, .7].flatMap(z => [[kiste, '#2d3236', [-.02, .21, z], [.44, .05, .05], MET], [kiste, '#2d3236', [.16, .21, z], [.05, .43, .05], MET], [kiste, '#2d3236', [-.2, .21, z], [.05, .43, .05], MET], [kiste, '#2d3236', [-.33, .66, z], [.03, .5, .05], MET, [0, 0, .26]]])];
+/** „TAXI“ aus flachen Leisten auf beiden Seiten einer Tafel, die nach ±x schaut: Mitte in Höhe y, Abstand x, Schrifthöhe h */
+const taxiSchrift = (x, y, h, f) => [1, -1].flatMap(s => [[0, .42, .68, .17, 0], [0, -.08, .17, .84, 0], [.51, 0, .17, 1.04, -.34], [.85, 0, .17, 1.04, .34], [.68, -.2, .36, .15, 0], [1.42, 0, .17, 1.14, .55], [1.42, 0, .17, 1.14, -.55], [1.98, 0, .17, 1, 0]].map(([a, o, b, l, w]) => [kiste, f, [s * x, y + o * h, s * (.86 - a) * h], [.006, l * h, b * h], [.6, 0, 0], [s * w, 0, 0]])); // T T A A A X X I: Mitte, Höhe, Breite, Länge, Neigung
 const FORMEN = {
+  taxischild: () => form([[kiste, '#ffd21f', [0, .10, 0], [.12, .15, .46], [.35, 0, 1.6]], [kiste, '#17191b', [0, .012, 0], [.10, .025, .40], PLA], ...taxiSchrift(.062, .10, .115, '#141414')]),
+  taxistand: () => form([[rohr, '#8b918f', [0, .97, 0], [.032, 1.94, .032], MET], [rohr, '#8b918f', [0, 2.2, 0], [.011, .3, .011], MET], [rohr, '#c5161d', [0, 2.46, 0], [.27, .03, .27], LACK, [0, 0, Math.PI / 2]], [rohr, '#1b4f9c', [0, 2.46, 0], [.225, .036, .225], LACK, [0, 0, Math.PI / 2]], ...[1, -1].map(s => [kiste, '#c5161d', [0, 2.46, 0], [.042, .045, .46], LACK, [s * Math.PI / 4, 0, 0]]), [kiste, '#f4f4f2', [0, 2.02, 0], [.03, .20, .46], LACK], ...taxiSchrift(.017, 2.02, .14, '#141414')]),
   laterne: () => form([[mastR, '#7e8683', [0, 2.9, 0], [.085, 5.8, .085], MET], [rohr, '#7e8683', [0, .45, 0], [.105, .9, .105], MET], [rohr, '#7e8683', [.42, 5.86, 0], [.032, .9, .032], MET, [0, 0, Math.PI / 2 - .12]], [kiste, '#6d7472', [1.05, 5.93, 0], [.74, .09, .25], LACK, [0, 0, .06]], [kiste, '#ffe0b0', [1.08, 5.875, 0], [.56, .03, .19], [.3, 0, 14], [0, 0, .06]]]),
   ampel: () => {
     const t = [[mastR, '#8b918f', [0, 1.75, 0], [.075, 3.5, .075], MET]], dach = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true, Math.PI * .5, Math.PI);
@@ -59,7 +63,8 @@ class Schwarm {
     m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }
 }
-const LACKE = ['#c9cdd0', '#1b1d21', '#6f767b', '#5c1216', '#142d54', '#e4e4e1', '#2f3940', '#23402c', '#8a8f92', '#9c1c1c', '#d8d5cc', '#0d1016'];
+const LACKE = ['#c9cdd0', '#1b1d21', '#6f767b', '#5c1216', '#142d54', '#e4e4e1', '#2f3940', '#23402c', '#8a8f92', '#9c1c1c', '#d8d5cc', '#0d1016', '#e6d2b5']; // das letzte nur für Taxis: Hellelfenbein, RAL 1015
+const TAXI = { art: 1, farbe: 12, dach: { 1: [-.25, 1.445], 2: [.35, 1.92] } }; // Kombi; Lage des Dachschilds je Form
 const TOENE = [[1, 1, 1], [1.12, 1.08, .92], [.88, .95, .85], [1.18, 1.10, .80], [.80, .88, .84], [1.05, .98, .8]];
 const WIND = 'vec3 bp=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float wi=sin(uZeit*1.1+bp.x*.13+bp.z*.17)+.5*sin(uZeit*2.3+bp.x*.31);transformed.xz+=vec2(.8,.6)*wi*pow(max(position.y,0.)*.1,1.7)*.14;vWeg=distance(cameraPosition.xz,bp.xz)/uBaumNah;';
 const IGNF = 'float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}';
@@ -129,7 +134,7 @@ async function naturLaden() {
   }, 'auto');
   M.autos.forEach((a, i) => { new Schwarm('auto' + i, autoForm(a, 0, i), autoMat, 40, FERN ? 16 : 32, { schluessel: 'nah' + i, schatten: true, farben: LACKE }); new Schwarm('auto' + i, autoForm(a, 1, i), autoMat, 260, FERN ? 170 : 300, { schluessel: 'fern' + i, ab: FERN ? 16 : 32, schatten: true, farben: LACKE }); });
   // Straßenmöbel
-  const w = FERN ? .55 : 1; for (const [n, max, weit] of [['laterne', 420, 380], ['ampel', 90, 260], ['halt', 40, 160], ['haus', 24, 200], ['bank', 80, 110], ['bankplatte', 80, 110], ['korb', 60, 90], ['post', 12, 120], ['zebra', 30, 130]]) new Schwarm(n, FORMEN[n](), dingMat, max, weit * w, { schatten: true });
+  const w = FERN ? .55 : 1; for (const [n, max, weit] of [['laterne', 420, 380], ['ampel', 90, 260], ['halt', 40, 160], ['haus', 24, 200], ['bank', 80, 110], ['bankplatte', 80, 110], ['korb', 60, 90], ['post', 12, 120], ['zebra', 30, 130], ['taxischild', 24, 150], ['taxistand', 8, 150]]) new Schwarm(n, FORMEN[n](), dingMat, max, weit * w, { schatten: true });
   new Schwarm('haus', FORMEN.scheibe(), pbr({ color: '#0d1214', roughness: .04, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false }, null, 'scheibe'), 24, 200 * w, { schluessel: 'scheibe', empf: false });
   if (Q.gras) grasBauen();
 }

@@ -56,7 +56,7 @@ const Fahrplan = (() => {
   const punktBei = (M, s) => { let a = 0, b = M.s.length - 1; while (b - a > 1) { const m = a + b >> 1; if (M.s[m] <= s) a = m; else b = m; } const l = M.s[b] - M.s[a] || 1, f = Math.max(0, Math.min(1, (s - M.s[a]) / l)), dx = M.x[b] - M.x[a], dz = M.z[b] - M.z[a]; return [M.x[a] + dx * f, M.z[a] + dz * f, dx / l, dz / l]; };
   /** Fahrten, die laut Plan jetzt höchstens weit Meter entfernt sind: [{ F, s, x, z, d, t }], t = Sekunden seit Betriebstagsbeginn */
   function nahe(x, z, weit, vorlauf) {
-    if (!D) return []; const { tag, sek } = jetzt(), out = []; for (const [g, t] of [[tag, sek], [tag - 1, sek + 86400]]) for (const F of liste(g)) { if (F.M.abruf || t < F.t0 + F.P.soll[0] - vorlauf || t > F.t0 + F.P.soll[F.P.soll.length - 1]) continue; const s = sollBei(F.M, F.P, t - F.t0, vorlauf); if (s == null) continue; const p = punktBei(F.M, s), d = Math.hypot(p[0] - x, p[1] - z); if (d < weit) out.push({ F, s, x: p[0], z: p[1], d, tag: g }); } return out.sort((a, b) => a.d - b.d);
+    if (!D) return []; const { tag, sek } = jetzt(), out = []; for (const [g, t] of [[tag, sek], [tag - 1, sek + 86400]]) for (const F of liste(g)) { if (F.M.abruf && F.M.ids.length < 2 || t < F.t0 + F.P.soll[0] - vorlauf || t > F.t0 + F.P.soll[F.P.soll.length - 1]) continue; const s = sollBei(F.M, F.P, t - F.t0, vorlauf); if (s == null) continue; const p = punktBei(F.M, s), d = Math.hypot(p[0] - x, p[1] - z); if (d < weit) out.push({ F, s, x: p[0], z: p[1], d, tag: g }); } return out.sort((a, b) => a.d - b.d);
   }
   /** Sekunden seit Beginn des Betriebstags tag */
   const zeitAm = tag => { const j = jetzt(); return j.sek + (j.tag - tag) * 86400; };

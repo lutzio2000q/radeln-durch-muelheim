@@ -3,8 +3,11 @@
 const Verkehr = (() => {
   const VIEL = FERN || stufe === 'niedrig' ? .5 : stufe === 'mittel' ? .75 : 1, MAX = Math.round(20 * VIEL), MAXBAHN = Math.round(12 * VIEL), WEIT = FERN ? 190 : 260, NAH = FERN ? 14 : 30;
   const zz = (a, b) => a + Math.random() * (b - a), nehmen = l => l[Math.random() * l.length | 0], wink = d => Math.atan2(Math.sin(d), Math.cos(d)), klemme = (v, a, b) => Math.max(a, Math.min(b, v));
-  let autos = [], busse = [], fahrzeuge = [], zuege = [], uhr = 0, suche = 0, zuletzt = null, netze = null, schein = null; const belegt = new Map();
+  let autos = [], busse = [], fahrzeuge = [], zuege = [], uhr = 0, suche = 0, zuletzt = null, netze = null, schein = null, dach = null, staende = []; const belegt = new Map();
   const strasse = (w, r = 1) => w.k <= WOHN && w.b >= 3.4 && (w.k === AUTOBAHN || w.n || w.k === HAUPT) && !(w.einbahn && r < 0), schiene = k => w => w.k === k;
+
+  /** Taxistände aus daten/taxi.json (werkzeuge/2c_taxi.py): je Stand die Plätze [x, z, Richtung]; welt.js stellt dort wartende Taxis auf */
+  async function laden() { try { staende = (await zaehlen(holen('taxi.json'))).map(([, , l]) => l.map(([x, z, a]) => [x / 10, z / 10, a / 100])); } catch (e) { console.warn('Ohne Taxistände:', e.message); } }
 
   // ---------- Autos: gleiche Formen wie die geparkten, dazu rollende Räder und Licht
   class Kolonne {
@@ -16,7 +19,7 @@ const Verkehr = (() => {
     fertig(x, z) { const m = this.m; m.position.set(x, 0, z); m.count = this.n; m.visible = this.n > 0; if (this.n) { m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = this.iR.needsUpdate = true; } }
   }
   function aufbauen() {
-    netze = [0, 1, 2].map(i => [new Kolonne(vorrat['nah' + i], 12), new Kolonne(vorrat['fern' + i], MAX + MAXBAHN)]);
+    netze = [0, 1, 2].map(i => [new Kolonne(vorrat['nah' + i], 12), new Kolonne(vorrat['fern' + i], MAX + MAXBAHN + 2)]); dach = new THREE.InstancedMesh(vorrat.taxischild.m.geometry, dingMat, 16); dach.frustumCulled = false; dach.castShadow = true; dach.count = 0; dach.visible = false; szene.add(dach);
     const g = new THREE.PlaneGeometry(11, 5.2).rotateX(-Math.PI / 2).translate(7.2, .17, 0), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;void main(){float q=abs(u.y-.5)*2.,b=mix(.42,1.,u.x);float k=smoothstep(b,b*.25,q)*smoothstep(0.,.1,u.x)*pow(1.-u.x,1.4);gl_FragColor=vec4(vec3(1.,.90,.72)*k*.13,1.);}' });
     schein = new THREE.InstancedMesh(g, m, MAX + MAXBAHN + 4); schein.frustumCulled = false; schein.count = 0; schein.visible = false; szene.add(schein);
   }
@@ -26,7 +29,7 @@ const Verkehr = (() => {
     return w.k === WOHN && w.b >= 7 ? .9 : w.b < 11 ? Math.max(.9, w.b / 4) : w.b / 2 - 1.6;
   }
   const tempo = (w, P) => w.k === AUTOBAHN ? (P.links ? 29 : 23) * P.eile : w.k === HAUPT ? 13 * P.eile : w.b < 5 ? 6.5 * P.eile : 8 * P.eile;
-  function wagen(q) { const P = { q, art: Math.random() < .45 ? 0 : Math.random() < .85 ? 1 : 2, farbe: Math.random() * 12 | 0, eile: zz(.88, 1.1), links: q.w.k === AUTOBAHN && Math.random() < .35, v: 0, roll: 0, licht: 0, nick: 0, aus: 0, wart: 0, frei: 0, weg2: 0 }, o = Leben.punkt(q), s = spur(q.w, P); P.x = o.x - o.uz * s; P.z = o.z + o.ux * s; P.kurs = Math.atan2(o.ux, -o.uz); P.y = Leben.hoehe(P.x, P.z, o.h); P.h = o.h; P.v = tempo(q.w, P) * .8; return P; }
+  function wagen(q) { const P = { q, art: Math.random() < .45 ? 0 : Math.random() < .85 ? 1 : 2, farbe: Math.random() * 12 | 0, eile: zz(.88, 1.1), links: q.w.k === AUTOBAHN && Math.random() < .35, v: 0, roll: 0, licht: 0, nick: 0, aus: 0, wart: 0, frei: 0, weg2: 0 }, o = Leben.punkt(q), s = spur(q.w, P); if (q.w.k !== AUTOBAHN && Math.random() < .08) { P.taxi = true; P.art = TAXI.art; P.farbe = TAXI.farbe; } P.x = o.x - o.uz * s; P.z = o.z + o.ux * s; P.kurs = Math.atan2(o.ux, -o.uz); P.y = Leben.hoehe(P.x, P.z, o.h); P.h = o.h; P.v = tempo(q.w, P) * .8; return P; }
   /** Kreuzungen einer Kachel: Punkte, an denen mindestens drei Straßenstücke zusammenkommen */
   function kreuzungen(T) {
     if (T.kreuz) return T.kreuz; const M = new Map(); for (const w of T.wege) { if (!(w.k <= WOHN) || w.k === AUTOBAHN) continue; w.p.forEach(([x, z], i) => { const s = Math.round(x * 2) + ',' + Math.round(z * 2), e = M.get(s) || { x, z, n: 0, haupt: 0, h: w.h ? w.h[i] : null }; const n = i && i < w.p.length - 1 ? 2 : 1; e.n += n; if (w.k === HAUPT) e.haupt += n; M.set(s, e); }); }
@@ -44,7 +47,7 @@ const Verkehr = (() => {
   }
   /** Geparkte Autos neben der Fahrbahn: wie weit links und rechts der Mitte ist Platz, und wo beginnt die nächste Engstelle auf der eigenen Seite? */
   function enge(P, o) {
-    P.li = -9; P.re = 9; P.engBei = 99; if (P.q.w.k !== WOHN || P.h != null || !P.q.T) return; const T = P.q.T, luft = P.bus ? 2.4 + Math.min(.7, P.linie.weg.knick(P.bei - 8, P.bei + 6)) : 2.02; for (const n of ['auto0', 'auto1', 'auto2']) { const L = T.dinge && T.dinge[n]; if (!L) continue; for (let i = 0; i < L.length; i += 8) { const ex = L[i] - o.x, ez = L[i + 2] - o.z; if (ex * ex + ez * ez > 480) continue; const vor = ex * o.ux + ez * o.uz, lat = -ex * o.uz + ez * o.ux; if (vor < (P.bus ? -15 : -9) || Math.abs(lat) > 5.5 || Math.abs(lat) < 1) continue; if (lat > 0) { if (vor < 10 + P.v) P.re = Math.min(P.re, lat - luft); if (vor > -2) P.engBei = Math.min(P.engBei, vor); } else if (vor < 10 + P.v) P.li = Math.max(P.li, lat + luft); } }
+    P.li = -9; P.re = 9; P.engBei = 99; if (P.q.w.k !== WOHN || P.h != null || !P.q.T) return; const T = P.q.T, luft = P.bus && !P.klein ? 2.4 + Math.min(.7, P.linie.weg.knick(P.bei - 8, P.bei + 6)) : 2.02; for (const n of ['auto0', 'auto1', 'auto2']) { const L = T.dinge && T.dinge[n]; if (!L) continue; for (let i = 0; i < L.length; i += 8) { const ex = L[i] - o.x, ez = L[i + 2] - o.z; if (ex * ex + ez * ez > 480) continue; const vor = ex * o.ux + ez * o.uz, lat = -ex * o.uz + ez * o.ux; if (vor < (P.bus ? -15 : -9) || Math.abs(lat) > 5.5 || Math.abs(lat) < 1) continue; if (lat > 0) { if (vor < 10 + P.v) P.re = Math.min(P.re, lat - luft); if (vor > -2) P.engBei = Math.min(P.engBei, vor); } else if (vor < 10 + P.v) P.li = Math.max(P.li, lat + luft); } }
   }
   /** Kommen sich beide in den nächsten zweieinhalb Sekunden zu nah, wenn sie so weiterfahren? */
   const kreuzt = (P, e, ex, ez, fx, fz) => { const v = Math.max(P.v, 2), a = Math.sin(e.kurs) * e.v - fx * v, b = -Math.cos(e.kurs) * e.v - fz * v; for (let t = .4; t < 2.6; t += .4) if (Math.hypot(ex + a * t, ez + b * t) < 2.8) return true; return false; };
@@ -60,7 +63,7 @@ const Verkehr = (() => {
       if (e.bus && !P.bus && vor > -3 && vor < 22) { const c = Math.cos(e.kurs - P.kurs); if (c > -.94 && c < .96 && e.v > .5 && Math.abs(ex * -Math.cos(e.kurs) - ez * Math.sin(e.kurs)) > 2.3 && kreuzt(P, e, ex, ez, fx, fz) && P.wart < 6) soll = 0; }
       if (P.bus && auto && !e.bus && vor > 0 && vor < 26 && Math.abs(quer) < 14) { const c = Math.cos(e.kurs - P.kurs); if (c > -.96 && c < .7 && e.v > 1.5 && Math.abs(quer) > 1.4 && kreuzt(P, e, ex, ez, fx, fz)) soll = Math.min(soll, Math.max(0, vor - 7) * .5); } } // Bus hat Vortritt, bremst aber, wenn es eng wird
     P.aus += klemme((ueber ? P.bus ? -3 : -2.6 : 0) - P.aus, -1.3 * dt, 1.3 * dt); const v0 = P.v; if (zurueck) soll = -1.2; P.v = P.v + klemme(soll - P.v, -7 * dt, 2.3 * dt); if (!zurueck && P.v < 0 && soll <= 0) P.v = 0; P.wart = P.v < .3 && !P.anAmpel ? P.wart + dt : 0; if (P.wart > 22 && !P.bus) P.weg = Math.hypot(P.x - R.x, P.z - R.z) > 45;
-    const dr = klemme(ab * 3.2, -1, 1) * klemme(P.v / 5, 0, 1.1) * dt * Math.min(1, Math.abs(ab) * 6); P.kurs = wink(P.kurs + dr); const g = P.v * dt; P.x += Math.sin(P.kurs) * g; P.z -= Math.cos(P.kurs) * g; P.weg2 += g; P.roll -= g / .33; const vorwaerts = g + (schau - d) * Math.min(1, dt * 5) * (P.v > .3 ? 1 : 0); if (P.bus) { if (d < schau && P.v > 0) P.bei += vorwaerts; busKoerper(P, zeit, v0, dt); return; } if (d < schau && P.v > 0 && !Leben.weiter(q, vorwaerts, strasse, true)) P.ende = true; if (P.ende) { P.v = Math.min(P.v, Math.max(0, d - 2)); if (P.v < .5) P.weg = true; } if (d > 32) P.weg = true;
+    const dr = klemme(ab * 3.2, -1, 1) * klemme(P.v / 5, 0, 1.1) * (P.klein ? 1.7 : 1) * dt * Math.min(1, Math.abs(ab) * 6); P.kurs = wink(P.kurs + dr); const g = P.v * dt; P.x += Math.sin(P.kurs) * g; P.z -= Math.cos(P.kurs) * g; P.weg2 += g; P.roll -= g / .33; const vorwaerts = g + (schau - d) * Math.min(1, dt * 5) * (P.v > .3 ? 1 : 0); if (P.bus) { if (d < schau && P.v > 0) P.bei += vorwaerts; busKoerper(P, zeit, v0, dt); return; } if (d < schau && P.v > 0 && !Leben.weiter(q, vorwaerts, strasse, true)) P.ende = true; if (P.ende) { P.v = Math.min(P.v, Math.max(0, d - 2)); if (P.v < .5) P.weg = true; } if (d > 32) P.weg = true;
     P.h = o.h; const c = Math.sin(P.kurs) * 1.3, e = -Math.cos(P.kurs) * 1.3, a = Leben.hoehe(P.x + c, P.z + e, o.h), b = Leben.hoehe(P.x - c, P.z - e, o.h), y = (a + b) / 2, t = Math.min(1, dt * 12); P.y += (y - P.y) * (Math.abs(y - P.y) > 2 ? 1 : t); P.nick += (klemme(Math.atan2(a - b, 2.6), -.35, .35) - P.nick) * t; P.licht = (zeit ? 1 : 0) + (P.v < v0 - .6 * dt || P.v < .2 ? 2 : 0);
   }
 
@@ -112,9 +115,9 @@ const Verkehr = (() => {
 
   // ---------- Busse: gelenkt wie Autos (P ist die Vorderachse), der Aufbau läuft an der Hinterachse nach
   function busBauen(N) {
-    const M = N.F.M, L = lauf(N), s = L.steht ? Math.max(1, M.bei[0] - Linien.VORN + .3) : N.s, a = L.weg.ort(s), P = { bus: true, linie: L, bei: s + 4, q: { T: a.T, w: a.w }, eile: .95, farbe: 0, v: L.steht ? 0 : 7, roll: 0, licht: 0, nick: 0, aus: 0, wart: 0, frei: 0, weg2: 0, punkte: [], stau: 0 }; P.s = busSpur(P);
-    P.x = a.x - a.uz * P.s; P.z = a.z + a.ux * P.s; P.kurs = Math.atan2(a.ux, -a.uz); P.y = Leben.hoehe(P.x, P.z, a.h); P.h = a.h; const b = L.weg.ort(Math.max(0, s - Linien.RAD)); P.hx = b.x - b.uz * P.s; P.hz = b.z + b.ux * P.s; if (Math.hypot(P.x - P.hx, P.z - P.hz) < 2) { P.hx = P.x - a.ux * Linien.RAD; P.hz = P.z - a.uz * Linien.RAD; }
-    P.hy = Leben.hoehe(P.hx, P.hz, b.h); P.m = new THREE.Mesh(Linien.bus(/^(75|9|SB9|DL|E4)/.test(M.linie) ? 1 : 0), dingMat); P.m.castShadow = P.m.receiveShadow = true; Linien.beschriften(P.m, 'bus', M); szene.add(P.m); busStellen(P); return P;
+    const M = N.F.M, klein = !!M.abruf, F = klein ? Linien.TAXIBUS : Linien.BUS, L = lauf(N), s = L.steht ? Math.max(1, M.bei[0] - F.VORN + .3) : N.s, a = L.weg.ort(s), P = { bus: true, klein, F, linie: L, bei: s + 4, q: { T: a.T, w: a.w }, eile: klein ? 1.2 : .95, farbe: 0, v: L.steht ? 0 : 7, roll: 0, licht: 0, nick: 0, aus: 0, wart: 0, frei: 0, weg2: 0, punkte: [], stau: 0 }; P.s = busSpur(P);
+    P.x = a.x - a.uz * P.s; P.z = a.z + a.ux * P.s; P.kurs = Math.atan2(a.ux, -a.uz); P.y = Leben.hoehe(P.x, P.z, a.h); P.h = a.h; const b = L.weg.ort(Math.max(0, s - F.RAD)); P.hx = b.x - b.uz * P.s; P.hz = b.z + b.ux * P.s; if (Math.hypot(P.x - P.hx, P.z - P.hz) < 2) { P.hx = P.x - a.ux * F.RAD; P.hz = P.z - a.uz * F.RAD; }
+    P.hy = Leben.hoehe(P.hx, P.hz, b.h); P.m = klein ? new THREE.Group() : new THREE.Mesh(Linien.bus(/^(75|9|SB9|DL|E4)/.test(M.linie) ? 1 : 0), dingMat); P.m.castShadow = P.m.receiveShadow = true; Linien.beschriften(P.m, klein ? 'taxi' : 'bus', M); /* der Taxibus selbst wird mit den Autos gezeichnet */ szene.add(P.m); busStellen(P); return P;
   }
   const busOrt = P => { const o = P.linie.weg.ort(P.bei); P.q.w = o.w; P.q.T = o.T; return o; };
   /** Abstand von der Straßenmitte: rechte Spur, vor engen Rechtskurven ausholen, an der Haltestelle an den Rand */
@@ -123,32 +126,32 @@ const Verkehr = (() => {
       if (W.knick(s - 8, s + 8) > .8) o = Math.min(o, -.2); sum += o; } let s = sum / 5; const h = M.bei[P.linie.hi], w = W.m(Math.round(P.bei)); if (h != null && P.bei > h - 20 && P.bei < h + 5 && w.b >= 4.6 && w.k <= WOHN && !(w.gleise && w.gleise[0] != null)) s = Math.max(s, w.b / 2 - 1.55); return s;
   }
   function busTempo(P, soll, d, dt) {
-    const L = P.linie, s = P.bei - d; P.sIst = s; soll = Math.min(soll, nachPlan(L, s, P.v, dt, 14, 4.5, 1, 10, .3 - Linien.VORN), L.weg.kurven(s, Math.max(P.v, 6), 1.5, 1.2, 3)); if (L.steht) { P.anAmpel = true; P.wart = 0; }
+    const L = P.linie, s = P.bei - d; P.sIst = s; soll = Math.min(soll, nachPlan(L, s, P.v, dt, 14, 4.5, P.klein ? 1.6 : 1, P.klein ? 4 : 10, .3 - P.F.VORN), L.weg.kurven(s, Math.max(P.v, 6), P.klein ? 2.4 : 1.5, P.klein ? 1.8 : 1.2, 3)); if (L.steht) { P.anAmpel = true; P.wart = 0; }
     if (!P.tief && P.v > .2) { const l = []; for (const e of [spiel.R, ...Leben.leute, ...Leben.raeder]) if (Math.abs(e.x - P.x) < 24 && Math.abs(e.z - P.z) < 24 && Math.abs(e.y - P.y) < 2) l.push(e); // wer in der Kurve auf unserem Weg steht, liegt nicht geradeaus
       if (l.length) for (let a = 4; a < 8 + P.v * P.v / 5; a += 1.5) { const o = L.weg.ort(s + a), x = o.x - o.uz * P.s, z = o.z + o.ux * P.s; if (l.some(e => Math.hypot(e.x - x, e.z - z) < 1.95)) { soll = Math.min(soll, Math.sqrt(2 * 2.8 * Math.max(0, a - 4.6)) * .85); break; } } }
     P.radRechts = P.radNeben; P.radNeben = false; if (P.radRechts && !L.steht && L.weg.knick(s - 5, s + 14) > .22 && (P.radWart = (P.radWart || 0) + dt) < 20) soll = Math.min(soll, P.v > 2 ? P.v - 2 : 0); else if (!P.radRechts) P.radWart = 0; return soll; // Rad rechts neben dem Bus: erst vorbeilassen, dann abbiegen
   }
   function busKoerper(P, zeit, v0, dt) {
-    const o = P.linie.weg.ort(Math.max(0, P.sIst || 0)); P.h = o.h; let dx = P.x - P.hx, dz = P.z - P.hz; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; P.hx = P.x - dx * Linien.RAD; P.hz = P.z - dz * Linien.RAD; const hh = P.linie.weg.ort(Math.max(0, (P.sIst || 0) - Linien.RAD)).h, t = Math.min(1, dt * 10), y1 = Leben.hoehe(P.x, P.z, P.h), y2 = Leben.hoehe(P.hx, P.hz, hh); P.y += (y1 - P.y) * (Math.abs(y1 - P.y) > 2 ? 1 : t); P.hy += (y2 - P.hy) * (Math.abs(y2 - P.hy) > 2 ? 1 : t);
-    P.nick = Math.atan2(P.y - P.hy, Linien.RAD); P.licht = (zeit ? 1 : 0) + (P.v < v0 - .6 * dt || P.v < .2 ? 2 : 0); P.stau = P.v < .3 && !P.linie.steht && !P.anAmpel ? P.stau + dt : 0; if (P.bei > P.linie.M.lang - 1) { P.linie.ende += dt; P.v = Math.max(0, P.v - 3 * dt); } busStellen(P);
+    const o = P.linie.weg.ort(Math.max(0, P.sIst || 0)); P.h = o.h; let dx = P.x - P.hx, dz = P.z - P.hz; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; P.hx = P.x - dx * P.F.RAD; P.hz = P.z - dz * P.F.RAD; const hh = P.linie.weg.ort(Math.max(0, (P.sIst || 0) - P.F.RAD)).h, t = Math.min(1, dt * 10), y1 = Leben.hoehe(P.x, P.z, P.h), y2 = Leben.hoehe(P.hx, P.hz, hh); P.y += (y1 - P.y) * (Math.abs(y1 - P.y) > 2 ? 1 : t); P.hy += (y2 - P.hy) * (Math.abs(y2 - P.hy) > 2 ? 1 : t);
+    P.nick = Math.atan2(P.y - P.hy, P.F.RAD); P.licht = (zeit ? 1 : 0) + (P.v < v0 - .6 * dt || P.v < .2 ? 2 : 0); P.stau = P.v < .3 && !P.linie.steht && !P.anAmpel ? P.stau + dt : 0; if (P.bei > P.linie.M.lang - 1) { P.linie.ende += dt; P.v = Math.max(0, P.v - 3 * dt); } busStellen(P);
   }
   function busStellen(P) {
-    const dx = (P.x - P.hx) / Linien.RAD, dz = (P.z - P.hz) / Linien.RAD, k = Linien.LANG / 2 - Linien.HINTEN; P.rumpf = Math.atan2(dx, -dz); P.mx = P.hx + dx * k; P.mz = P.hz + dz * k; P.m.position.set(P.mx, P.hy + (P.y - P.hy) * k / Linien.RAD, P.mz); P.m.visible = !(P.tief = P.linie.weg.ort(Math.max(0, (P.sIst ?? P.bei) + 2)).tief > 0 && P.linie.weg.ort(Math.max(0, (P.sIst ?? P.bei) - 8)).tief > 0); /* im Tunnel unter dem Hauptbahnhof */ P.m.rotation.set(0, Math.atan2(-dz, dx), P.nick, 'YXZ');
-    P.punkte.length = 0; if (!P.tief) for (const e of [5, 2.6, .2, -2.2, -4.4]) P.punkte.push({ x: P.mx + dx * e, z: P.mz + dz * e, y: P.y, v: P.v, kurs: P.rumpf, eile: 1, bus: true, von: P, wart: P.wart, haelt: P.linie.steht });
+    const F = P.F, dx = (P.x - P.hx) / F.RAD, dz = (P.z - P.hz) / F.RAD, k = F.LANG / 2 - F.HINTEN; P.rumpf = Math.atan2(dx, -dz); P.mx = P.hx + dx * k; P.mz = P.hz + dz * k; P.m.position.set(P.mx, P.hy + (P.y - P.hy) * k / F.RAD, P.mz); P.m.visible = !(P.tief = P.linie.weg.ort(Math.max(0, (P.sIst ?? P.bei) + 2)).tief > 0 && P.linie.weg.ort(Math.max(0, (P.sIst ?? P.bei) - 8)).tief > 0); /* im Tunnel unter dem Hauptbahnhof */ P.m.rotation.set(0, Math.atan2(-dz, dx), P.nick, 'YXZ');
+    P.punkte.length = 0; if (!P.tief) for (const e of P.klein ? [1.1, -1.1] : [5, 2.6, .2, -2.2, -4.4]) P.punkte.push({ x: P.mx + dx * e, z: P.mz + dz * e, y: P.y, v: P.v, kurs: P.rumpf, eile: 1, bus: !P.klein, klein: P.klein, von: P, wart: P.wart, haelt: P.linie.steht });
   }
 
   // ---------- Bestand
-  const MAXL = stufe === 'niedrig' ? [2, 2, 1] : FERN || stufe === 'mittel' ? [3, 3, 2] : [4, 5, 2], fort = new Set(); // höchstens so viele Busse, Straßenbahnen, Züge zugleich
+  const MAXL = stufe === 'niedrig' ? [2, 2, 1, 1] : FERN || stufe === 'mittel' ? [3, 3, 2, 1] : [4, 5, 2, 2], fort = new Set(); // höchstens so viele Busse, Straßenbahnen, Züge, Taxibusse zugleich
   function linienverkehr(R, neu) {
     const bleibt = (e, x, z, L, lang) => { const d = Math.hypot(x - R.x, z - R.z), spaet = L.hi < L.M.bei.length ? Fahrplan.zeitAm(L.tag) - L.F.t0 - L.F.P.soll[L.hi + L.M.rein] : 0; if (d > WEIT + 130 + lang) return false; if ((L.ende > 15 || spaet > 240 || e.stau > 45) && (!sichtbar(x, z) || L.ende > 240 && d > 40)) { fort.add(L.F.id); return false; } return true; };
     zuege = zuege.filter(Z => bleibt(Z, Z.x, Z.z, Z.linie, Z.lang) || abbauen(Z)); busse = busse.filter(P => bleibt(P, P.mx, P.mz, P.linie, 12) || szene.remove(P.m) && false); if (fort.size > 300) fort.clear();
-    const da = new Set([...zuege, ...busse].map(e => e.linie.F.id)), zahl = [busse.length, zuege.filter(Z => Z.tram).length, zuege.filter(Z => !Z.tram).length];
+    const da = new Set([...zuege, ...busse].map(e => e.linie.F.id)), kleine = busse.filter(P => P.klein).length, zahl = [busse.length - kleine, zuege.filter(Z => Z.tram).length, zuege.filter(Z => !Z.tram).length, kleine];
     for (const N of Fahrplan.nahe(R.x, R.z, WEIT + 70, 150)) {
-      const M = N.F.M, k = M.art, t = Fahrplan.zeitAm(N.tag) - N.F.t0 - N.F.P.soll[0]; if (zahl[k] >= MAXL[k] || da.has(N.F.id) || fort.has(N.F.id)) continue; const anfang = !M.rein && N.s <= M.bei[0] + .1; if (anfang && k === 0 && t < -45) continue;
+      const M = N.F.M, k = M.art, sorte = M.abruf ? 3 : k, t = Fahrplan.zeitAm(N.tag) - N.F.t0 - N.F.P.soll[0]; if (zahl[sorte] >= MAXL[sorte] || da.has(N.F.id) || fort.has(N.F.id)) continue; const anfang = !M.rein && N.s <= M.bei[0] + .1; if (anfang && k === 0 && t < -45) continue;
       if (neu ? N.d < 14 : sichtbar(N.x, N.z) && !(anfang && t > -25 && N.d > 25)) continue; const T = kachelBei(N.x, N.z); if (!T || !T.fertig || !T.wege) continue;
       if (k) { const Z = zugBauen(N); if (Z.punkte.some(p => zuege.some(Y => Y.punkte.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 2 && Math.abs(q.y - p.y) < 2)) || Math.hypot(p.x - R.x, p.z - R.z) < 5)) { abbauen(Z); continue; } zuege.push(Z); if (Z.tram) autos = autos.filter(a => !Z.punkte.some(p => Math.hypot(a.x - p.x, a.z - p.z) < 4)); }
       else { const P = busBauen(N); if (!P.tief && !P.linie.weg.m(Math.round(N.s)).treffer || P.punkte.some(p => Math.hypot(p.x - R.x, p.z - R.z) < 7 || autos.some(a => Math.hypot(a.x - p.x, a.z - p.z) < 6.5) || busse.some(B => B.punkte.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 5)) || zuege.some(Z => Z.punkte.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 2.6)))) { szene.remove(P.m); continue; } busse.push(P); }
-      zahl[k]++;
+      zahl[sorte]++;
     }
   }
   function bestand(R, zeit) {
@@ -158,20 +161,21 @@ const Verkehr = (() => {
     const bahn = autos.filter(P => P.q.w.k === AUTOBAHN).length; setzen(w => strasse(w) && w.k !== AUTOBAHN ? w.k === HAUPT ? .9 : .28 : 0, MAX * menge, autos.length - bahn); setzen(w => w.k === AUTOBAHN ? 1.3 : 0, MAXBAHN * menge, bahn);
     for (const [e, b] of belegt) if (b.bis < uhr) belegt.delete(e);
   }
+  function schildAufDach(G, [u, h], n, x0, z0) { const w = Math.PI / 2 - G.kurs, c = Math.cos(w), s = Math.sin(w), cn = Math.cos(G.nick), sn = Math.sin(G.nick), v = u * cn - h * sn; dach.instanceMatrix.array.set([c * cn, sn, -s * cn, 0, -c * sn, cn, s * sn, 0, s, 0, c, 0, G.x - x0 + c * v, G.y + u * sn + h * cn, G.z - z0 - s * v, 1], n * 16); }
   function bild(dt, R, zeit) {
     if (!netze) { if (!vorrat.nah0) return; aufbauen(); } uhr += dt; Fahrplan.takt(dt); if (uhr > suche) { suche = uhr + .45; bestand(R, zeit); }
     const ich = { x: R.x, z: R.z, y: R.y, v: R.v, kurs: R.kurs, rad: true, ich: true }, hindernisse = [ich, ...(fahrzeuge = [...autos, ...busse.flatMap(P => P.punkte)]), ...zuege.flatMap(Z => Z.punkte)]; for (const P of Mit.dabei ? Mit.punkte() : []) hindernisse.push({ x: P.x, z: P.z, y: P.y, v: P.v, kurs: P.kurs, rad: true }); for (const P of Leben.raeder) hindernisse.push({ x: P.x, z: P.z, y: P.y, v: P.v, kurs: P.kurs, rad: true }); for (const P of Leben.leute) if (!P.fest) hindernisse.push(P); const x0 = Math.round(R.x / 200) * 200, z0 = Math.round(R.z / 200) * 200; if (dt) { for (const P of autos) fahren(P, dt, R, zeit, hindernisse); for (const P of busse) fahren(P, dt, R, zeit, hindernisse); for (const Z of zuege) ziehen(Z, dt, R); }
-    for (const a of netze) for (const g of a) g.n = 0; let laut = 0, seite = 0, sn = 0; for (const P of [...autos, ...busse]) { if (P.tief) continue; const d = Math.hypot(P.x - kam.position.x, P.z - kam.position.z); if (!P.bus) { const [n, f] = netze[P.art]; (d < NAH && n.n < n.max ? n : f).dazu(P, x0, z0); } const l = (.25 + P.v / 14) * (P.bus ? 1.7 : 1) / (1 + d * d * .012); if (l > .01) { const k = Math.atan2(P.x - R.x, -(P.z - R.z)) - R.kurs; laut += l; seite += Math.sin(k) * l; }
+    for (const a of netze) for (const g of a) g.n = 0; let laut = 0, seite = 0, sn = 0, dn = 0; for (const P of [...autos, ...busse]) { if (P.tief) continue; const d = Math.hypot(P.x - kam.position.x, P.z - kam.position.z); if (!P.bus || P.klein) { const art = P.klein ? 2 : P.art, [n, f] = netze[art], G = P.klein ? { x: P.mx, y: P.m.position.y, z: P.mz, kurs: P.rumpf, nick: P.nick, farbe: TAXI.farbe, roll: P.roll, licht: P.licht } : P; (d < NAH && n.n < n.max ? n : f).dazu(G, x0, z0); if ((P.taxi || P.klein) && dn < 16) schildAufDach(G, TAXI.dach[art], dn++, x0, z0); } const l = (.25 + P.v / 14) * (P.bus && !P.klein ? 1.7 : 1) / (1 + d * d * .012); if (l > .01) { const k = Math.atan2(P.x - R.x, -(P.z - R.z)) - R.kurs; laut += l; seite += Math.sin(k) * l; }
       if (zeit && sn < schein.instanceMatrix.count) { const A = schein.instanceMatrix.array, k = sn++ * 16, w = Math.PI / 2 - P.kurs, c = Math.cos(w), s = Math.sin(w), cn = Math.cos(P.nick), si = Math.sin(P.nick); A.set([c * cn, si, -s * cn, 0, 0, 1, 0, 0, s, 0, c, 0, P.x - x0, P.y, P.z - z0, 1], k); } }
-    for (const a of netze) for (const g of a) g.fertig(x0, z0); schein.position.set(x0, 0, z0); schein.count = sn; schein.visible = sn > 0; if (sn) schein.instanceMatrix.needsUpdate = true;
+    for (const a of netze) for (const g of a) g.fertig(x0, z0); dach.position.set(x0, 0, z0); dach.count = dn; dach.visible = dn > 0; if (dn) dach.instanceMatrix.needsUpdate = true; schein.position.set(x0, 0, z0); schein.count = sn; schein.visible = sn > 0; if (sn) schein.instanceMatrix.needsUpdate = true;
     let zl = 0; for (const Z of zuege) { let d = 1e9; for (const p of Z.punkte) d = Math.min(d, Math.hypot(p.x - R.x, p.z - R.z)); zl = Math.max(zl, (.1 + Z.v / Z.vmax) / (1 + d * d * .004) * (Z.tram ? .7 : 1.2)); } Klang.verkehr(laut, laut ? seite / laut : 0, zl);
   }
   /** Steht oder fährt hier gerade etwas, in das man nicht hineinfahren soll? */
   function blockt(x, z, y) { if (!besetzt(x, z, y)) return false; const R = spiel.R, a = besetzt(R.x, R.z, y); return !a || (x - a.x) ** 2 + (z - a.z) ** 2 < (R.x - a.x) ** 2 + (R.z - a.z) ** 2; } // wer schon drinsteckt, kommt immer heraus
   function besetzt(x, z, y) {
     for (const P of autos) { const dx = x - P.x, dz = z - P.z; if (dx * dx + dz * dz > 9 || Math.abs(P.y - y) > 1.8) continue; const s = Math.sin(P.kurs), c = -Math.cos(P.kurs); if (Math.abs(dx * s + dz * c) < 2.25 && Math.abs(dx * -c + dz * s) < 1.0) return P; }
-    for (const P of busse) { if (P.tief) continue; const dx = x - P.mx, dz = z - P.mz; if (dx * dx + dz * dz > 42 || Math.abs(P.y - y) > 2.4) continue; const s = Math.sin(P.rumpf), c = -Math.cos(P.rumpf); if (Math.abs(dx * s + dz * c) < Linien.LANG / 2 + .1 && Math.abs(dx * -c + dz * s) < Linien.HALB + .12) return { x: P.mx, z: P.mz }; }
+    for (const P of busse) { if (P.tief) continue; const dx = x - P.mx, dz = z - P.mz; if (dx * dx + dz * dz > 42 || Math.abs(P.y - y) > 2.4) continue; const s = Math.sin(P.rumpf), c = -Math.cos(P.rumpf); if (Math.abs(dx * s + dz * c) < P.F.LANG / 2 + .1 && Math.abs(dx * -c + dz * s) < P.F.HALB + .12) return { x: P.mx, z: P.mz }; }
     for (const Z of zuege) for (const p of Z.punkte) if (Math.abs(p.y - y) < 2.5 && (x - p.x) ** 2 + (z - p.z) ** 2 < 2.4) return p; return null;
   }
-  return { bild, blockt, gruen, get autos() { return autos; }, get busse() { return busse; }, /** Autos und die Stücke der Busse */ get fahrzeuge() { return fahrzeuge; }, get zuege() { return zuege; } };
+  return { laden, bild, blockt, gruen, get staende() { return staende; }, get autos() { return autos; }, get busse() { return busse; }, /** Autos und die Stücke der Busse */ get fahrzeuge() { return fahrzeuge; }, get zuege() { return zuege; } };
 })();
