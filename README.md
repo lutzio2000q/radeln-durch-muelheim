@@ -1,12 +1,57 @@
 # Radeln durch Mülheim
 
-Ein 3D-Fahrradspiel im Browser: frei durch ganz Mülheim an der Ruhr fahren, Start ist der Heißener Marktplatz. Es läuft auf Computer, Tablet und Handy, ohne Anmeldung und ohne Installation.
+**Mit dem Fahrrad frei durch ganz Mülheim an der Ruhr: ein 3D-Spiel, das direkt im Browser läuft.**
 
-Hier liegt nur das fertige Spiel. Beim Spielen wird nichts von anderen Diensten geladen. Ausnahme ist „Zusammen fahren“ für bis zu acht Leute: Dafür verbinden sich die Browser direkt miteinander, den ersten Kontakt vermitteln [PeerJS](https://peerjs.com) und ein STUN-Server von Google. Mitfahrende und diese Dienste können dabei die Internetadresse sehen.
+![Mit dem Rad auf dem RS1 über die Ruhr](bilder/liesmich/titel.jpg)
 
-## Tasten
+<p align="center"><a href="https://lutzio2000q.github.io/radeln-durch-muelheim/"><img src="bilder/liesmich/spielen.svg" alt="Jetzt spielen" width="260"></a></p>
 
-Pfeile oder WASD fahren, Umschalt kräftig treten, Leertaste bremsen, `M` Stadtplan, `C` Kamera, `L` Tageszeit und Wetter, `B` klingeln, `N` Ton an und aus, `R` zurück auf den Weg, `T` zusammen fahren, `G` Grafikstufe, `Esc` anhalten und Menü. Auf dem Handy erscheinen Lenkknauf, „Treten“ und „Bremse“.
+Los geht es auf dem Heißener Marktplatz. Von dort fährst du, wohin du willst: an der Ruhr entlang, durch die Innenstadt, über den Radschnellweg oder in den Wald. Es läuft auf Computer, Tablet und Handy, kostenlos, ohne Anmeldung und ohne Installation.
+
+## Das erwartet dich
+
+- **Die echte Stadt:** Straßen, Häuser, Hügel und rund 630 000 Bäume aus offenen Daten, dazu Brücken, Treppen, Rampen und Unterführungen.
+- **Leben auf den Straßen:** Fußgänger, Radfahrer, Hunde, Enten und Schwäne, Autos und Taxis. Wer klingelt, bekommt Platz.
+- **Bus und Bahn nach Fahrplan:** Sie fahren zur echten Uhrzeit. An der Haltestelle siehst du die nächsten Abfahrten.
+- **Radnetz zum Abfahren:** Knotenpunkte, Wegweiser und Themenrouten mit Ansage der Abbiegungen.
+- **Jede Stimmung:** Tag, Abend, Nacht und Regen, auf Wunsch passend zur echten Uhrzeit.
+- **Zusammen fahren:** bis zu acht Leute in derselben Stadt.
+
+## So sieht es aus
+
+<table>
+<tr><td width="50%"><img src="bilder/liesmich/strasse.jpg" alt="Straße mit Häusern und Autos"><br>Mausegattstraße</td><td width="50%"><img src="bilder/liesmich/ruhr.jpg" alt="Straße unter Bäumen am Wasser"><br>An der Ruhr beim Wasserbahnhof</td></tr>
+<tr><td width="50%"><img src="bilder/liesmich/taxi.jpg" alt="Taxis am Taxistand"><br>Taxistand am Hauptbahnhof</td><td width="50%"><img src="bilder/liesmich/handy.jpg" alt="Spiel auf dem Handy am Abend"><br>Abends auf dem Handy</td></tr>
+</table>
+
+## Steuerung
+
+**Auf dem Handy:** links lenken, rechts „Treten“ und „Bremse“. Alles andere liegt auf den Knöpfen am Rand.
+
+**Am Computer:**
+
+| Taste | Wirkung | Taste | Wirkung |
+|---|---|---|---|
+| Pfeile oder `W` `A` `S` `D` | fahren und lenken | `L` | Tageszeit und Wetter |
+| Umschalt | kräftig treten | `N` | Ton an und aus |
+| Leertaste | bremsen | `R` | zurück auf den Weg |
+| `B` | klingeln | `T` | zusammen fahren |
+| `M` | Stadtplan | `G` | Grafikstufe |
+| `C` | Kamera wechseln | `Esc` | anhalten und Menü |
+
+## Zusammen fahren
+
+1. Eine Person wählt „Zusammen fahren“ und dann „Neue Fahrt eröffnen“.
+2. Die anderen geben den angezeigten Code ein.
+
+Die Browser verbinden sich direkt miteinander. Den ersten Kontakt vermitteln [PeerJS](https://peerjs.com) und ein STUN-Server von Google. Mitfahrende und diese Dienste können dabei deine Internetadresse sehen. Manche Mobilfunk- und Firmennetze lassen keine direkte Verbindung zu.
+
+## Gut zu wissen
+
+- **Es ruckelt?** Wähle im Menü unter „Einstellungen“ eine niedrigere Grafikstufe.
+- **Du steckst fest?** Am Computer setzt `R` dich zurück auf den Weg. Auf dem Handy wählst du im Menü unter „Startort“ einen neuen Ort und tippst auf „Hier losfahren“.
+- **Fahrplan:** Er gilt bis 31. März 2027. Verspätungen und Ausfälle kennt das Spiel nicht, also bitte nicht danach zum Zug gehen.
+- **Datenschutz:** Auf der Webseite lädt das Spiel nichts von anderen Diensten, außer beim Zusammenfahren. Einstellungen merkt sich nur dein Browser.
 
 ## Quellen und Lizenzen
 
