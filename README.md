@@ -48,6 +48,7 @@ Die Browser verbinden sich direkt miteinander. Den ersten Kontakt vermitteln [Pe
 
 ## Gut zu wissen
 
+- **Dein Haus finden:** Gib im Stadtplan Straße und Hausnummer ein, zum Beispiel „Folkenbornstraße 124“. Neben den Haustüren hängen die Hausnummern, soweit sie in OpenStreetMap stehen.
 - **Es ruckelt?** Wähle im Menü unter „Einstellungen“ eine niedrigere Grafikstufe.
 - **Du steckst fest?** Am Computer setzt `R` dich zurück auf den Weg. Auf dem Handy wählst du im Menü unter „Startort“ einen neuen Ort und tippst auf „Hier losfahren“.
 - **Fahrplan:** Er gilt bis 31. März 2027. Verspätungen und Ausfälle kennt das Spiel nicht, also bitte nicht danach zum Zug gehen.
