@@ -43,6 +43,7 @@ h2{font-size:23px;line-height:1.1;margin:0;font-weight:800;flex:1}
 #g-liste{list-style:none;margin:0;padding:0;border-top:1px solid #d5dde6}#g-liste li{display:flex;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid #d5dde6}
 #g-liste i{width:18px;height:18px;border-radius:50%;flex:none}#g-liste b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#g-liste span{font-variant-numeric:tabular-nums}
 #g-text{background:#fff3c4;border-radius:8px;padding:10px 14px 8px;margin:0 20px 20px!important}
+#tun{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gelb);padding:12px 18px;border-radius:12px;font-weight:700;pointer-events:auto;white-space:nowrap}#tun[hidden]{display:none}#tun kbd{margin-left:10px}body.tippen #tun{bottom:136px}body.tippen #tun kbd{display:none}
 .touch{display:none}
 body.tippen .touch{display:block}
 #lenk{position:absolute;left:16px;bottom:20px;width:150px;height:92px;border-radius:46px;background:#ffffff59;border:2px solid #ffffffb0;pointer-events:auto}
@@ -70,7 +71,7 @@ h1{font-size:clamp(32px,5.4vh,52px);line-height:1.05;margin:0 0 10px;font-weight
 #m-schilder button:disabled{cursor:wait}#m-schilder button:disabled:not(#los){background:#d9dde1;color:#8b5a5e}
 @media(hover:hover){#m-schilder button:not(:disabled):hover{transform:translateX(8px)}}
 #m-schilder button:focus-visible,#m-schilder #los:focus-visible{background:var(--gelb);color:var(--tinte);outline:0;transform:translateX(8px)}
-#m-fuss{position:relative;margin:auto 0 0;padding:0 0 10px 54px;font-size:14px}#m-fuss button{background:none;color:#fff;font-size:14px;font-weight:600;text-decoration:underline;padding:4px;margin-left:-4px;min-height:44px}
+#m-fassung{white-space:nowrap;opacity:.8}#m-fuss{position:relative;margin:auto 0 0;padding:0 0 10px 54px;font-size:14px}#m-fuss button{background:none;color:#fff;font-size:14px;font-weight:600;text-decoration:underline;padding:4px;margin-left:-4px;min-height:44px}
 #m-seite{width:min(640px,58vw);height:100%;padding:clamp(10px,3vh,32px) 0 clamp(10px,3vh,32px) max(16px,3vw);display:grid;color:var(--tinte);grid-template-rows:auto minmax(0,1fr)}
 #m-seite header{display:flex;align-items:center;gap:14px;background:var(--blau);color:#fff;padding:9px;border-radius:10px 10px 0 0}#m-seite header button{color:var(--tinte)}#m-seite h2{padding-top:4px}
 #m-inhalt{background:#fff;border-radius:0 0 10px 10px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;padding:0 20px 20px}
@@ -115,6 +116,7 @@ h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#
   <div id="tacho"><div><b id="kmh">0</b> <span>km/h</span></div><span id="weg">0,0 km</span><span id="hoehe">0 m ü. NHN</span></div>
   <div id="leiste"><button id="b-menue">Menü</button><button id="b-plan">Stadtplan</button><button id="b-licht">Tag</button><button id="b-kamera">Kamera</button><button id="b-klingel">Klingel</button><button id="b-gruppe">Gruppe</button></div>
   <div id="quelle">© OpenStreetMap · Stadt Mülheim an der Ruhr</div>
+  <button id="tun" hidden><span></span><kbd>E</kbd></button>
   <div class="touch"><div id="lenk"><div id="knauf"></div></div><button id="gas">Treten</button><button id="bremse">Bremse</button></div>
 </div>
 <div id="start" class="blatt">
@@ -129,7 +131,7 @@ h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#
     <button id="m-t-einstellungen" disabled><b>Einstellungen</b><span></span></button>
     <button id="m-t-steuerung"><b>Steuerung</b><span></span></button>
   </nav>
-  <p id="m-fuss">Karte © OpenStreetMap-Mitwirkende <button id="m-t-quellen">Quellen und Lizenzen</button></p>
+  <p id="m-fuss">Karte © OpenStreetMap-Mitwirkende <button id="m-t-quellen">Quellen und Lizenzen</button> <span id="m-fassung">Version 27.12.2026, 14:07 Uhr</span></p>
 </div>
 <div id="m-seite" hidden>
   <header><button id="m-zurueck">Zurück</button><h2 id="m-titel"></h2></header>
@@ -144,6 +146,7 @@ h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#
         <dt><kbd>C</kbd></dt><dd>Kamera wechseln</dd>
         <dt><kbd>L</kbd></dt><dd>Tageszeit und Wetter wechseln</dd>
         <dt><kbd>B</kbd></dt><dd>klingeln</dd>
+        <dt><kbd>E</kbd></dt><dd>Aufzug benutzen, wenn einer in der Nähe ist</dd>
         <dt><kbd>R</kbd></dt><dd>zurück auf die Straße</dd>
         <dt><kbd>N</kbd> <kbd>G</kbd></dt><dd>Ton an und aus, Grafikstufe</dd>
         <dt class="g-taste"><kbd>T</kbd></dt><dd class="g-taste">zusammen fahren</dd>
@@ -187,5 +190,5 @@ h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#
 <script type="importmap">{"imports":{"three":"./fremd/three.module.min.js","csm":"./fremd/CSM.js"}}</script>
 <script type="module">import * as T from 'three'; import { CSM } from 'csm'; window.THREE = { ...T, CSM };</script>
 <script defer src="fremd/peerjs.min.js"></script>
-<script defer src="grafik.js"></script><script defer src="welt.js"></script><script defer src="natur.js"></script><script defer src="rad.js"></script><script defer src="klang.js"></script><script defer src="leben.js"></script><script defer src="fahrplan.js"></script><script defer src="linien.js"></script><script defer src="verkehr.js"></script><script defer src="mitfahren.js"></script><script defer src="radnetz.js"></script><script defer src="menue.js"></script><script defer src="spiel.js"></script>
+<script defer src="grafik.js"></script><script defer src="welt.js"></script><script defer src="natur.js"></script><script defer src="rad.js"></script><script defer src="klang.js"></script><script defer src="leben.js"></script><script defer src="fahrplan.js"></script><script defer src="autobahn.js"></script><script defer src="luftschiff.js"></script><script defer src="aufzug.js"></script><script defer src="linien.js"></script><script defer src="verkehr.js"></script><script defer src="mitfahren.js"></script><script defer src="radnetz.js"></script><script defer src="menue.js"></script><script defer src="spiel.js"></script>
 </body></html>

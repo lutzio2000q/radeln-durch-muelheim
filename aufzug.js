@@ -1,0 +1,67 @@
+'use strict';
+// Aufzüge: heranfahren, Taste E oder Knopf drücken, dann rollt das Rad von selbst in die Kabine, fährt mit und rollt oben oder unten wieder hinaus. In den Schacht kommt man nur auf diesem Weg.
+/** Knopf für alles, was man an einer Stelle tun kann. Wer etwas anzubieten hat, ruft biete() in jedem Bild auf. */
+const Tun = (() => {
+  let jetzt = null, neu = null, text = '';
+  const biete = (t, tun, nah = 0) => { if (!neu || nah < neu.nah) neu = { t, tun, nah }; }, los = () => { const j = jetzt; if (j) j.tun(); };
+  function bild(zeigen) { jetzt = zeigen ? neu : null; neu = null; const t = jetzt ? jetzt.t : ''; if (t !== text) { text = t; const k = document.getElementById('tun'); k.hidden = !t; if (t) k.firstElementChild.textContent = t; } }
+  return { biete, los, bild };
+})();
+const Aufzug = (() => {
+  // x, z: Mitte des Schachts; r: Richtung vom unteren zum oberen Ausgang; u, o: Höhe der Böden; raus: Ziel und Blickrichtung nach dem Aussteigen; steg: zusätzlicher Weg bis an die obere Tür; blick: Seite, von der die Kamera zusieht
+  const ALLE = [{ n: 'Radschnellweg', x: -3249.6, z: 332.35, r: 0, u: 35.4, o: 42, raus: { u: [-3249.2, 337.6, Math.PI], o: [-3252.6, 329, -Math.PI / 2] }, steg: [-3250, 328.9, -3249.6, 331.1], blick: [.75, .66] }];
+  const TIEF = 1.25, HALB = 1.05, TEMPO = 1.25, INNEN = 2.35, TUER = .9; let fahrt = null;
+  const weich = f => { f = Math.min(1, Math.max(0, f)); return f * f * (3 - 2 * f); };
+  /** Oberer Steg als gewöhnlicher Weg, dann entstehen Boden und Geländer von selbst */
+  function wege(kx, kz, d) { for (const a of ALLE) if (a.steg && Math.floor(a.x / 500) === kx && Math.floor(a.z / 500) === kz && !d.steg) { d.steg = true; const [x, z, u, v] = a.steg, q = (w, k) => Math.round((w - k * 500) * 10); d.w.push([FUSS, 21, -1, 1, [q(x, kx), q(z, kz), q(u, kx), q(v, kz)], [a.o * 10, a.o * 10]]); } }
+  const lokal = (a, x, z) => { const s = Math.sin(a.r), c = -Math.cos(a.r), dx = x - a.x, dz = z - a.z; return [dx * -c + dz * s, dx * s + dz * c]; }; // quer, längs (nach oben hin positiv)
+  const blockt = (x, z) => { for (const a of ALLE) if (Math.abs(x - a.x) < 3 && Math.abs(z - a.z) < 3) { const [q, l] = lokal(a, x, z); if (Math.abs(q) < HALB + .28 && Math.abs(l) < TIEF + .1) return true; } return false; };
+
+  function bauen(a) {
+    const g = a.g = new THREE.Group(), hub = a.o - a.u, hoch = hub + INNEN + .75, tief = Math.min(-.35, H(a.x, a.z) - a.u - .3); g.position.set(a.x, a.u, a.z); g.rotation.y = -a.r;
+    const stahl = pbr({ color: '#4a5258', roughness: .5, metalness: .6 }), hell = pbr({ color: '#b9bfc4', roughness: .45, metalness: .5 }), boden = pbr({ color: '#6d7276', roughness: .85 }), glas = pbr({ color: '#9fb6bd', roughness: .06, transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false });
+    const kiste = (m, b, h, t, x, y, z, wo = g) => { const o = new THREE.Mesh(new THREE.BoxGeometry(b, h, t), m); o.position.set(x, y, z); o.castShadow = m !== glas; o.receiveShadow = true; wo.add(o); return o; };
+    for (const x of [-HALB, HALB]) { for (const z of [-TIEF, TIEF]) kiste(stahl, .12, hoch - tief, .12, x, (hoch + tief) / 2, z); kiste(glas, .03, hoch, TIEF * 2 - .1, x, hoch / 2, 0); }
+    for (let y = INNEN; y < hoch - .3; y += hub / Math.max(1, Math.round(hub / 2.2))) for (const x of [-HALB, HALB]) kiste(stahl, .07, .08, TIEF * 2, x, y, 0);
+    for (const y of [INNEN + .06, hub - .12]) for (const z of [-TIEF, TIEF]) kiste(stahl, HALB * 2, .12, .1, 0, y, z);
+    kiste(glas, HALB * 2 - .1, hub - INNEN - .2, .03, 0, (hub + INNEN) / 2, TIEF); kiste(glas, HALB * 2 - .1, hub - .3, .03, 0, (hub - .3) / 2, -TIEF); kiste(glas, HALB * 2 - .1, hoch - hub, .03, 0, (hoch + hub) / 2, TIEF); // unten offen nach hinten (+z), oben nach vorn (-z)
+    kiste(stahl, HALB * 2 + .5, .16, TIEF * 2 + .9, 0, hoch + .08, 0); kiste(hell, HALB * 2 + .3, .5, TIEF * 2 + .2, 0, tief + .1 - .14, 0); kiste(boden, HALB * 2, .1, .9, 0, .03, TIEF + .42);
+    const k = a.k = new THREE.Group(); g.add(k); kiste(boden, HALB * 2 - .2, .12, TIEF * 2 - .16, 0, .03, 0, k); kiste(hell, HALB * 2 - .2, .1, TIEF * 2 - .16, 0, INNEN, 0, k); const licht = kiste(new THREE.MeshBasicMaterial({ color: '#fff3d6' }), .9, .03, 1.5, 0, INNEN - .06, 0, k); licht.castShadow = false;
+    for (const x of [-HALB + .13, HALB - .13]) { kiste(hell, .05, .06, TIEF * 2 - .3, x, 1, 0, k); for (const z of [-TIEF + .12, TIEF - .12]) kiste(hell, .05, INNEN, .05, x, INNEN / 2, z, k); }
+    a.tueren = [1, -1].map(s => [-1, 1].map(x => { const o = new THREE.Group(); g.add(o); kiste(glas, TUER - .06, 2.1, .03, 0, 1.12, 0, o); for (const h of [.1, 2.14]) kiste(hell, TUER, .08, .05, 0, h, 0, o); for (const e of [-1, 1]) kiste(hell, .06, 2.1, .05, e * (TUER / 2 - .03), 1.12, 0, o); o.position.set(x * TUER / 2, s > 0 ? 0 : hub, s * (TIEF - .02)); o.userData.x = x; return o; }));
+    for (const [y, s] of [[0, 1], [hub, -1]]) { kiste(stahl, .16, 1.15, .12, HALB + .22, y + .58, s * (TIEF + .16)); const l = kiste(new THREE.MeshBasicMaterial({ color: '#38c172' }), .07, .07, .02, HALB + .22, y + 1.02, s * (TIEF + .23)); l.castShadow = false; }
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64; const s = c.getContext('2d'); s.fillStyle = '#0a4a8c'; s.fillRect(0, 0, 256, 64); s.fillStyle = '#fff'; s.font = '700 38px Overpass,sans-serif'; s.textAlign = 'center'; s.textBaseline = 'middle'; s.fillText('Aufzug', 128, 35); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    for (const [y, z] of [[INNEN + .32, TIEF + .08], [hub + INNEN + .32, -TIEF - .08]]) { const o = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .35), pbr({ map: t, roughness: .5 })); o.position.set(0, y, z); if (z < 0) o.rotation.y = Math.PI; g.add(o); }
+    a.y = 0; a.auf = [0, 0]; szene.add(g);
+  }
+  const tuer = (a, i, soll, dt) => { a.auf[i] += Math.max(-dt * 1.3, Math.min(dt * 1.3, soll - a.auf[i])); return Math.abs(a.auf[i] - soll) < .01; };
+  function malen(a) { a.k.position.y = a.y; a.tueren.forEach((p, i) => p.forEach(o => { o.position.x = o.userData.x * (TUER / 2 + weich(a.auf[i]) * (TUER - .28)); o.scale.x = 1 - weich(a.auf[i]) * .45; })); }
+
+  function start(a, i, R) { if (fahrt) return; R.v = 0; R.lenk = 0; fahrt = { a, i, s: 'holen', t: 0, von: [R.x, R.z, R.kurs, R.y] }; const p = i ? a.o : a.u; if (Math.abs(a.u + a.y - p) > .1) melden('Der Aufzug kommt'); Klang.gong && Klang.gong(0); }
+  let melden = () => {};
+  /** Ein Schritt; true, solange der Aufzug das Rad führt */
+  function schritt(dt, R) {
+    if (!fahrt) return false; const f = fahrt, a = f.a, hub = a.o - a.u, von = f.i ? hub : 0, nach = hub - von, s = Math.sin(a.r), c = -Math.cos(a.r), richt = f.i ? a.r + Math.PI : a.r; f.t += dt;
+    const heben = ziel => { const d = ziel - a.y, v = Math.min(TEMPO, .25 + Math.abs(d) * 1.4, .25 + f.t * 1.1); a.y += Math.sign(d) * Math.min(Math.abs(d), v * dt); return Math.abs(ziel - a.y) < .004; }, weiter = n => { f.s = n; f.t = 0; };
+    const rollen = (A, B, k0, k1, dauer) => { const g = weich(f.t / dauer), h = 1 - g, vx = Math.sin(k0), vz = -Math.cos(k0), l = Math.hypot(B[0] - A[0], B[1] - A[1]) * .5, wx = Math.sin(k1), wz = -Math.cos(k1), b = t => { const e = 1 - t; return [e * e * e * A[0] + 3 * e * e * t * (A[0] + vx * l) + 3 * e * t * t * (B[0] - wx * l) + t * t * t * B[0], e * e * e * A[1] + 3 * e * e * t * (A[1] + vz * l) + 3 * e * t * t * (B[1] - wz * l) + t * t * t * B[1]]; }, [x, z] = b(g), [x2, z2] = b(Math.min(1, g + .02)); const w = Math.hypot(x - R.x, z - R.z); R.x = x; R.z = z; R.weg += w; rad.treten(0, w / .345, 0); if (g < .98 && Math.hypot(x2 - x, z2 - z) > .002) { const k = Math.atan2(x2 - x, -(z2 - z)); R.kurs += Math.atan2(Math.sin(k - R.kurs), Math.cos(k - R.kurs)) * Math.min(1, dt * 7); } if (f.t < dauer) return false; R.kurs += Math.atan2(Math.sin(k1 - R.kurs), Math.cos(k1 - R.kurs)); return true; };
+    R.v = R.lenk = R.tritt = 0; R.brems = false; R.neig *= 1 - Math.min(1, dt * 6); R.nick *= 1 - Math.min(1, dt * 6); R.steht = f.s === 'holen' || f.s === 'fahren'; R.hub *= 1 - Math.min(1, dt * 9); R.deck = true;
+    if (f.s === 'holen') { tuer(a, 1 - f.i, 0, dt); if (a.auf[1 - f.i] < .02 && (Math.abs(a.y - von) < .01 || a.auf[f.i] < .02) && heben(von) && tuer(a, f.i, 1, dt)) weiter('hinein'); }
+    else if (f.s === 'hinein') { R.y += (a.u + von + .1 - R.y) * Math.min(1, dt * 6); if (rollen(f.von, [a.x, a.z], f.von[2], richt, 2.4)) weiter('zu'); }
+    else if (f.s === 'zu') { if (tuer(a, f.i, 0, dt)) { weiter('fahren'); Klang.summen && Klang.summen(Math.abs(nach - von) / TEMPO + 1); } }
+    else if (f.s === 'fahren') { const da = heben(nach); R.y = a.u + a.y + .1; if (da) { weiter('auf'); Klang.gong && Klang.gong(1); } }
+    else if (f.s === 'auf') { if (tuer(a, 1 - f.i, 1, dt)) weiter('hinaus'); }
+    else { const z = f.i ? a.raus.u : a.raus.o; R.y += (fahrflaeche(R.x, R.z, a.u + nach).y + .11 - R.y) * Math.min(1, dt * 6); if (rollen([a.x, a.z], z, richt, z[2], 2.6)) { fahrt = null; a.sperre = 1.5; } }
+    return !!fahrt;
+  }
+  function bild(dt, R, faehrt, freunde) {
+    for (const a of ALLE) {
+      const w = Math.hypot(R.x - a.x, R.z - a.z); if (w > 380) { if (a.g) a.g.visible = false; continue; } if (!a.g) bauen(a); a.g.visible = true; a.sperre = Math.max(0, (a.sperre || 0) - dt);
+      if (!fahrt || fahrt.a !== a) { tuer(a, 0, 0, dt); tuer(a, 1, 0, dt); const m = freunde.find(p => Math.abs(p.x - a.x) < 1 && Math.abs(p.z - a.z) < 1); if (m) a.y = Math.max(0, Math.min(a.o - a.u, m.y - a.u - .1)); } // fährt ein Freund mit, steht die Kabine bei ihm
+      malen(a);
+      if (faehrt && !fahrt && !a.sperre && w < 7) for (const i of [0, 1]) { const y = i ? a.o : a.u, [q, l] = lokal(a, R.x, R.z), vor = i ? l - TIEF : -l - TIEF; if (Math.abs(R.y - y) < 1 && vor > -.2 && vor < 4.2 && Math.abs(q) < 3.2) Tun.biete(i ? 'Aufzug nach unten' : 'Aufzug nach oben', () => start(a, i, R), w); }
+    }
+  }
+  /** Beim Mitfahren sieht die Kamera von der Seite zu, auf der nichts im Weg steht */
+  const kamera = () => { if (!fahrt) return null; const a = fahrt.a, l = Math.hypot(...a.blick); return { x: a.x + a.blick[0] / l * 6.4, z: a.z + a.blick[1] / l * 6.4, y: 2.4 }; };
+  return { wege, blockt, bild, schritt, kamera, ALLE, melder: f => melden = f, abbrechen: () => fahrt = null, get fahrt() { return fahrt; } };
+})();

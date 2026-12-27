@@ -97,5 +97,8 @@ const Klang = (() => {
   function umschalten() { aus = !aus; merk.setz('radton', aus ? 'aus' : 'an'); if (wecken()) dreh1(summe.gain, aus ? 0 : GESAMT, .05); return !aus; }
   /** Lautstärke 0–1 setzen (0 = aus) oder abfragen */
   function staerke(v) { if (v === undefined) return GESAMT / 1.7; aus = !v; merk.setz('radton', aus ? 'aus' : 'an'); if (v) { GESAMT = 1.7 * v; merk.setz('radlaut', v); } if (wecken()) dreh1(summe.gain, aus ? 0 : GESAMT, .05); }
-  return { wecken, staerke, klingel, bild, verkehr, bimmel, hupe, boden, umschalten, rufen, LAUTE, get an() { return !aus; }, get ac() { return ac; }, get summe() { return summe; }, get umwelt() { return umwelt; } };
+  /** Aufzug: Gong an der Tür (0 gerufen, 1 angekommen) und leises Summen des Antriebs */
+  function gong(art) { if (!wecken()) return; const t = ac.currentTime; (art ? [[0, 660], [.28, 523]] : [[0, 880]]).forEach(([d, f]) => laut(summe, t + d, [[0, f]], .7, .05)); }
+  function summen(dauer) { if (!wecken()) return; for (const [f, a] of [[96, .035], [192, .014]]) laut(summe, ac.currentTime, [[0, f * .8], [.8, f], [Math.max(1, dauer - .7), f], [dauer, f * .75]], dauer, a, 'triangle', .4); }
+  return { gong, summen, wecken, staerke, klingel, bild, verkehr, bimmel, hupe, boden, umschalten, rufen, LAUTE, get an() { return !aus; }, get ac() { return ac; }, get summe() { return summe; }, get umwelt() { return umwelt; } };
 })();

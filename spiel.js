@@ -95,7 +95,7 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (!faehrt) return Menue.taste(e); if (e.key === 'Escape') return anhalten();
   if (TASTE[e.code]) { tasten.add(TASTE[e.code]); e.preventDefault(); if (document.activeElement !== document.body) document.activeElement.blur(); return; }
-  if (e.repeat) return; if (e.code === 'KeyM') e.preventDefault(); ({ KeyM: planAuf, KeyC: kameraWechsel, KeyG: grafikWechsel, KeyL: zeitWechsel, KeyB: klingeln, KeyN: tonWechsel, KeyR: zurueck, KeyT: Mit.auf }[e.code] || (() => {}))();
+  if (e.repeat) return; if (e.code === 'KeyM') e.preventDefault(); ({ KeyM: planAuf, KeyC: kameraWechsel, KeyG: grafikWechsel, KeyL: zeitWechsel, KeyB: klingeln, KeyN: tonWechsel, KeyR: zurueck, KeyT: Mit.auf, KeyE: Tun.los }[e.code] || (() => {}))();
 });
 addEventListener('keyup', e => tasten.delete(TASTE[e.code])); addEventListener('blur', () => { tasten.clear(); tipp.gas = tipp.bremse = false; tipp.lenk = 0; });
 if (FERN) document.body.classList.add('tippen');
@@ -112,9 +112,9 @@ function kameraWechsel() { kameraArt = (kameraArt + 1) % 3; merk.setz('radkamera
 
 // ---------- Fahren
 const R = { x: 0, z: 0, y: 0, hub: 0, kurs: Math.PI / 2, v: 0, lenk: 0, neig: 0, nick: 0, weg: 0, wo: 0, stoesse: 0, gleitet: 0, klemmt: 0 };
-function stellen(x, z, kurs, h) { R.x = x; R.z = z; R.v = 0; R.lenk = R.neig = 0; if (kurs != null) R.kurs = kurs; R.y = h ?? H(x, z); R.hub = 0; kamKurs = R.kurs; kamPos = null; }
+function stellen(x, z, kurs, h) { Aufzug.abbrechen(); R.x = x; R.z = z; R.v = 0; R.lenk = R.neig = 0; if (kurs != null) R.kurs = kurs; R.y = h ?? H(x, z); R.hub = 0; kamKurs = R.kurs; kamPos = null; }
 function zurueck() { const w = naechsterWeg(R.x, R.z, w => w.k > AUTOBAHN && w.k < BAHN && w.k !== TREPPE); if (w) stellen(w.x, w.z, Math.abs(dreh(w.kurs - R.kurs)) > Math.PI / 2 ? w.kurs + Math.PI : w.kurs, w.h); }
-const frei = (x, z) => { if (Verkehr.blockt(x, z, R.y)) return false; const u = untergrund(x, z), f = fahrflaeche(x, z, R.y); if (R.deck && R.y > H(x, z) + .85 && (!f.deck && !(R.y < f.y + .95 && wegHier(x, z) && wegHier(R.x, R.z)) || f.y < R.y - .9 && !(f.treppe != null && f.y > R.y - 2.6 && Math.cos(f.treppe - R.kurs) > .4))) return false; /* Geländer, auch über der Treppe nebenan; vom Rand auf den Weg, auf dem man ohnehin fährt, geht es hinunter, nur in Treppenrichtung geht es hinunter */ if (f.deck && f.y > H(x, z) + 2.5) return true; if (u === 'wasser' && !f.deck) { if (Math.abs(R.v) > 1) melde('Da geht es ins Wasser'); return false; } return u !== 'haus' && ((f.deck ? f.mitte : wegHier(x, z)) || !imDamm(x, z, f.y)); };
+const frei = (x, z) => { if (Verkehr.blockt(x, z, R.y) || Aufzug.blockt(x, z)) return false; const u = untergrund(x, z), f = fahrflaeche(x, z, R.y); if (R.deck && R.y > H(x, z) + .85 && (!f.deck && !(R.y < f.y + .95 && wegHier(x, z) && wegHier(R.x, R.z)) || f.y < R.y - .9 && !(f.treppe != null && f.y > R.y - 2.6 && Math.cos(f.treppe - R.kurs) > .4))) return false; /* Geländer, auch über der Treppe nebenan; vom Rand auf den Weg, auf dem man ohnehin fährt, geht es hinunter, nur in Treppenrichtung geht es hinunter */ if (f.deck && f.y > H(x, z) + 2.5) return true; if (u === 'wasser' && !f.deck) { if (Math.abs(R.v) > 1) melde('Da geht es ins Wasser'); return false; } return u !== 'haus' && ((f.deck ? f.mitte : wegHier(x, z)) || !imDamm(x, z, f.y)); };
 let warnung = 0;
 /** Wer am Geländer oder an einer Wand entlangrutscht und trotzdem eine Sekunde lang voll dagegen lenkt, will umdrehen: abbremsen und das Rad auf der Stelle herumheben, bis der Weg frei ist. */
 const U0 = { seite: 0, t: 0, kurs: 0, streift: false, dreht: 0 };
@@ -125,6 +125,7 @@ function umsetzen(dt, gas) {
   if (R.v > 1.7) { R.v -= 5 * dt; return false; } U0.dreht = .01; return true;
 }
 function fahren(dt) {
+  if (Aufzug.schritt(dt, R)) return;
   const t = tasten, gas = t.has('vor') || tipp.gas, kraft = t.has('kraft'), brems = t.has('bremse') || tipp.bremse || t.has('rueck');
   const ziel = klemm((t.has('rechts') ? 1 : 0) - (t.has('links') ? 1 : 0) + tipp.lenk, -1, 1); R.lenk += (ziel - R.lenk) * Math.min(1, dt * 5);
   const fx = Math.sin(R.kurs), fz = -Math.cos(R.kurs), belag = R.deck ? 'strasse' : untergrund(R.x, R.z);
@@ -161,6 +162,7 @@ function kamera(dt, t) {
   }
   if (kam.view && kam.view.enabled) kam.clearViewOffset();
   if (kameraArt === 2) { const s = Math.sin(R.kurs), c = -Math.cos(R.kurs); kam.position.set(R.x - s * .2, R.y + R.hub + 1.55, R.z - c * .2); kam.up.set(0, 1, 0); kam.lookAt(R.x + s * 10, R.y + R.hub - 1.2 + Math.tan(R.nick) * 10, R.z + c * 10); kam.rotateZ(R.neig * .5); return; }
+  { const a = Aufzug.kamera(); if (a) { soll.set(a.x, R.y + a.y, a.z); if (!kamPos) kamPos = soll.clone(); kamPos.lerp(soll, Math.min(1, dt * 2.6)); kamPos.y = Math.max(kamPos.y, H(kamPos.x, kamPos.z) + 1); kam.up.set(0, 1, 0); kam.position.copy(kamPos); kam.lookAt(blick.set(R.x, R.y + 1.2, R.z)); kamKurs = R.kurs; return; } }
   kamKurs += dreh(R.kurs - kamKurs) * Math.min(1, dt * 3.2); let l = kameraArt ? 11 : 4.6 + Math.abs(R.v) * .09; const s = Math.sin(kamKurs), c = -Math.cos(kamKurs);
   const auge = R.y + R.hub + 1.25, D = decken(R.x, R.z, R.y, l + 1);
   if (!R.deck || D.haus) for (let q = 1; q < l; q += .5) if (untergrund(R.x - s * q, R.z - c * q) === 'haus' && untergrund(R.x, R.z) !== 'haus') { l = kamWeit = Math.max(1.8, q - .4); break; }
@@ -235,12 +237,12 @@ function ankommen() {
   if (!fertigUm(R.x, R.z, 130)) return; if (reise.genau) return angekommen(); const ok = w => w.k > AUTOBAHN && w.k < BAHN && w.k !== TREPPE; const w = reise.name && naechsterWeg(R.x, R.z, w => ok(w) && w.n === reise.name, 400) || naechsterWeg(R.x, R.z, ok); if (w) stellen(w.x, w.z, reise.kurs != null && Math.cos(w.kurs - reise.kurs) < 0 ? w.kurs + Math.PI : w.kurs, w.h); angekommen();
 }
 function angekommen() { const f = reise.los; reise = null; $('meldung').style.opacity = 0; strasse = ''; kreis = 11; ortAnzeigen(); if (f) los(); else if (!faehrt) Menue.beschriften(); }
-$('b-plan').onclick = $('karte').onclick = planAuf; $('zu').onclick = planZu; $('b-licht').onclick = zeitWechsel; $('b-kamera').onclick = kameraWechsel; $('b-klingel').onclick = klingeln; $('b-menue').onclick = anhalten;
+$('b-plan').onclick = $('karte').onclick = planAuf; $('zu').onclick = planZu; $('b-licht').onclick = zeitWechsel; $('b-kamera').onclick = kameraWechsel; $('b-klingel').onclick = klingeln; $('tun').onclick = Tun.los; Aufzug.melder(melde); $('b-menue').onclick = anhalten;
 addEventListener('resize', () => !$('plan').hidden && planZeichnen());
 
 // ---------- Ablauf
 const stand = () => ({ x: +R.x.toFixed(1), z: +R.z.toFixed(1), kurs: +R.kurs.toFixed(3), weg: Math.round(R.weg), zeit, h: R.deck ? +R.y.toFixed(1) : null });
-const merken = () => { try { localStorage.setItem('radmuelheim', JSON.stringify({ ...stand(), s: strasse })); } catch {} };
+const merken = () => { if (Aufzug.fahrt) return; try { localStorage.setItem('radmuelheim', JSON.stringify({ ...stand(), s: strasse })); } catch {} };
 function los() { faehrt = true; Klang.wecken(); Menue.zu(); $('hud').hidden = false; kamPos = null; kamKurs = R.kurs; }
 /** Fahrt unterbrechen und das Menü zeigen */
 function anhalten() { if (!faehrt) return; merken(); faehrt = false; R.v = 0; tasten.clear(); tipp.gas = tipp.bremse = false; tipp.lenk = 0; $('hud').hidden = true; Menue.auf(); }
@@ -252,7 +254,7 @@ function runde(t) {
   if (!bereit) { const l = [...kacheln.values()].filter(T => abstand(T, R.x, R.z) < 300), f = l.filter(T => T.fertig).length; Menue.laden(Math.round(80 + 20 * f / Math.max(1, l.length))); if (!fertigUm(R.x, R.z, 300)) return; bereit = true; if (untergrund(R.x, R.z) === 'haus') zurueck(); ortAnzeigen(); Menue.bereit(); if (weiter) los(); Mit.fortsetzen(); }
   if (reise) ankommen(); else if (faehrt && fertigUm(R.x, R.z, 5)) for (let i = 0, n = Math.max(1, Math.ceil(dt / .017)); i < n; i++) fahren(dt / n);
   if (faehrt && !reise) { if (takt % 12 === 0) unterRad = Klang.boden(R.x, R.z, R.deck); Klang.bild({ x: R.x, z: R.z, v: R.v, gas: R.tritt > 0, kraft: R.tritt > 1.2, brems: R.brems, boden: unterRad, zeit }); } else if (!faehrt) Klang.bild({ x: R.x, z: R.z, v: 0, gas: false, kraft: false, brems: 0, boden: unterRad, zeit });
-  if (bereit && !reise) { Leben.bild(dt, R, zeit); Verkehr.bild(dt, R, zeit); Fahrplan.bild(R, t / 1000); }
+  if (bereit && !reise) { Leben.bild(dt, R, zeit); Autobahn.bild(R); Luftschiff.bild(dt, zeit); Aufzug.bild(dt, R, faehrt, Mit.punkte()); Tun.bild(faehrt && !Aufzug.fahrt); Verkehr.bild(dt, R, zeit); Fahrplan.bild(R, t / 1000); }
   kamera(dt, t / 1000); Mit.bild(roh / 1000); himmel.position.copy(kam.position); U.uRad.value.set(R.x, R.y, R.z);
   const s = Math.sin(R.kurs), c = -Math.cos(R.kurs); U.uSchein.value.set(R.x + s * .5, R.y + .95, R.z + c * .5, zeit ? (zeit === 2 ? 9 : 5) : 0); U.uScheinR.value.set(s, -.13, c).normalize();
   if (faehrt && ++takt % 5 === 0) { $('kmh').textContent = Math.round(Math.abs(R.v) * 3.6); minikarte(); Radnetz.fuehren(); if (takt % 15 === 0) { ortAnzeigen(); $('weg').textContent = (R.weg / 1000).toFixed(1).replace('.', ',') + ' km'; $('hoehe').textContent = Math.round(R.y) + ' m ü. NHN'; } if (takt % 180 === 0) merken(); } if (takt % 20 === 0 || reise) { schilderSetzen(); laedenSetzen(); nummernSetzen(); Radnetz.schilderSetzen(R.x, R.z); lampenSetzen(R.x, R.z); } umgebungFuellen(R.x, R.z, R.kurs);
@@ -273,7 +275,7 @@ async function start(heiss) {
     teile = ueb.filter(e => e[0] === 'stadtteil').map(e => ({ p: e[1], n: e[2], x: e[3], z: e[4] })); for (const s of str) strassenInfo.set(s[0], s);
     ziele = [...ueb.filter(e => e[0] === 'ort').map(e => ({ n: e[2], x: e[1][0], z: e[1][1], ort: true })), ...str.map(s => ({ n: s[0], x: s[1], z: s[2], i: s[4] })), ...Radnetz.ziele]; ziele.forEach(z => z.s = norm(z.n)); ziele = ziele.filter((z, i) => !z.ort || !ziele.some((o, j) => j < i && o.ort && o.s === z.s && Math.hypot(o.x - z.x, o.z - z.z) < 300)); // „Schloss“ und „Schloß“ nur einmal
    
-    await Promise.all([naturLaden(), Leben.laden(), Fahrplan.laden(), Verkehr.laden()]); holen('adressen.json').then(a => { for (const [s, l] of Object.entries(a)) adressen.set(s, Array.from({ length: l.length / 3 }, (_, i) => l.slice(i * 3, i * 3 + 3))); }, () => {}); rad = radBauen(); planBild = planMalen(ueb); Radnetz.karte = [planBild, P0, PS]; ferne(ueb);
+    await Promise.all([naturLaden(), Leben.laden(), Fahrplan.laden(), Verkehr.laden(), Autobahn.laden()]); holen('adressen.json').then(a => { for (const [s, l] of Object.entries(a)) adressen.set(s, Array.from({ length: l.length / 3 }, (_, i) => l.slice(i * 3, i * 3 + 3))); }, () => {}); rad = radBauen(); planBild = planMalen(ueb); Radnetz.karte = [planBild, P0, PS]; ferne(ueb);
     fortschritt.fertig = true; clearInterval(zeige); let alt = heiss && heiss.x != null ? heiss : null; if (!alt) try { alt = JSON.parse(sessionStorage.getItem('radweiter')); sessionStorage.removeItem('radweiter'); } catch { }
     stellen(0, 0, Math.PI / 2); if (alt) { stellen(alt.x, alt.z, alt.kurs, alt.h ?? undefined); R.weg = alt.weg; } else { try { R.weg = JSON.parse(localStorage.getItem('radmuelheim')).weg || 0; } catch {} } await tageszeit(alt ? alt.zeit : Menue.startzeit); weiter = alt && alt.faehrt; letzte = performance.now();
     requestAnimationFrame(runde);
