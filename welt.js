@@ -246,7 +246,7 @@ function* bauen(T, d) {
   const pfad = (g, ringe, s, o = 0) => { g.beginPath(); for (const R of ringe) { for (let i = 0; i < R.length; i += 2) g[i ? 'lineTo' : 'moveTo']((R[i] / 10 + o) * s, (R[i + 1] / 10 + o) * s); g.closePath(); } };
   const linie = (g, w, s, o = 0) => { g.beginPath(); w.p.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo']((x - X + o) * s, (z - Z + o) * s)); };
   const eckig = ([x, z, hl, hq, a]) => { const c = Math.cos(a / 1000), s = Math.sin(a / 1000); return [[-hl, -hq], [hl, -hq], [hl, hq], [-hl, hq]].flatMap(([u, v]) => [x + u * c - v * s, z + u * s + v * c]); };
-  const drei = new Map(); for (const b of d.b) if (b[3] === 5) drei.set(b, haus3d(b[4], X, Z)); yield;
+  const drei = new Map(); for (const b of d.b) if (b[3] === 5) drei.set(b, Unten.tore(haus3d(b[4], X, Z))); yield;
   const umriss = b => b[3] === 5 ? drei.get(b).ring : b[3] === 1 || b[3] === 2 ? [eckig(b[8])] : b.slice(8);
   const flaechenMalen = (g, toene, s, o) => { for (const [a, ...R] of d.f) { const f = toene[a]; if (f) { g.fillStyle = f; pfad(g, R, s, o); g.fill('evenodd'); } } };
 

@@ -69,9 +69,11 @@ const Fahrplan = (() => {
   const zeitAm = tag => { const j = jetzt(); return j.sek + (j.tag - tag) * 86400; };
 
   // ---------- Abfahrten
+  /** Zug, der nach seinem letzten Halt auf der Karte noch weiterfährt: Man kann bis zur Stadtgrenze mitfahren */
+  const rand = M => M.art === 2 && !!M.weiter && M.lang - M.bei[M.bei.length - 1] > 600;
   /** Nächste Abfahrten an den Steigen ids: [{ linie, art, ziel, abruf, in: Sekunden, um: 'h:mm', tag }] */
   function abfahrten(ids, wieviele = 5, weit = 7200) {
-    if (!D) return []; const { tag, sek } = jetzt(), out = []; for (const g of [tag - 1, tag, tag + 1]) { liste(g); const v = (g - tag) * 86400; for (const h of ids) for (const [M, i] of anHalt.get(h) || []) { const letzte = i === M.ids.length - 1 && !M.weiter; if (letzte) continue; const k = i + (M.rein ? 1 : 0); for (const F of M.heute.get(g)) { const m = F.P.min[k] * 60 + F.t0 + v, ab = F.t0 + F.P.soll[k] + v - sek; if (ab < -5 || ab > weit) continue; out.push({ linie: M.linie, art: M.art, gleis: M.art === 2 ? D.halte[h][6] : '', tief: M.tief.some(([a, b]) => M.bei[i] > a && M.bei[i] < b), ziel: M.ziel, abruf: M.abruf, in: ab, um: (Math.floor(m / 3600) + 24) % 24 + ':' + String(m / 60 % 60).padStart(2, '0'), tag: Math.floor(m / 86400) }); } } }
+    if (!D) return []; const { tag, sek } = jetzt(), out = []; for (const g of [tag - 1, tag, tag + 1]) { liste(g); const v = (g - tag) * 86400; for (const h of ids) for (const [M, i] of anHalt.get(h) || []) { const letzte = i === M.ids.length - 1 && !M.weiter; if (letzte) continue; const k = i + (M.rein ? 1 : 0); for (const F of M.heute.get(g)) { const m = F.P.min[k] * 60 + F.t0 + v, ab = F.t0 + F.P.soll[k] + v - sek; if (ab < -5 || ab > weit) continue; out.push({ M, i, linie: M.linie, art: M.art, gleis: M.art === 2 ? D.halte[h][6] : '', tief: M.tief.some(([a, b]) => M.bei[i] > a && M.bei[i] < b), ziel: M.ziel, abruf: M.abruf, mit: i < M.bei.length - 1 || rand(M) /* Mitfahren möglich */, in: ab, um: (Math.floor(m / 3600) + 24) % 24 + ':' + String(m / 60 % 60).padStart(2, '0'), tag: Math.floor(m / 86400) }); } } }
     out.sort((a, b) => a.in - b.in); const da = new Set(); return out.filter(a => { const s = a.linie + a.ziel + a.um + a.tag; return !da.has(s) && da.add(s); }).slice(0, wieviele);
   }
   const linienAn = ids => { const m = new Map(); for (const h of ids) for (const [M, i] of anHalt.get(h) || []) if (i < M.ids.length - 1 || M.weiter) m.set(M.linie, M.art * -1000 + (parseInt(M.linie) || 5000 + (parseInt(M.linie.replace(/\D/g, '')) || 0)) + (M.abruf ? 5000 : 0)); return [...m].sort((a, b) => a[1] - b[1]).map(e => e[0]); };
@@ -116,8 +118,16 @@ const Fahrplan = (() => {
   /** Aufruf aus der Spielschleife */
   let schildTakt = 0; function bild(R, t) { if (!D) return; if (t > schildTakt || t < schildTakt - 9) { schildTakt = t + .4; schilder(R); anzeigen(R, t); } }
 
-  /** Nächste oberirdische Abfahrt an dem Mast, an dem man gerade steht */
-  const hier = R => { let ids = !R.unten && feldAn && feldAn[0]; if (!ids && D) { const b = nehmen(D.halte.map((h, i) => [i, h[4] === 2 || h[4] === 1 && (!(h[5] & 8) || R.unten) ? Math.hypot(h[1] / 10 - R.x, h[2] / 10 - R.z) : 1e9]), e => e[1]); if (b && b[1] < 110) { ids = nachbarn([b[0]]); const steig = ids.filter(i => { const h = D.halte[i], dx = R.x - h[1] / 10, dz = R.z - h[2] / 10, c = Math.cos(h[3] / 100), s = Math.sin(h[3] / 100); return Math.abs(dx * s - dz * c) < 9 && Math.abs(dx * c + dz * s) < 110; }), l = steig.length && abfahrten(steig, 1, 5400); if (l && l[0]) return l[0]; } } /* zuerst die Züge an diesem Bahnsteig; an der U18 unter der Erde nur, wenn man auch unten ist */ return ids ? abfahrten(ids, 9, 5400).find(a => !a.abruf && !a.tief) || null : null; }; // am Bahnsteig steht kein Mast
+  /** Was man hier rufen kann: am Mast oder auf dem Bahnsteig jede Linie einmal je Ziel, die nächste Abfahrt zuerst: [{ M, i, k, gleis, in }] */
+  let rufe = [], rufKey = '', rufZeit = 0;
+  function rufbar(R) {
+    if (!D) return []; let ids = !R.unten && feldAn && feldAn[0]; // am Bahnsteig steht kein Mast
+    if (!ids) { ids = []; for (let i = 0; i < D.halte.length; i++) { const h = D.halte[i]; if (h[4] !== 2 && !(h[4] === 1 && R.unten && h[5] & 8)) continue; const dx = R.x - h[1] / 10, dz = R.z - h[2] / 10; if (dx * dx + dz * dz < 12100) ids.push(i); } }
+    const mast = !R.unten && feldAn, key = ids.join() + !!R.unten + (mast ? '' : [R.x / 2 | 0, R.z / 2 | 0]), { sek } = jetzt(); if (key === rufKey && Math.abs(sek - rufZeit) < 20) return rufe; rufKey = key; rufZeit = sek; const da = new Set(), nah = [1e9, 1e9]; let nx = 0, nz = 0;
+    // Bahnsteig: nur die Gleise direkt an seinen beiden Kanten
+    const kante = a => { if (mast) return true; const s = a.M.bei[a.i], [x0, z0, vx, vz] = punktBei(a.M, s); a.a = (R.x - x0) * vx + (R.z - z0) * vz; /* so weit steht man vor oder hinter dem Haltepunkt */ if (Math.abs(a.a) > (a.art === 2 ? 90 : 45)) return false; const [x, z, ux, uz] = punktBei(a.M, s + a.a), dx = x - R.x, dz = z - R.z; if (!nx && !nz) { nx = -uz; nz = ux; } a.q = (dz * ux - dx * uz) * Math.sign(nx * -uz + nz * ux || 1); if (Math.abs(a.q) > 8 || Math.abs(a.q) < 1.9) return false; const k = a.q > 0 ? 1 : 0; nah[k] = Math.min(nah[k], Math.abs(a.q)); return true; };
+    return rufe = ids.length ? abfahrten(ids, 1e9, 90000).filter(a => { if (!a.mit || a.abruf || a.linie === 'U18' || a.tief !== !!R.unten || !kante(a)) return false; const k = a.linie + '>' + (mast ? a.M.ids[a.i + 1] : a.q > 0); a.k = k; return !da.has(k) && da.add(k); }).filter(a => mast || Math.abs(a.q) < nah[a.q > 0 ? 1 : 0] + 1.6) : [];
+  }
 
-  return { laden, bild, takt, uhr, vor, hier, jetzt, feiertag, nahe, zeitAm, abfahrten, linienAn, busweg, punktBei, FARBE, /** Steige des Mastes, an dem man steht */ get mast() { return feldAn && feldAn[0]; }, get da() { return !!D; }, get halte() { return D ? D.halte : []; }, get muster() { return muster; }, get stand() { return D && D.stand; } };
+  return { laden, bild, takt, uhr, vor, rufbar, rand, jetzt, feiertag, nahe, zeitAm, abfahrten, linienAn, busweg, punktBei, FARBE, /** Steige des Mastes, an dem man steht */ get mast() { return feldAn && feldAn[0]; }, get da() { return !!D; }, get halte() { return D ? D.halte : []; }, get muster() { return muster; }, get stand() { return D && D.stand; } };
 })();

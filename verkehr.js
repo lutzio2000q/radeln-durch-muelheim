@@ -97,7 +97,7 @@ const Verkehr = (() => {
   /** Geschwindigkeit nach Plan bis zur nächsten Haltestelle, dort halten bis zur Abfahrtszeit. s: Stelle des Wagens auf dem Linienweg, mehr: so weit hinter dem Mast hält er */
   function nachPlan(L, s, v, dt, vmax, vmin, brems, dauer, mehr) {
     const M = L.M, t = Fahrplan.zeitAm(L.tag), n = M.bei.length, plan = i => L.F.t0 + L.F.P.soll[i + M.rein], letzter = L.hi >= n - 1 && M.lang < M.bei[n - 1] + 3 + Math.abs(mehr);
-    if (L.steht) { if (L.gast) return 0; /* jemand steigt ein oder aus */ L.wartet += dt; if (L.lockt > 0 && L.wartet < 45) { L.lockt -= dt; return 0; } if (letzter) { L.ende += dt; return 0; } if (t < plan(L.hi) - .1 && L.wartet < 170 || L.wartet < dauer && (L.hi > 0 || M.rein)) return 0; /* auch verspätet bleibt Zeit zum Einsteigen */ L.steht = false; L.wartet = 0; L.hi++; }
+    if (L.steht) { if (L.gast) return 0; /* jemand steigt ein oder aus */ L.wartet += dt; if (L.mit && String(L.F.id).startsWith('ruf:') && !letzter && (L.ab === L.hi || L.wartet > dauer)) { L.steht = false; L.wartet = 0; L.hi++; return vmax; } /* gerufen: Es geht los, sobald man sitzt */ if (L.eilt > 0) { L.eilt -= dt; if (!letzter && L.wartet > 4) { L.eilt = 0; L.steht = false; L.wartet = 0; L.hi++; return vmax; } } /* dahinter steht ein gerufener Wagen: Platz machen */ if (L.lockt > 0 && L.wartet < 45) { L.lockt -= dt; return 0; } if (letzter) { L.ende += dt; return 0; } if (t < plan(L.hi) - .1 && L.wartet < 170 || L.wartet < dauer && (L.hi > 0 || M.rein)) return 0; /* auch verspätet bleibt Zeit zum Einsteigen */ L.steht = false; L.wartet = 0; L.hi++; }
     if (L.hi >= n) { if (s > M.lang - 4) L.ende += 1; return vmax; } const d = Math.min(M.bei[L.hi] + mehr, M.lang - .2) - s; /* am Ende des Weges nicht weiter vor */ if (d < .6 && v < 1 || d < -1.5) { L.steht = true; L.wartet = 0; return 0; }
     const rest = plan(L.hi) - dauer - t; return Math.min(rest > 2 ? klemme(d / rest * 1.12, vmin, vmax) : vmax, Math.sqrt(2 * brems * Math.max(0, d)) + .12);
   }
@@ -118,8 +118,8 @@ const Verkehr = (() => {
     const p = an(Z.s), h = an(Z.s - 2); Z.x = p.x; Z.z = p.z; Z.y = p.y; Z.tief = p.tief; if (Math.hypot(p.x - h.x, p.z - h.z) > .3) Z.kurs = Math.atan2(p.x - h.x, -(p.z - h.z)); else Z.kurs ??= Math.atan2(p.ux, -p.uz);
   }
   function ziehen(Z, dt, R) {
-    const L = Z.linie, tram = Z.tram; let soll = Math.min(nachPlan(L, Z.s, Z.v, dt, Z.vmax, tram ? 5 : 9, tram ? .9 : .6, tram ? 11 : 28, Z.mehr), tram ? L.weg.kurven(Z.s, Z.vmax, .9, .9, 4) : 99); Z.halt = L.steht ? 1 : 0; const fx = Math.sin(Z.kurs), fz = -Math.cos(Z.kurs), vorn = e => { const ex = e.x - Z.x, ez = e.z - Z.z; return [ex * fx + ez * fz, Math.abs(ex * -fz + ez * fx)]; };
-    if (Z.tief < 1 && !Fahrgast.dabei) { const [rv, rq] = vorn(R); if (rv > -1 && rv < (tram ? 55 : 90) && rq < 2 && Math.abs(R.y - Z.y) < 2.5 && !(Z.teile[0].L === Stadtbahn.L && R.y > Z.y + .6)) { soll = Math.min(soll, Math.sqrt(2 * (tram ? 2.2 : 3) * Math.max(0, rv - 5))); if (uhr > (Z.laeutet || 0) && !L.steht) { Z.laeutet = uhr + 2.2; Klang.bimmel(tram, rv); } } // Rad auf dem Gleis; auf dem Hochbahnsteig der U18 steht man auch dicht an der Kante sicher
+    const L = Z.linie, tram = Z.tram; let soll = Math.min(nachPlan(L, Z.s, Z.v, dt, Z.vmax, tram ? 5 : 9, tram ? .9 : .6, tram ? 11 : 28, Z.mehr + (Z.zu && Z.zu[0] === L.hi ? Z.zu[1] : 0)), tram ? L.weg.kurven(Z.s, Z.vmax, .9, .9, 4) : 99); Z.halt = L.steht ? 1 : 0; const fx = Math.sin(Z.kurs), fz = -Math.cos(Z.kurs), vorn = e => { const ex = e.x - Z.x, ez = e.z - Z.z; return [ex * fx + ez * fz, Math.abs(ex * -fz + ez * fx)]; };
+    if (Z.tief < 1 && !Fahrgast.dabei) { const [rv, rq] = vorn(R); if (rv > -1 && rv < (tram ? 55 : 90) && rq < (tram ? 2 : 1.8) && Math.abs(R.y - Z.y) < 2.5 && !(Z.teile[0].L === Stadtbahn.L && R.y > Z.y + .6)) { soll = Math.min(soll, Math.sqrt(2 * (tram ? 2.2 : 3) * Math.max(0, rv - 5))); if (uhr > (Z.laeutet || 0) && !L.steht) { Z.laeutet = uhr + 2.2; Klang.bimmel(tram, rv); } } // Rad auf dem Gleis; auf dem Hochbahnsteig der U18 steht man auch dicht an der Kante sicher
       if (tram) for (const P of fahrzeuge) { const [vor, quer] = vorn(P); if (vor > 0 && vor < 30 && quer < (P.bus ? 2.3 : 1.9) && Math.abs(P.y - Z.y) < 2) soll = Math.min(soll, Math.sqrt(2 * 1.6 * Math.max(0, vor - 5))); }
       for (const Y of zuege) if (Y !== Z && Y.k === Z.k) for (const p of Y.punkte) { const [vor, quer] = vorn(p); if (vor > 0 && vor < (tram ? 60 : 160) && quer < 1.5 && Math.cos(p.kurs - Z.kurs) > .3 && Math.abs(p.y - Z.y) < 2) soll = Math.min(soll, Math.sqrt(2 * .9 * Math.max(0, vor - 7)) + p.v * .6); } }
     Z.v = Math.max(0, Z.v + klemme(soll - Z.v, -(tram ? 2.6 : 3.2) * dt, (tram ? 1.0 : .7) * dt)); if (Z.v < .13 && soll < .13) Z.v = 0; Z.s = Math.min(L.M.lang + (L.M.weiter && !tram ? Z.lang + 5 : 0), Z.s + Z.v * dt); /* am Kartenrand fährt der Zug hinaus */ stellen(Z);
@@ -173,7 +173,7 @@ const Verkehr = (() => {
   function steig(R) {
     let best = null; for (const M of Fahrplan.muster) if (M.linie === 'U18' && (!u18.has(M.ziel) || u18.get(M.ziel).M === M)) {
       if (!u18.has(M.ziel)) { if ([...u18.values()].some(e => e.M.ids.join() === M.ids.join())) continue; u18.set(M.ziel, { M, weg: new Linien.Weg(M) }); } const { weg } = u18.get(M.ziel);
-      for (let i = 0; i < M.bei.length - 1; i++) { const [x, z, ux, uz] = Fahrplan.punktBei(M, M.bei[i]), dx = R.x - x, dz = R.z - z; if (dx * dx + dz * dz > 2500) continue; for (let s = -30; s <= 30; s += 3) { const o = weg.ort(Math.max(0, M.bei[i] + s)), a = (R.x - o.x) * o.ux + (R.z - o.z) * o.uz, q = Math.abs((R.z - o.z) * o.ux - (R.x - o.x) * o.uz); if (Math.abs(a) < 1.8 && q > 1.3 && q < 8.5 && R.y > o.y + .55 && R.y < o.y + 1.7 && (!best || q < best.q)) best = { M, i, q }; } }
+      for (let i = 0; i < M.bei.length - 1; i++) { const [x, z, ux, uz] = Fahrplan.punktBei(M, M.bei[i]), dx = R.x - x, dz = R.z - z; if (dx * dx + dz * dz > 3200) continue; for (let s = -48; s <= 48; s += 3) { const o = weg.ort(Math.max(0, M.bei[i] + s)), a = (R.x - o.x) * o.ux + (R.z - o.z) * o.uz, q = Math.abs((R.z - o.z) * o.ux - (R.x - o.x) * o.uz); if (Math.abs(a) < 1.8 && q > 1.3 && q < 8.5 && R.y > o.y + .55 && R.y < o.y + 1.7 && (!best || q < best.q)) best = { M, i, q }; } }
     }
     if (best) best.da = zuege.some(Z => Z.linie.M.linie === 'U18' && Z.linie.M.ids.join() === best.M.ids.join() && Z.s > best.M.bei[best.i] - 420 && Z.linie.hi <= best.i); return best;
   }
@@ -181,6 +181,19 @@ const Verkehr = (() => {
     const { tag, sek } = Fahrplan.jetzt(), P = M.profile[0], anfang = !i && !M.rein; for (const d of anfang ? [0] : nah ? [nah, 150] : [110, 170, 250, 90]) {
       const s = anfang ? 0 : M.bei[i] + 28 - d; if (s < 0) continue; const an = Fahrplan.punktBei(M, s); if (d && !nah && d !== 90 && !Unten.schiene(an[0], an[1]) && sichtbar(an[0], an[1], 260)) continue; const F = { M, P, t0: sek + d / 14 + 14 - P.soll[i + M.rein], id: 'ruf:' + ++rufe }, Z = zugBauen({ F, s, tag });
       if (Z.punkte.some(p => zuege.some(Y => Y.punkte.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 3 && Math.abs(q.y - p.y) < 2)))) { abbauen(Z); continue; } zuege.push(Z); return Z;
+    }
+    return null;
+  }
+  /** Kommt oder hält an diesem Halt gerade ein Wagen dieser Linie in diese Richtung? */
+  const kommt = (M, i) => [...busse, ...zuege].some(v => { const N = v.linie.M; if (N.linie !== M.linie) return false; const n = Fahrplan.halte[M.ids[i]][0], [, , ux, uz] = Fahrplan.punktBei(M, M.bei[i]), k = N.ids.findIndex((h, j) => { if (Fahrplan.halte[h][0] !== n) return false; const p = Fahrplan.punktBei(N, N.bei[j]); return p[2] * ux + p[3] * uz > .2; }); return k >= 0 && v.linie.hi <= k && (v.bus ? v.bei : v.s) > N.bei[k] - 500; });
+  /** Bus, Straßenbahn oder Zug außerhalb des Fahrplans zum Halt i herbeirufen, den Zug a Meter hinter den Haltepunkt, also dorthin, wo man steht; er taucht möglichst außer Sicht auf und fährt danach ganz normal weiter */
+  function herbei(M, i, a = 0) {
+    const { tag, sek } = Fahrplan.jetzt(), P = M.profile[0], anfang = !i && !M.rein, bahn = M.art === 2, weg = i ? M.bei[i] - M.bei[i - 1] - 15 : 1e9, plaetze = (anfang ? [0] : bahn ? [300, 360, 240, 180] : [170, 240, 320, 120]).map(d => anfang ? 0 : M.bei[i] + (bahn ? a : 0) - d).filter(s => s >= 0); if (!anfang && !plaetze.length) plaetze.push(0); if (!bahn) plaetze.sort((a, b) => (M.bei[i] - a > weg) - (M.bei[i] - b > weg)); // lieber hinter dem vorigen Halt, sonst hält er dort noch einmal
+    for (const zwang of [false, true]) for (const s of plaetze) {
+      const [x, z] = Fahrplan.punktBei(M, s), tief = M.tief.some(([a, b]) => s > a && s < b) && !Unten.schiene(x, z); if (!zwang && !anfang && !tief && sichtbar(x, z, 260)) continue;
+      const N = { F: { M, P, t0: sek + (M.bei[i] - s) / 13 + (anfang ? 20 : 14) - P.soll[i + M.rein], id: 'ruf:' + ++rufe }, s, tag }, voll = (p, l, d) => l.some(Y => Y.punkte.some(q => Math.hypot(q.x - p.x, q.z - p.z) < d && Math.abs(q.y - p.y) < 2));
+      if (M.art) { const Z = zugBauen(N); if (Z.punkte.some(p => voll(p, zuege, 3))) { abbauen(Z); continue; } if (Z.tram) autos = autos.filter(a => !Z.punkte.some(p => Math.hypot(a.x - p.x, a.z - p.z) < 4)); if (bahn && a) Z.zu = [i, a]; zuege.push(Z); return Z; }
+      const B = busBauen(N); if (!B.tief && !B.linie.weg.m(Math.round(s)).treffer || B.punkte.some(p => Math.hypot(p.x - spiel.R.x, p.z - spiel.R.z) < 2.2 || voll(p, busse, 5) || voll(p, zuege, 2.6))) { szene.remove(B.m); continue; } autos = autos.filter(a => !B.punkte.some(p => Math.hypot(a.x - p.x, a.z - p.z) < 6.5)); busse.push(B); return B;
     }
     return null;
   }
@@ -192,7 +205,13 @@ const Verkehr = (() => {
     for (const [e, b] of belegt) if (b.bis < uhr) belegt.delete(e);
   }
   function schildAufDach(G, [u, h], n, x0, z0) { const w = Math.PI / 2 - G.kurs, c = Math.cos(w), s = Math.sin(w), cn = Math.cos(G.nick), sn = Math.sin(G.nick), v = u * cn - h * sn; dach.instanceMatrix.array.set([c * cn, sn, -s * cn, 0, -c * sn, cn, s * sn, 0, s, 0, c, 0, G.x - x0 + c * v, G.y + u * sn + h * cn, G.z - z0 - s * v, 1], n * 16); }
+  let draengTakt = 0;
+  /** Steht ein gerufener Bus oder Zug hinter einem anderen fest, der auf seine Abfahrtszeit wartet, fährt der vordere gleich los */
+  function draengeln(dt) {
+    if ((draengTakt -= dt) > 0) return; draengTakt = 1; const alle = [...busse, ...zuege].filter(V => V.linie); for (const V of alle) { if (!String(V.linie.F.id).startsWith('ruf:') || V.linie.steht || Math.abs(V.v) > .6) continue; const p = V.punkte[0]; for (const W of alle) { if (W === V || !W.linie.steht || W.linie.gast || W.linie.mit) continue; if (W.punkte.some(q => Math.hypot(q.x - p.x, q.z - p.z) < (V.linie.M.art ? 60 : 34))) W.linie.eilt = 3; } }
+  }
   function bild(dt, R, zeit) {
+    draengeln(dt);
     if (!netze) { if (!vorrat.nah0) return; aufbauen(); } uhr += dt; Fahrplan.takt(dt); if (uhr > suche) { suche = uhr + .45; bestand(R, zeit); }
     const ich = { x: R.x, z: R.z, y: R.y, v: R.v, kurs: R.kurs, rad: true, ich: true }, hindernisse = [...(Fahrgast.dabei ? [] : [ich]), ...(fahrzeuge = [...autos.flatMap(P => P.punkte || P), ...busse.flatMap(P => P.punkte)]), ...zuege.flatMap(Z => Z.punkte)]; for (const P of Mit.dabei ? Mit.punkte() : []) hindernisse.push({ x: P.x, z: P.z, y: P.y, v: P.v, kurs: P.kurs, rad: true }); for (const P of Leben.raeder) hindernisse.push({ x: P.x, z: P.z, y: P.y, v: P.v, kurs: P.kurs, rad: true }); for (const P of Leben.leute) if (!P.fest) hindernisse.push(P); for (const P of Dienste.leute) if (P.tut !== 'mit') hindernisse.push(P); const x0 = Math.round(R.x / 200) * 200, z0 = Math.round(R.z / 200) * 200; if (dt) { for (const P of autos) { fahren(P, dt, R, zeit, hindernisse); if (P.dienst) Dienste.takt(P, dt, R); } for (const P of busse) fahren(P, dt, R, zeit, hindernisse); for (const Z of zuege) ziehen(Z, dt, R); }
     for (const a of netze) for (const g of a) g.n = 0; let laut = 0, seite = 0, sn = 0, dn = 0; for (const P of [...autos, ...busse]) { if (P.tief) continue; const d = Math.hypot(P.x - kam.position.x, P.z - kam.position.z); if (!P.dienst && (!P.bus || P.klein)) { const art = P.klein ? 2 : P.art, [n, f] = netze[art], G = P.klein ? { x: P.mx, y: P.m.position.y, z: P.mz, kurs: P.rumpf, nick: P.nick, farbe: TAXI.farbe, roll: P.roll, licht: P.licht } : P; (d < NAH && n.n < n.max ? n : f).dazu(G, x0, z0); if ((P.taxi || P.klein) && dn < 16) schildAufDach(G, TAXI.dach[art], dn++, x0, z0); } const l = (.25 + P.v / 14) * (P.bus && !P.klein ? 1.7 : 1) / (1 + d * d * .012); if (l > .01) { const k = Math.atan2(P.x - R.x, -(P.z - R.z)) - R.kurs; laut += l; seite += Math.sin(k) * l; }
@@ -208,6 +227,6 @@ const Verkehr = (() => {
     for (const P of busse) { if (P.tief) continue; const dx = x - P.mx, dz = z - P.mz; if (dx * dx + dz * dz > 42 || Math.abs(P.y - y) > 2.4) continue; const s = Math.sin(P.rumpf), c = -Math.cos(P.rumpf); if (Math.abs(dx * s + dz * c) < P.F.LANG / 2 + .1 && Math.abs(dx * -c + dz * s) < P.F.HALB + .12) return { x: P.mx, z: P.mz }; }
     for (const Z of zuege) for (const p of Z.punkte) if (Math.abs(p.y - y) < 2.5 && (x - p.x) ** 2 + (z - p.z) ** 2 < 2.4) return p; return null;
   }
-  return { laden, bild, blockt, steig, rufen, gruen, get staende() { return staende; }, get autos() { return autos; }, get busse() { return busse; }, /** Autos und die Stücke der Busse */ get fahrzeuge() { return fahrzeuge; }, get zuege() { return zuege; }, /** Alle Linienfahrzeuge */ get linien() { return [...busse, ...zuege]; },
+  return { laden, bild, blockt, steig, rufen, kommt, herbei, gruen, get staende() { return staende; }, get autos() { return autos; }, get busse() { return busse; }, /** Autos und die Stücke der Busse */ get fahrzeuge() { return fahrzeuge; }, get zuege() { return zuege; }, /** Alle Linienfahrzeuge */ get linien() { return [...busse, ...zuege]; },
     /** Nach einem Sprung der Uhr: alle Linienfahrzeuge neu nach Plan aufstellen */ linienNeu() { for (const P of busse) szene.remove(P.m); for (const Z of zuege) abbauen(Z); busse = []; zuege = []; fort.clear(); zuletzt = null; } };
 })();

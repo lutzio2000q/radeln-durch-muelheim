@@ -59,9 +59,17 @@ const Unten = (() => {
     for (const [r] of L) teile = teile.flatMap(p => ohne(p, r)); loch.rest = [];
     for (const p of teile) for (let i = 2; i < p.length; i++) { const [a, b, c] = [p[0], p[i - 1], p[i]], s = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (Math.abs(s) < 1e-5) continue; for (const q of s < 0 ? [a, b, c] : [a, c, b]) loch.rest.push(...q); } return loch;
   }
+  /** Öffnung in den Wänden eines amtlichen 3D-Hauses, durch die ein Gang hinausführt: tore = [x, z, Richtung nach außen, halbe Breite, Oberkante] */
+  function tore(D) {
+    for (const O of ORTE) for (const [x, z, nx, nz, b, y] of O.tore || []) D.seiten = D.seiten.flatMap(s => {
+      const d = p => (p[0] - x) * nx + (p[1] - z) * nz, q = p => (p[1] - z) * nx - (p[0] - x) * nz, u = q(s.a), v = q(s.e); if (s.art || Math.min(Math.abs(d(s.a)), Math.abs(d(s.e))) > 1.8 || Math.abs(v - u) < .05 || Math.min(u, v) > b || Math.max(u, v) < -b) return [s];
+      const g = [(-b - u) / (v - u), (b - u) / (v - u)].map(f => Math.min(1, Math.max(0, f))).sort((a, b) => a - b), hoch = t => { const o = s.oben; let i = 1; while (i < o.length - 1 && o[i][0] < t) i++; const [t0, y0] = o[i - 1], [t1, y1] = o[i]; return y0 + (y1 - y0) * (t - t0) / (t1 - t0 || 1); };
+      return [[0, g[0]], [...g, 1], [g[1], 1]].filter(([f, h]) => (h - f) * s.l > .04).map(([f, h, tor]) => { const p = k => [0, 1].map(i => s.a[i] + (s.e[i] - s.a[i]) * k), t0 = f * s.l, t1 = h * s.l, oben = [[0, hoch(t0)], ...s.oben.filter(o => o[0] > t0 + .01 && o[0] < t1 - .01).map(o => [o[0] - t0, o[1]]), [t1 - t0, hoch(t1)]]; return { ...s, a: p(f), e: p(h), l: t1 - t0, oben, min: Math.min(...oben.map(o => o[1])), ...(tor ? { art: 3, fuss: y } : {}) }; });
+    }); return D;
+  }
   /** Was die Karte im Innern einer Haltestelle zeichnet (Tunnelwege, Bänke, Signale), entfällt: Es steht hier schon */
   function lesen(T, d, X, Z) {
-    const l = ORTE.filter(O => O.m[0] + O.r > X && O.m[0] - O.r < X + K && O.m[1] + O.r > Z && O.m[1] - O.r < Z + K).flatMap(O => O.leer || []); if (!l.length) return; const weg = (x, z) => l.some(r => drin(r, X + x / 10, Z + z / 10));
+    const l = ORTE.filter(O => O.m[0] + O.r > X && O.m[0] - O.r < X + K && O.m[1] + O.r > Z && O.m[1] - O.r < Z + K).flatMap(O => O.leer || []); if (!l.length) return; const ab = ORTE.flatMap(O => O.haus || []), mitte = r => [0, 1].map(i => r.reduce((n, p) => n + p[i], 0) / r.length); if (ab.some(r => r[0][0] > X && r[0][0] < X + K && r[0][1] > Z && r[0][1] < Z + K)) d.b = d.b.filter(b => { if (b[3] !== 5) return true; const r = haus3d(b[4], X, Z).ring[0], p = Array.isArray(r[0]) ? r : r.reduce((l, v, i) => (i % 2 ? l[l.length - 1].push(Z + v / 10) : l.push([X + v / 10]), l), []), [x, z] = mitte(p); return !ab.some(r => drin(r, x, z)); }); /* Gebäude, das die Haltestelle selbst baut */ const weg = (x, z) => l.some(r => drin(r, X + x / 10, Z + z / 10));
     const bleibt = d.w.map(w => { for (let i = 0; i < w[4].length; i += 2) if (!weg(w[4][i], w[4][i + 1])) return true; return false; }); if (d.t && !Array.isArray(d.t) && typeof d.t === 'object') { const t = {}; let n = 0; bleibt.forEach((b, i) => { if (b) { if (d.t[i] != null) t[n] = d.t[i]; n++; } }); d.t = t; } else if (d.t) { const t = [...d.t].filter((_, i) => bleibt[i]); d.t = typeof d.t === 'string' ? t.join('') : t; } d.w = d.w.filter((_, i) => bleibt[i]); d.o = d.o.filter(o => !weg(o[1], o[2])); d.b = d.b.filter(b => { const p = b.find(e => Array.isArray(e) && e.length > 5); if (!p) return true; let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1]; } return !weg(x * 2 / p.length, z * 2 / p.length); });
     if (d.z) d.z = d.z.filter(([, , x1, z1, x2, z2]) => { const n = Math.ceil(Math.hypot(x2 - x1, z2 - z1) / 10); for (let i = 0; i <= n; i++) if (weg(x1 + (x2 - x1) * i / n, z1 + (z2 - z1) * i / n)) return false; return true; }); // kein Gartenzaun vor dem Eingang
     const st = ORTE.flatMap(O => O.stutz || []), da = (x, z) => st.some(r => drin(r, X + x / 10, Z + z / 10)); if (st.length) for (const w of d.w) for (const vorn of [0, 1]) { // Wege enden vor der ersten Stufe, statt mit ihrem runden Ende darüberzuragen
@@ -120,7 +128,7 @@ const Unten = (() => {
       const a = F.aussen ?? (O.aussen || !(F.h || F.d)), dunkel = F.dunkel ? t => 1 - F.dunkel * Math.min(1, t / F.l) : () => 1, W = F.wand || Q.wand, ecke = (t, q, y) => { const [x, z] = stelle(F, t, q); return [x, y, z]; };
       // Boden
       if (F.k === 'boden') flach(a, Q.belag || 'boden', [ecke(0, -F.b, F.y[0]), ecke(F.l, -F.b, F.y[1]), ecke(F.l, F.b, F.y[1]), ecke(0, F.b, F.y[0])], 1, F.boden || Q.boden, .9);
-      if (F.k === 'gleis') { flach(a, 'stein', [ecke(0, -F.b, F.y[0]), ecke(F.l, -F.b, F.y[1]), ecke(F.l, F.b, F.y[1]), ecke(0, F.b, F.y[0])], 1, '#4d4640', [0, F.l, F.l, 0].map(t => .55 * dunkel(t))); if (!F.dunkel) for (const q of [-.72, .72]) balken(ecke(0, F.q + q, F.y[0] + .1), ecke(F.l, F.q + q, F.y[1] + .1), .07, .14, '#7d7f80', [.35, .8, 0]); }
+      if (F.k === 'gleis') { flach(a, 'stein', [ecke(0, -F.b, F.y[0]), ecke(F.l, -F.b, F.y[1]), ecke(F.l, F.b, F.y[1]), ecke(0, F.b, F.y[0])], 1, '#4d4640', [0, F.l, F.l, 0].map(t => .55 * dunkel(t))); if (!F.dunkel) for (const q of F.spur ? [-F.spur, F.spur] : [-.72, .72]) balken(ecke(0, F.q + q, F.y[0] + .1), ecke(F.l, F.q + q, F.y[1] + .1), .07, .14, '#7d7f80', [.35, .8, 0]); }
       if (F.k === 'treppe') { const n = Math.max(1, Math.round(Math.abs(F.y[1] - F.y[0]) / .172)), auf = F.y[1] > F.y[0], u = F.l / n, v = Math.abs(F.y[1] - F.y[0]) / n, S = F.boden || Q.stufe || '#b9b8b2';
         for (let i = 0; i < n; i++) { const t0 = auf ? i * u : F.l - i * u, t1 = auf ? t0 + u : t0 - u, y = Math.min(...F.y) + i * v, o = y + v, r = auf ? 1 : -1; platte(a, 'stufe', [ecke(t0, -F.b, y), ecke(t0, F.b, y), ecke(t0, F.b, o), ecke(t0, -F.b, o)], [-F.ux * r, 0, -F.uz * r], S, [[-F.b, y], [F.b, y], [F.b, o], [-F.b, o]], .62); flach(a, 'stufe', [ecke(t0, -F.b, o), ecke(t1, -F.b, o), ecke(t1, F.b, o), ecke(t0, F.b, o)], 1, S, .95); flach(a, 'stufe', [ecke(t0, -F.b, o + .004), ecke(t0 + .05 * r, -F.b, o + .004), ecke(t0 + .05 * r, F.b, o + .004), ecke(t0, F.b, o + .004)], 1, Q.kante || '#3a3c3d', 1); }
         for (const q of [-F.b + .1, F.b - .1]) { balken(ecke(0, q, F.y[0] + .95), ecke(F.l, q, F.y[1] + .95), .05, .05, Q.stahl || '#8d9499'); } }
@@ -176,5 +184,5 @@ const Unten = (() => {
     }
     if (stoffe) { const k = .55 / fin.uniforms.uBel.value; for (const n in stoffe.innen) stoffe.innen[n].color.setScalar(k); } // innen ist es zu jeder Tageszeit gleich hell
   }
-  return { schiene, wagensicht, imBau, lesen, malen, ORTE, rahmen, streifen, boden, blockt, traegt, sicht, innen, schneiden, reservieren, kaesten, bild, treffer, bauen };
+  return { tore, schiene, wagensicht, imBau, lesen, malen, ORTE, rahmen, streifen, boden, blockt, traegt, sicht, innen, schneiden, reservieren, kaesten, bild, treffer, bauen };
 })();

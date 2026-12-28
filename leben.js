@@ -135,7 +135,7 @@ const Leben = (() => {
   }
   function hinsetzen(o, T) {
     const q = { w: { k: FUSS, b: 2, p: [[o.x, o.z], [o.x + 1, o.z]] }, i: 0, f: 0, r: 1, T }, P = person(q), s = zz(-.5, .5), c = Math.cos(o.w), t = Math.sin(o.w); P.fest = o.id; P.weite = 0; // Bank: Lehne bei -x, also Blick nach +x
-    if (o.bank) { P.x = o.x + c * -.10 + t * s; P.z = o.z - t * -.10 + c * s; P.y = o.y + .02; P.kurs = Math.atan2(c, t); P.sitz = 1; } else { const a = zz(1, 2.6) * (Math.random() < .5 ? -1 : 1), r = zz(0, .4); P.x = o.x + t * a - c * r; P.z = o.z + c * a + t * r; if (untergrund(P.x, P.z) === 'haus') return null; P.y = hoehe(P.x, P.z, null); P.kurs = zz(0, 6.28); } return P;
+    if (o.bank) { P.x = o.x + c * -.10 + t * s; P.z = o.z - t * -.10 + c * s; P.y = o.y + .02; P.kurs = Math.atan2(c, t); P.sitz = 1; } else { const a = zz(1, 2.6) * (Math.random() < .5 ? -1 : 1), r = zz(0, .4); P.x = o.x + t * a - c * r; P.z = o.z + c * a + t * r; if (untergrund(P.x, P.z) === 'haus') return null; P.y = hoehe(P.x, P.z, null); P.kurs = zz(0, 6.28); } if (Unten.imBau(P.x, P.z)) return null; /* nicht über einem Treppenschacht */ return P;
   }
 
   // ---------- Andere Radfahrer
