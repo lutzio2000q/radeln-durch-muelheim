@@ -133,7 +133,15 @@ const Rettung = (() => {
     ['hlf', -4302.5, 456.0, 3.05], ['dl', -4297.2, 455.6, 3.05], ['hlf', -4291.9, 455.2, 3.05], ['rtw', -4262.0, 451.0, 3.05], ['nef', -4257.6, 450.4, 3.05], // Hauptwache Broich
     ['hlf', 102.1, -377.1, .87], ['rtw', 105.8, -372.7, .87], // Wache 2 Heißen
     ['rtw', -3639.2, -2475.7, 3.4], // Rettungswache Styrum
-    ['streife', -2085.6, 710.4, 3.14], ['streife', -2085.6, 717.0, 3.14]]; // Polizei Von-Bock-Straße
+    ['streife', -2087.2, 710.5, 1.13], ['streife', -2087.2, 714.3, 1.13], ['streife', -2087.2, 721.9, 1.13]]; // Polizei Von-Bock-Straße, schräg am Straßenrand wie im Luftbild
+  const HOF = [-2090.2, 700.5, -2083.9, 731.5, [702.6, 706.4, 710.2, 714, 717.8, 721.6, 725.4, 729.2]]; let hof = null; // Parkstreifen der Polizei: x, z bis x, z und die schrägen Striche
+  /** Asphalt auf dem Gelände, dazu die Striche der Stellplätze */
+  function streifen([x0, z0, x1, z1, striche]) {
+    const P = [], ix = [], n = 5, m = Math.round((z1 - z0) / 1.3), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, netz = (g, f, art) => { g.computeVertexNormals(); return [g.toNonIndexed(), f, [0, 0, 0], [1, 1, 1], art]; };
+    for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * j / m; P.push(x - mx, H(x, z) + .07, z - mz); if (i < n && j < m) { const a = j * (n + 1) + i; ix.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(ix); const t = [netz(g, '#505256', [.95, 0, 0])];
+    for (const z of striche) { const Q = [], q = []; for (let i = 0; i <= 4; i++) for (const s of [-.06, .06]) { const x = x0 + .4 + (x1 - x0 - .8) * i / 4, w = z + 1.4 - 2.6 * i / 4 + s; Q.push(x - mx, H(x, w) + .085, w - mz); } for (let i = 0; i < 4; i++) q.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); const s = new THREE.BufferGeometry(); s.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); s.setIndex(q); t.push(netz(s, '#e4e4df', [.8, 0, 0])); }
+    const G = new THREE.Mesh(form(t), dingMat); G.receiveShadow = true; G.position.set(mx, 0, mz); szene.add(G); return G;
+  }
   // Fahrzeughallen: Wandstück aus den 3D-Hausdaten [Anfang x, z, Ende x, z] (Halle liegt links davon), erste Torkante, Zahl und Breite der Tore, Höhe des Vorbaus, Schrift
   const HALLEN = [[-4270.5, 446.0, -4309.3, 451.1, 14.4, 5, 4.6, 5.1, 'FEUER- UND RETTUNGSWACHE 1'], [81.6, -389.1, 110.1, -355.6, 17.6, 4, 4.6, 5.1, 'FEUER- UND RETTUNGSWACHE 2'], [-3626.8, -2479.1, -3641.2, -2483.1, 5.4, 2, 4.2, 4.2, 'RETTUNGSWACHE']];
   function halle([ax, az, bx, bz, ab, zahl, br, hoch, text]) {
@@ -146,6 +154,7 @@ const Rettung = (() => {
   let stehen = [], suche = 0; const hallen = new Map();
   function bereit(R) {
     for (const h of HALLEN) { const d = Math.hypot(h[0] - R.x, h[1] - R.z), da = hallen.get(h); if (d < (schwach ? 220 : 380) && !da && kachelBei(h[0], h[1])?.fertig) { hallen.set(h, halle(h)); return; } if (da && d > 520) { szene.remove(da); da.children.forEach(m => m.geometry.dispose()); da.children[1].material.map.dispose(); hallen.delete(h); } }
+    { const d = Math.hypot(HOF[0] - R.x, HOF[1] - R.z); if (d < (schwach ? 160 : 280) && !hof && kachelBei(HOF[0], HOF[1])?.fertig && kachelBei(HOF[2], HOF[3])?.fertig) { hof = streifen(HOF); return; } if (hof) hof.visible = d < 420; }
     const nah = PLAETZE.filter(([, x, z]) => Math.hypot(x - R.x, z - R.z) < (schwach ? 140 : 260)); stehen = stehen.filter(S => nah.includes(S.p) || (szene.remove(S.g), false));
     for (const p of nah) if (!stehen.some(S => S.p === p) && kachelBei(p[1], p[2]) && kachelBei(p[1], p[2]).fertig) { const [art, x, z, k] = p, T = bauen(art), s = Math.sin(k), c = -Math.cos(k), l = MASSE[art].RAD / 2, a = Leben.hoehe(x + s * l, z + c * l, null), b = Leben.hoehe(x - s * l, z - c * l, null); T.g.position.set(x, (a + b) / 2, z); T.g.rotation.set(0, Math.PI / 2 - k, Math.atan2(a - b, l * 2), 'YXZ'); stehen.push({ p, ...T, x, z, y: (a + b) / 2, kurs: k, art }); return; }
   }

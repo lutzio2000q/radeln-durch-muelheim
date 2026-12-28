@@ -17,6 +17,14 @@ const Aufzug = (() => {
   const lokal = (a, x, z) => { const s = Math.sin(a.r), c = -Math.cos(a.r), dx = x - a.x, dz = z - a.z; return [dx * -c + dz * s, dx * s + dz * c]; }; // quer, längs (nach oben hin positiv)
   const blockt = (x, z) => { for (const a of ALLE) if (Math.abs(x - a.x) < 3 && Math.abs(z - a.z) < 3) { const [q, l] = lokal(a, x, z); if (Math.abs(q) < HALB + .28 && Math.abs(l) < TIEF + .1) return true; } return false; };
 
+  /** Teile einer Gruppe, die denselben Stoff haben und sich nie gegeneinander bewegen, zu einem Netz zusammenfassen: spart dem Handy zwei Drittel der Zeichenaufrufe */
+  function buendeln(gruppe) {
+    const nach = new Map(); for (const m of gruppe.children) if (m.isMesh && !m.rotation.y) { const k = m.material.uuid + m.castShadow; nach.set(k, [...nach.get(k) || [], m]); }
+    for (const l of nach.values()) if (l.length > 1) {
+      const P = [], N = [], U = [], I = []; for (const m of l) { const g = m.geometry, p = g.attributes.position, i0 = P.length / 3; for (let i = 0; i < p.count; i++) P.push(p.getX(i) + m.position.x, p.getY(i) + m.position.y, p.getZ(i) + m.position.z); N.push(...g.attributes.normal.array); U.push(...g.attributes.uv.array); for (const i of g.index.array) I.push(i0 + i); gruppe.remove(m); g.dispose(); }
+      const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setIndex(I); const o = new THREE.Mesh(G, l[0].material); o.castShadow = l[0].castShadow; o.receiveShadow = true; gruppe.add(o);
+    }
+  }
   function bauen(a) {
     const g = a.g = new THREE.Group(), hub = a.o - a.u, hoch = hub + INNEN + .75, tief = Math.min(-.35, H(a.x, a.z) - a.u - .3); g.position.set(a.x, a.u, a.z); g.rotation.y = -a.r;
     const stahl = pbr({ color: '#4a5258', roughness: .5, metalness: .6 }), hell = pbr({ color: '#b9bfc4', roughness: .45, metalness: .5 }), boden = pbr({ color: '#6d7276', roughness: .85 }), glas = pbr({ color: '#9fb6bd', roughness: .06, transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false });
@@ -29,10 +37,10 @@ const Aufzug = (() => {
     const k = a.k = new THREE.Group(); g.add(k); kiste(boden, HALB * 2 - .2, .12, TIEF * 2 - .16, 0, .03, 0, k); kiste(hell, HALB * 2 - .2, .1, TIEF * 2 - .16, 0, INNEN, 0, k); const licht = kiste(new THREE.MeshBasicMaterial({ color: '#fff3d6' }), .9, .03, 1.5, 0, INNEN - .06, 0, k); licht.castShadow = false;
     for (const x of [-HALB + .13, HALB - .13]) { kiste(hell, .05, .06, TIEF * 2 - .3, x, 1, 0, k); for (const z of [-TIEF + .12, TIEF - .12]) kiste(hell, .05, INNEN, .05, x, INNEN / 2, z, k); }
     const oben = a.gleich ? 1 : -1; a.tueren = [[0, 1], [hub, oben]].map(([y0, s]) => [-1, 1].map(x => { const o = new THREE.Group(); g.add(o); kiste(glas, TUER - .06, 2.1, .03, 0, 1.12, 0, o); for (const h of [.1, 2.14]) kiste(hell, TUER, .08, .05, 0, h, 0, o); for (const e of [-1, 1]) kiste(hell, .06, 2.1, .05, e * (TUER / 2 - .03), 1.12, 0, o); o.position.set(x * TUER / 2, y0, s * (TIEF - .02)); o.userData.x = x; return o; }));
-    for (const [y, s] of [[0, 1], [hub, oben]]) { kiste(stahl, .16, 1.15, .12, HALB + .22, y + .58, s * (TIEF + .16)); const l = kiste(new THREE.MeshBasicMaterial({ color: '#38c172' }), .07, .07, .02, HALB + .22, y + 1.02, s * (TIEF + .23)); l.castShadow = false; }
+    const gruen = new THREE.MeshBasicMaterial({ color: '#38c172' }); for (const [y, s] of [[0, 1], [hub, oben]]) { kiste(stahl, .16, 1.15, .12, HALB + .22, y + .58, s * (TIEF + .16)); const l = kiste(gruen, .07, .07, .02, HALB + .22, y + 1.02, s * (TIEF + .23)); l.castShadow = false; }
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const s = c.getContext('2d'); s.fillStyle = '#0a4a8c'; s.fillRect(0, 0, 256, 64); s.fillStyle = '#fff'; s.font = '700 38px Overpass,sans-serif'; s.textAlign = 'center'; s.textBaseline = 'middle'; s.fillText('Aufzug', 128, 35); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     for (const [y, z] of [[INNEN + .32, TIEF + .08], [hub + INNEN + .32, oben * (TIEF + .08)]]) { const o = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .35), pbr({ map: t, roughness: .5 })); o.position.set(0, y, z); if (z < 0) o.rotation.y = Math.PI; g.add(o); }
-    a.y = 0; a.auf = [0, 0]; szene.add(g);
+    buendeln(g); buendeln(k); a.tueren.flat().forEach(buendeln); a.y = 0; a.auf = [0, 0]; szene.add(g);
   }
   const tuer = (a, i, soll, dt) => { a.auf[i] += Math.max(-dt * 1.3, Math.min(dt * 1.3, soll - a.auf[i])); return Math.abs(a.auf[i] - soll) < .01; };
   function malen(a) { a.k.position.y = a.y; a.tueren.forEach((p, i) => p.forEach(o => { o.position.x = o.userData.x * (TUER / 2 + weich(a.auf[i]) * (TUER - .28)); o.scale.x = 1 - weich(a.auf[i]) * .45; })); }
@@ -56,7 +64,7 @@ const Aufzug = (() => {
   }
   function bild(dt, R, faehrt, freunde) {
     for (const a of ALLE) {
-      const w = Math.hypot(R.x - a.x, R.z - a.z); if (w > 380) { if (a.g) a.g.visible = false; continue; } if (!a.g) bauen(a); a.g.visible = true; a.sperre = Math.max(0, (a.sperre || 0) - dt);
+      const w = Math.hypot(R.x - a.x, R.z - a.z); if (w > (FERN ? 220 : 380)) { if (a.g) a.g.visible = false; continue; } if (!a.g) bauen(a); a.g.visible = true; a.sperre = Math.max(0, (a.sperre || 0) - dt);
       if (!fahrt || fahrt.a !== a) { tuer(a, 0, 0, dt); tuer(a, 1, 0, dt); const m = freunde.find(p => Math.abs(p.x - a.x) < 1 && Math.abs(p.z - a.z) < 1); if (m) a.y = Math.max(0, Math.min(a.o - a.u, m.y - a.u - .1)); } // fährt ein Freund mit, steht die Kabine bei ihm
       malen(a);
       if (faehrt && !fahrt && !a.sperre && w < 7) for (const i of [0, 1]) { const y = i ? a.o : a.u, [q, l] = lokal(a, R.x, R.z), vor = i && !a.gleich ? l - TIEF : -l - TIEF; if (Math.abs(R.y - y) < 1 && vor > -.2 && vor < 4.2 && Math.abs(q) < 3.2) Tun.biete(i ? 'Aufzug nach unten' : 'Aufzug nach oben', () => start(a, i, R), w); }

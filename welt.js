@@ -102,6 +102,13 @@ function band(N, idx, q, l, r, dy, f, art) {
     vor = R;
   }
 }
+/** Autobahn: durchgezogene Randlinien und Leitlinien zwischen den Spuren, 6 m lang alle 18 m. Der Standstreifen liegt rechts; wo eine Auffahrt einmündet, bleiben die Randlinien beider Fahrbahnen weg */
+function autobahnLinien(N, idx, w, h, dy, art, wege) {
+  const n = w.spuren || Math.max(1, Math.round((w.b - 3) / 3.7)), li = -h + 1.2, spur = Math.min(3.75, (w.b - 1.9) / n), re = li + n * spur, f = zug(w.p, w.h, 3, w.enden), andere = wege.filter(v => v !== w && v.k === AUTOBAHN);
+  const belegt = (x, z, y) => andere.some(v => { for (let i = 1; i < v.p.length; i++) { const [ax, az] = v.p[i - 1], [bx, bz] = v.p[i], l = Math.hypot(bx - ax, bz - az); if (l < .1) continue; const ux = (bx - ax) / l, uz = (bz - az) / l, t = (x - ax) * ux + (z - az) * uz; if (t > 0 && t < l && Math.abs((x - ax) * uz - (z - az) * ux) < v.b / 2 - .4 && Math.abs((v.h ? v.h[i - 1] : H(ax, az)) - y) < 3) return true; } return false; });
+  for (const o of [li, re]) { let s = []; const ab = () => { if (s.length > 1) band(N, idx, s, o - .08, o + .08, dy, WEISS, art); s = []; }; for (const p of f) if (belegt(p.x + p.qx * o, p.z + p.qz * o, p.h ?? H(p.x, p.z))) ab(); else s.push(p); ab(); }
+  for (let j = 1; j < n; j++) for (let i = 3; i + 3 < f.length; i += 6) if (f[i + 1].s - f[i].s > 1.5) band(N, idx, f.slice(i, i + 3), li + j * spur - .07, li + j * spur + .07, dy, WEISS, art);
+}
 /** Treppe mit echten Stufen: Trittflächen in der Mitte der Schräge, auf der das Rad fährt, dazwischen Setzstufen, vorn eine helle Kante */
 function stufen(B, w, h, dy) {
   let l = 0, dh = 0; const Y = p => H(p[0], p[1]); for (let i = 1; i < w.p.length; i++) { l += Math.hypot(w.p[i][0] - w.p[i - 1][0], w.p[i][1] - w.p[i - 1][1]); dh += Math.abs(w.h ? w.h[i] - w.h[i - 1] : Y(w.p[i]) - Y(w.p[i - 1])); }
@@ -229,8 +236,8 @@ function ueberstand(R, K, n, mal) {
 function* bauen(T, d) {
   const [kx, kz] = [T.kx, T.kz], X = kx * K, Z = kz * K, r = zufall(kx * 7919 + kz * 104729), gr = T.gruppe, cx = X + K / 2, cz = Z + K / 2;
   const welt = fl => { const p = []; for (let i = 0; i < fl.length; i += 2) p.push([X + fl[i] / 10, Z + fl[i + 1] / 10]); return p; };
-  Aufzug.wege(kx, kz, d); Unten.lesen(T, d, X, Z);
-  T.wege = d.w.map(([k, b, n, f, fl, hs, e0, e1], i) => ({ tempo: Strassenbild.tempo(d.t && d.t[i]), rad: !!d.t && d.t[i] === 'F', enden: e0 || e1 ? [e0, e1] : null, k, b: b / 10, n: d.n[n] || '', bruecke: f & 1, einbahn: f & 2, gasse: f & 4, belag: f >> 4, // gasse: Durchfahrt, auch wenn sie genau auf der Naht zweier Häuser liegt
+  Aufzug.wege(kx, kz, d); Bahnsteige.lesen(d, X, Z); Unten.lesen(T, d, X, Z);
+  T.wege = d.w.map(([k, b, n, f, fl, hs, e0, e1], i) => ({ tempo: Strassenbild.tempo(d.t && d.t[i]), rad: !!d.t && d.t[i] === 'F', enden: e0 || e1 ? [e0, e1] : null, k, b: b / 10, n: d.n[n] || '', bruecke: f & 1, einbahn: f & 2, gasse: f & 4, belag: f >> 4 & 63, spuren: k ? 0 : f >> 10, // gasse: Durchfahrt, auch wenn sie genau auf der Naht zweier Häuser liegt
     p: welt(fl), h: hs ? hs.map(v => v / 10) : null, z: (r() * 64 | 0) / 64 }));
   T.fremd = (d.d || []).map(([b, k, fl, hs]) => ({ k, b: b / 10, n: '', p: welt(fl), h: hs ? hs.map(v => v / 10) : null })); // Wege der Nachbarkachel, die durch Häuser dieser Kachel führen
   // Decks verschiedener Wege, die einander fortsetzen, bekommen im Knick eine gemeinsame Schnittkante, sonst klafft außen ein Keil
@@ -287,6 +294,9 @@ function* bauen(T, d) {
   const tief = [], hochoben = []; for (const w of T.wege) if (w.h) for (let i = 1; i < w.p.length; i++) (Math.min(w.h[i - 1] - H(...w.p[i - 1]), w.h[i] - H(...w.p[i])) < 2.6 ? tief : hochoben).push([w, w.p[i - 1], w.p[i]]);
   const rand9 = d.r.map(([b, h, ...p]) => ({ b: b / 10, h, p: welt(p) })); // h: 0 am Boden, sonst [halbe Deckbreite, Klasse, Höhe je Punkt] in Dezimetern
   const bahnen = T.wege.flatMap(w => w.h ? w.p.slice(1).map((p, i) => [w, w.p[i], p, w.b / 2 + (istStrasse(w.k) && w.k !== AUTOBAHN && w.n ? 1.7 : w.bruecke ? .35 : .1), w.h[i], w.h[i + 1]]) : []);
+  // Durchgehender Belag auf Brücken mit Gleisen in der Fahrbahn (werkzeuge/2v_belag.py): Streifen, auf denen man fährt; darauf brauchen Gleise und Wege keine eigene Platte
+  const streifen = (d.bd || []).map(([x, z, h, u, v, k, b, br]) => [{ k: ZUFAHRT, b: b / 5, n: ' ', bruecke: br }, [X + x / 10, Z + z / 10], [X + u / 10, Z + v / 10], b / 10, h / 100, k / 100]); bahnen.push(...streifen);
+  const aufBelag = (x, z, h) => streifen.some(([, a, b, r2, ha, hb]) => { const ux = b[0] - a[0], uz = b[1] - a[1], f = ((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz || 1); return f > -.02 && f < 1.02 && Math.hypot(x - a[0] - ux * f, z - a[1] - uz * f) < r2 - .1 && Math.abs(ha + (hb - ha) * f - h) < .45; });
   for (const v of rand9) if (v.h.length) { v.k = v.h[1]; for (let i = 1; i < v.p.length; i++) bahnen.push([v, v.p[i - 1], v.p[i], v.h[0] / 10, v.h[i + 1] / 10, v.h[i + 2] / 10]); } // Decks aus Nachbarkacheln, soweit sie hereinreichen
   mg.strokeStyle = '#0000e0'; for (const [w, a, b] of tief) if (w.k < BAHN) { linie(mg, { p: [a, b] }, ms, 40); mg.lineWidth = Math.max(1.8, w.b + (istStrasse(w.k) && w.k && w.n ? 2.8 : 0)) * ms; mg.stroke(); }
   mg.strokeStyle = '#00f'; for (const w of [...T.wege, ...rand9]) if (!w.h && !(w.k >= BAHN)) { linie(mg, w, ms, 40); mg.lineWidth = Math.max(1.8, w.b) * ms; mg.stroke(); }
@@ -379,8 +389,7 @@ function* bauen(T, d) {
       if (w.k === TREPPE) stufen(B, w, h, .11); else if (w.k !== TRAM) { const s = S[w.k === ZUFAHRT ? 3 : w.k === WOHN ? 4 : w.k <= HAUPT ? 5 : 2]; band(N, s, q, -h, h, .11, ton, art); if (w.k !== BAHN) enden.forEach(p => kappe(N, s, p, h, .11, ton, art)); }
       if (w.k >= BAHN) for (const o of [-.72, .72]) band(N, S[7], q, o - .035, o + .035, .13, WEISS, ST);
       const M2 = [E.asphalt, 2, h, w.z];
-      if (w.k <= HAUPT && w.b >= 6) {
-        if (w.k === AUTOBAHN) for (const o of [-h + .4, h - .55]) band(N, S[6], q, o, o + .15, .12, WEISS, M2);
+      if (w.k === AUTOBAHN) autobahnLinien(N, S[6], w, h, .12, M2, T.wege); else if (w.k === HAUPT && w.b >= 6) {
         const f = zug(w.p, null, 3), l = f[f.length - 1].s; if (!(w.belag & 32)) for (let i = 3; i + 4 < f.length; i += 3) if (f[i + 1].s - f[i].s > 2 && f[i].s < l - 9 && !nahKreuz(f[i].x, f[i].z, 10)) band(N, S[6], [f[i], f[i + 1]], -.06, .06, .12, WEISS, M2);
       }
       rs1Linien(N, S[6], w, h, .12);
@@ -388,15 +397,16 @@ function* bauen(T, d) {
       // Brücken und Rampen
       const q = zug(w.p, w.h, 6, w.enden), lose = [w.p[0], w.p[w.p.length - 1]].map(p => !T.wege.some(v => v !== w && v.p.some(e => Math.abs(e[0] - p[0]) + Math.abs(e[1] - p[1]) < .3))), g = steig ? 1.7 : w.bruecke ? .35 : .1, b = h + g, SEIT = [E.beton, 0, 0, 0], dick = w.bruecke ? deckDicke(w, T.wege) : 0;
       // Gleise auf einer angehobenen Fahrbahn brauchen keine eigene Platte
-      const drauf = q.map(p => w.k === TRAM && (p.h - H(p.x, p.z) < .45 && M[stelle(p.x, p.z)] & 8 || aufFahrbahn(p.x, p.z, p.h))), ohne = i => drauf[i - 1] && drauf[i];
-      for (let i = 1, j; i < q.length; i = j) { j = i + 1; while (j < q.length && ohne(j) === ohne(i)) j++; if (!ohne(i)) band(B, B.i, q.slice(i - 1, j), -b, b, w.k === TREPPE ? -.02 : .08, WEISS, steig ? geh : [E.beton, 5, 0, w.z]); }
-      if (w.k === TREPPE) { stufen(B, w, h, .12); for (const s of [-1, 1]) band(B, B.i, q, s < 0 ? -b : h, s < 0 ? -h : b, .1, WEISS, [E.beton, 5, 0, w.z]); } else if (w.k !== TRAM) band(B, B.i, q, -h, h, .12, ton, art); else for (let i = 1, j; i < q.length; i = j) { j = i + 1; while (j < q.length && ohne(j) === ohne(i)) j++; if (!ohne(i)) band(B, B.i, q.slice(i - 1, j), -h, h, .12, ton, art); } // Straßenbahn auf eigener Brücke oder Rampe: Schotter, auf der Fahrbahn nicht
+      const nr = d.bs ? d.bs.findIndex((v, i) => !(i % 2) && T.wege[v] === w) : -1, ohneRand = nr < 0 ? 0 : d.bs[nr + 1];
+      const drauf = q.map(p => (w.k === FUSS || w.k === RADWEG) && streifen.length > 0 && aufBelag(p.x, p.z, p.h) || w.k === TRAM && (p.h - H(p.x, p.z) < .45 && M[stelle(p.x, p.z)] & 8 || aufFahrbahn(p.x, p.z, p.h))), ohne = i => drauf[i - 1] && drauf[i];
+      for (let i = 1, j; i < q.length; i = j) { j = i + 1; while (j < q.length && ohne(j) === ohne(i)) j++; if (!ohne(i)) band(B, B.i, q.slice(i - 1, j), ohneRand & 1 ? -h : -b, ohneRand & 2 ? h : b, w.k === TREPPE ? -.02 : .08, WEISS, steig ? geh : [E.beton, 5, 0, w.z]); }
+      if (w.k === TREPPE) { stufen(B, w, h, .12); for (const s of [-1, 1]) band(B, B.i, q, s < 0 ? -b : h, s < 0 ? -h : b, .1, WEISS, [E.beton, 5, 0, w.z]); } else if (w.k !== TRAM && !drauf.some(Boolean)) band(B, B.i, q, -h, h, .12, ton, art); else for (let i = 1, j; i < q.length; i = j) { j = i + 1; while (j < q.length && ohne(j) === ohne(i)) j++; if (!ohne(i)) band(B, B.i, q.slice(i - 1, j), -h, h, .12, ton, art); } // Straßenbahn auf eigener Brücke oder Rampe: Schotter, auf der Fahrbahn nicht
       if (!w.bruecke && w.k <= ZUFAHRT) { // liegt die Rampe kaum über dem Boden, schaut er stellenweise hindurch: dort denselben Belag auch auf ihn legen
         const u = bodenzug(w, b, w.enden), lang = [0], s = S[w.k === ZUFAHRT ? 3 : w.k === WOHN ? 4 : 5]; for (let i = 1; i < w.p.length; i++) lang.push(lang[i - 1] + Math.hypot(w.p[i][0] - w.p[i - 1][0], w.p[i][1] - w.p[i - 1][1]));
         const flach = p => { let i = 1; while (i < lang.length - 1 && lang[i] < p.s) i++; const f = Math.min(1, (p.s - lang[i - 1]) / (lang[i] - lang[i - 1] || 1)), y = w.h[i - 1] + (w.h[i] - w.h[i - 1]) * f; return [-1, -.6, -.3, 0, .3, .6, 1].some(o => H(p.x + p.qx * o * b, p.z + p.qz * o * b) > y - .12); };
         for (let i = 0, j; i < u.length; i = j + 1) { j = i; if (!flach(u[i])) continue; while (j + 1 < u.length && flach(u[j + 1])) j++; if (j === i) continue; const t = u.slice(i, j + 1); t.quer = u.quer; if (steig) band(N, S[0], t, -b, b, .1, WEISS, geh); band(N, s, t, -h, h, .11, ton, art); }
       }
-      if (w.k >= BAHN) for (const o of [-.72, .72]) band(B, B.i, q, o - .035, o + .035, .16, WEISS, ST);
+      if (w.k >= BAHN) for (const o of [-.72, .72]) band(B, B.i, q, o - .035, o + .035, .16, WEISS, ST); if (w.k === AUTOBAHN) autobahnLinien(B, B.i, w, h, .145, [E.asphalt, 2, h, w.z], T.wege);
       if (w.k <= HAUPT && w.b >= 6) { const f = zug(w.p, w.h, 3); for (let i = 1; i + 1 < f.length; i += 3) band(B, B.i, [f[i], f[i + 1]], -.06, .06, .135, WEISS, [E.asphalt, 2, h, w.z]); }
       rs1Linien(B, B.i, w, h, .135); let letzter = 0; const zaun = [[], []]; // je Seite: Stücke von rund .75 m für das Geländer
       const schliessen = (A, C, s, weit, stufe) => { // Platte neben dem Rand
@@ -462,6 +472,13 @@ function* bauen(T, d) {
       }
     }
     nahe = bahnen; if (++zahl % 30 === 0) yield;
+  }
+  if (d.bl) { // Belag bis an die Bordsteine: liegt über den Rändern der Platten und unter den Fahrbahnen
+    const [p, ix] = d.bl, A = [E.asphalt, 5, 0, .3], P = (i, y) => [X + p[i * 3] / 10, p[i * 3 + 2] / 100 + y, Z + p[i * 3 + 1] / 10]; B.quer = [1, 0, 0];
+    for (let i = 0; i < ix.length; i += 3) { const l = [ix[i], ix[i + 1], ix[i + 2]]; B.art = A; B.platte(l.map(k => P(k, .1)), [0, 1, 0], WEISS); const q = P(l[0], 0); if (q[1] - H(q[0], q[2]) > 3) { B.art = [E.beton, 5, 0, 0]; B.platte(l.map(k => P(k, -.8)), [0, -1, 0], hell('#fff', .7)); } }
+    for (const [v, a, b, r, ha, hb] of streifen) T.decks.push([a[0], a[1], ha, b[0], b[1], hb, r, v.bruecke ? .8 : 0, r]);
+    for (const [art, b, ...m] of d.bm || []) { const u = [], hs = []; for (let i = 0; i < m.length; i += 3) { u.push([X + m[i] / 10, Z + m[i + 1] / 10]); hs.push(m[i + 2] / 100); }
+      const M2 = [E.asphalt, art === 1 ? 5 : 2, 3, .5], q = zug(u, hs, art === 2 ? .5 : 3); if (art < 2) band(B, B.i, q, -b, b, art ? .145 : .155, art ? FURTROT : WEISS, M2); else for (let i = 0; i + 1 < q.length; i += 2) band(B, B.i, [q[i], q[i + 1]], -b, b, .155, WEISS, M2); }
   }
   if (T.troege.length) { Trog.bauen(T, { N, S, B, gitter }); yield; }
   for (const [a, x, z, w, b] of quer) { // Zebrastreifen und gestrichelte Furten

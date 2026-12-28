@@ -25,6 +25,7 @@ const Verkehr = (() => {
   }
   /** Fahrspur: Abstand nach rechts von der Mitte */
   function spur(w, P) {
+    if (w.k === AUTOBAHN && w.spuren) { const s = Math.min(3.75, (w.b - 1.9) / w.spuren); return -w.b / 2 + 1.2 + s * (P.links && w.spuren > 1 ? w.spuren - 1.5 : w.spuren - .5); } // rechts, zum Überholen eine Spur weiter links; der Standstreifen bleibt frei
     if (w.k === AUTOBAHN || w.einbahn) return w.b < 5.6 ? 0 : P.links ? -(w.b / 2 - 1.6) : w.b / 2 - 1.6;
     return w.k === WOHN && w.b >= 7 ? .9 : w.b < 11 ? Math.max(.9, w.b / 4) : w.b / 2 - 1.6;
   }

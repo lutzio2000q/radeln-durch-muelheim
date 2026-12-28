@@ -240,7 +240,7 @@
         for (const [f, v] of [[su, -1], [sn, 1], [nu, -1], [nn, 1]]) for (let i = 1; i < teil.length; i++) { const u = teil[i - 1], o = teil[i]; platte(false, 'stein', [E(u, f(u), O + .008), E(o, f(o), O + .008), E(o, f(o) + v * .42, O + .008), E(u, f(u) + v * .42, O + .008)], [0, 1, 0], '#d6d2c4', [[u, 0], [o, 0], [o, .42], [u, .42]], .95); }
         for (const [u, o] of [[sn, su], [nn, nu]]) { const m = t => (u(t) + o(t)) / 2; for (const t of [-43, -35, -27, 27, 35, 43, 51]) { const [x, z] = P(t, m(t)); fest.push([x, z, .5, O]); quader(P, t, m(t), O, D, .6, .6, '#8e2f28', [.35, .1, .1]); } for (const t of [-39, 31, 47]) { bank(w, fest, P, t, m(t), O, '#a3a8aa'); schild(P, t, m(t) - 1.6, O + 2.65, 2.6); } for (const t of [-31, 39]) schild(P, t, m(t) + 1.6, O + 2.65, 2.6); }
         for (const [f, v] of [[U18, 1.98], [T2, -1.88]]) for (let t = a + 2; t < e; t += 4) { const R = Unten.rahmen(...P(t, f(t) + v), ...(([x, z], [X, Y]) => [X - x, Y - z])(P(t - 2, f(t - 2) + v), P(t + 2, f(t + 2) + v))); quader(R, 0, 0, O + .75, O + 1.45, 4.03, .05, '#8e2f28'); if (Math.round((t - a) / 4) % 4 === 2) schild(R, 0, -Math.sign(v) * .08, O + 1.95, 2.6); }
-        schild(Unten.rahmen(-2609.4, 304.5, .9, 21.5), 0, -.4, 48.3, 3.4, true); for (const E of heber) haeuschen(w, E.R, E.o); schild(Unten.rahmen(-2643.45, 302.5, 3.1, -76), 0, -.45, 48.3, 3.4, true); schild(Unten.rahmen(-2632.6, 330.9, 34.3, 1.5), 0, .35, 48.3, 3.4, true); umast(Unten.rahmen(-2605.5, 299, 1, 0), 0, 0); umast(Unten.rahmen(-2647.5, 298, 1, 0), 0, 0); } });
+        schild(Unten.rahmen(-2609.2, 304.5, -3.2, 75.7), 0, -.45, 48.3, 3.4, true); for (const E of heber) haeuschen(w, E.R, E.o); schild(Unten.rahmen(-2643.45, 302.5, 3.1, -76), 0, -.45, 48.3, 3.4, true); schild(Unten.rahmen(-2632.6, 330.9, 34.3, 1.5), 0, .35, 48.3, 3.4, true); umast(Unten.rahmen(-2605.5, 299, 1, 0), 0, 0); umast(Unten.rahmen(-2647.5, 298, 1, 0), 0, 0); } });
     { const k = Math.atan2(-5.6, -45), [ax, az] = P(0, 0), [bx, bz] = P(0, 1); for (const [n, q] of [['Hauptbahnhof U 18', -7.4], ['Hauptbahnhof Straßenbahn', -25.2]]) { const [x, z] = P(-1, q); Aufzug.ALLE.push({ n, x, z, r: k + Math.PI, u: O + .02, o: Z + .02, gleich: true, raus: { u: [...P(-1, q + 4.1), k], o: [...P(-1, q + 4.3), k] }, blick: [bx - ax, bz - az], weit: 4.6 }); } }
   }
 
@@ -262,4 +262,36 @@
       for (let t = 3; t < 35; t += 3) for (const q of [-2.4, 2.4]) quader(P, t, q, 84.18, 84.24, 1.4, .16, '#fff6e0', [.4, 0, 1.4]); } });
     Aufzug.ALLE.push({ n: 'Rhein-Ruhr-Zentrum', x: ax, z: az, r: kurs, u: U, o: O, gleich: true, raus: { u: [...P(2.6, -.4), kurs + Math.PI], o: [...P(2.8, .4), kurs + Math.PI] }, blick: [35, -5], weit: 4.6 });
   }
+
+  // ---------- S-Bahnhöfe Styrum und Mülheim West: Unterführung quer unter den Gleisen, von ihr Treppen (und in Styrum Aufzüge) zu den Bahnsteigen. Lage nach OpenStreetMap, Höhen nach Stufenzahl und Gelände
+  function unterfuehrung({ n, P, r, U, D, b, gang, treppen, heber = [], huellen = [], loch = [], leer = [], stutz = [], tore, haut = '#a9a79e' }) {
+    const s = Unten.streifen(P), F = [], fest = [], L = [...loch], M = [], bs = 1.35, feld = (t0, q0, t1, q1) => ring(P, t0, Math.min(q0, q1), t1, Math.max(q0, q1));
+    for (const [t0, t1, y0, y1, o] of gang) F.push(s('boden', t0, 0, t1, 0, y0, y1, b, { d: D, licht: 4, ...o }));
+    for (const T of treppen) { // unten unter dem Bahnsteig hindurch, dann im offenen Schacht hinauf
+      const v = Math.sign(T.q1), f = (T.o - 2.75 - U) / (T.o - U), q = T.q0 + (T.q1 - T.q0) * f, y = U + (T.o - U) * f; T.v = v; T.qh = q;
+      if (Math.abs(T.q0) > b) F.push(s('boden', T.t, v * (b - .1), T.t, T.q0, U, U, bs, { d: D, licht: 2 })); F.push(s('treppe', T.t, T.q0, T.t, q, U, y, bs, { d: T.o - .42 }), s('treppe', T.t, q, T.t, T.q1, y, T.o, bs, { offen: 'b' }));
+      L.push(feld(T.t - bs, q, T.t + bs, T.q1)); M.push([feld(T.t - bs - .22, q - v * .22, T.t + bs + .22, T.q1 - v * .1), T.o - 1.2, T.o + 2.4]); leer.push(feld(T.t - bs - .3, q - v * .3, T.t + bs + .3, T.q1 + v * .5));
+    }
+    for (const E of heber) { // Türen gegenüber: unten zur Unterführung, oben zum Bahnsteig
+      const v = Math.sign(E.q), [x, z] = P(E.t, E.q), [tx, tz] = P(E.t, 0), l = Math.abs(E.q); E.R = Unten.rahmen(x, z, tx - x, tz - z); F.push(Unten.streifen(E.R)('boden', 1.25, 0, l - b + .1, 0, U, U, 1.12, { d: D, offen: 'a' }));
+      const k = Math.atan2(x - tx, -(z - tz)); Aufzug.ALLE.push({ n: E.n, x, z, r: k, u: U + .02, o: E.o + .06, raus: { u: [...E.R(l, 0), k + Math.PI], o: [...E.R(-4, 0), k] }, blick: E.blick || [.75, .66], weit: 4.6 });
+      L.push(ring(E.R, -1.2, -1.1, 1.2, 1.1)); M.push([ring(E.R, -1, -1.4, 1.5, 1.4), E.o - 1.2, E.o + 6]); leer.push(ring(E.R, -4.6, -2, 2, 2)); E.H = Unten.rahmen(x, z, x - tx, z - tz);
+    }
+    for (const [t0, t1, u, o] of huellen) M.push([ring(P, t0, -b - .2, t1, b + .2), u, o]);
+    Unten.ORTE.push({ n, m: P(...r.slice(0, 2)), r: r[2], knick: .3, leer, stutz, tore, farben: { wand: '#d8d6cb', boden: '#83827d', decke: '#ecebe5', stufe: '#979690', stahl: '#9aa1a5', bruestung: '#a9a69b', kappe: '#c9c8c2', tafel: ['#1b5fae', '#fff'] }, F, fest, loch: L, massiv: M,
+      dazu(w) {
+        for (const [t0, t1, , , d] of huellen) huelle(w, P, [[t0, 0, t1, 0, b, d, d]], haut); for (const E of heber) haeuschen(w, E.H, E.o);
+        for (const T of treppen) { w.schild(P, T.t, T.v * (b - .06), U + 2.2, 2.2); const k = T.o + .08; for (const u of [-1, 1]) w.quader(P, T.t + u * (bs + .12), (T.qh + T.q1) / 2, T.o - .1, k, .2, Math.abs(T.q1 - T.qh), '#c9c8c2'); w.quader(P, T.t, T.qh - T.v * .12, T.o - .4, k, 2 * bs + .44, .2, '#c9c8c2'); } } });
+  }
+  { const P = Unten.rahmen(-4938, -1849, 53, -104), U = 33.5, D = 35.95;
+    unterfuehrung({ n: 'Mülheim (Ruhr)-Styrum', P, r: [50, 0, 72], U, D, b: 1.75, tore: [[...P(-13.6, 0), -.454, .891, 1.75, 37.2]],
+      gang: [[-14.6, -12.4, null, 34.72, { d: 37.1, offen: 'a' }], [-12.5, -.5, 34.72, U, { d: 37.1 }], [-.6, 6, U, U], [5.9, 26, U, U], [25.9, 44, U, U], [43.9, 70, U, U], [69.9, 97, U, U], [96.9, 104.5, U, 34.02], [104.4, 114.6, 34.02, 34.74, { d: 37.25 }], [114.5, 115.6, 34.74, null, { d: 37.25, offen: 'b' }]],
+      treppen: [{ t: 5.6, q0: 2.6, q1: 10.7, o: 37.32 }, { t: 26, q0: 2.6, q1: 11.4, o: 37.56 }, { t: 43.9, q0: 2.6, q1: 11.3, o: 37.6 }],
+      heber: [{ n: 'Styrum, mittlerer Bahnsteig', t: 26, q: -3.5, o: 37.6 }, { n: 'Styrum, nördlicher Bahnsteig', t: 43.8, q: -3.5, o: 37.58 }],
+      loch: [ring(P, -13.3, -1.75, 1.2, 1.75), ring(P, 103, -1.75, 115.4, 1.75)], leer: [ring(P, 101, -2.6, 117, 2.6)], huellen: [[104.6, 115.4, 33, 39, 37.25]] }); }
+  { const P = Unten.rahmen(-3666, -768, 34, -19), U = 34.3, D = 36.72;
+    unterfuehrung({ n: 'Mülheim (Ruhr) West', P, r: [16, 0, 40], U, D, b: 1.6,
+      gang: [[-12, -5, null, U, { d: undefined, offen: 'a', licht: 0 }], [-5.1, 1.4, U, U], [1.3, 13.9, U, U], [13.8, 28, U, U], [27.9, 40.2, U, U]],
+      treppen: [{ t: 14, q0: -3.2, q1: -10.6, o: 38.1 }, { t: 14.2, q0: 3.2, q1: 11.2, o: 38.18 }, { t: 38.4, q0: -3.4, q1: -10.8, o: 37.98 }, { t: 38.4, q0: 3.1, q1: 11, o: 38.04 }],
+      loch: [ring(P, -11.8, -1.6, 1.5, 1.6)], leer: [ring(P, -13, -3, 3, 3)], stutz: [ring(P, -12.2, -2.2, 2, 2.2)], huellen: [[-5, 1.6, 33.5, 38.2, D]] }); }
 })();
