@@ -24,14 +24,14 @@ const Aufzug = (() => {
     for (const x of [-HALB, HALB]) { for (const z of [-TIEF, TIEF]) kiste(stahl, .12, hoch - tief, .12, x, (hoch + tief) / 2, z); kiste(glas, .03, hoch, TIEF * 2 - .1, x, hoch / 2, 0); }
     for (let y = INNEN; y < hoch - .3; y += hub / Math.max(1, Math.round(hub / 2.2))) for (const x of [-HALB, HALB]) kiste(stahl, .07, .08, TIEF * 2, x, y, 0);
     for (const y of [INNEN + .06, hub - .12]) for (const z of [-TIEF, TIEF]) kiste(stahl, HALB * 2, .12, .1, 0, y, z);
-    kiste(glas, HALB * 2 - .1, hub - INNEN - .2, .03, 0, (hub + INNEN) / 2, TIEF); kiste(glas, HALB * 2 - .1, hub - .3, .03, 0, (hub - .3) / 2, -TIEF); kiste(glas, HALB * 2 - .1, hoch - hub, .03, 0, (hoch + hub) / 2, TIEF); // unten offen nach hinten (+z), oben nach vorn (-z)
+    kiste(glas, HALB * 2 - .1, hub - INNEN - .2, .03, 0, (hub + INNEN) / 2, TIEF); kiste(glas, HALB * 2 - .1, a.gleich ? hoch : hub - .3, .03, 0, a.gleich ? hoch / 2 : (hub - .3) / 2, -TIEF); if (!a.gleich) kiste(glas, HALB * 2 - .1, hoch - hub, .03, 0, (hoch + hub) / 2, TIEF); // unten offen nach hinten (+z), oben nach vorn (-z)
     kiste(stahl, HALB * 2 + .5, .16, TIEF * 2 + .9, 0, hoch + .08, 0); kiste(hell, HALB * 2 + .3, .5, TIEF * 2 + .2, 0, tief + .1 - .14, 0); kiste(boden, HALB * 2, .1, .9, 0, .03, TIEF + .42);
     const k = a.k = new THREE.Group(); g.add(k); kiste(boden, HALB * 2 - .2, .12, TIEF * 2 - .16, 0, .03, 0, k); kiste(hell, HALB * 2 - .2, .1, TIEF * 2 - .16, 0, INNEN, 0, k); const licht = kiste(new THREE.MeshBasicMaterial({ color: '#fff3d6' }), .9, .03, 1.5, 0, INNEN - .06, 0, k); licht.castShadow = false;
     for (const x of [-HALB + .13, HALB - .13]) { kiste(hell, .05, .06, TIEF * 2 - .3, x, 1, 0, k); for (const z of [-TIEF + .12, TIEF - .12]) kiste(hell, .05, INNEN, .05, x, INNEN / 2, z, k); }
-    a.tueren = [1, -1].map(s => [-1, 1].map(x => { const o = new THREE.Group(); g.add(o); kiste(glas, TUER - .06, 2.1, .03, 0, 1.12, 0, o); for (const h of [.1, 2.14]) kiste(hell, TUER, .08, .05, 0, h, 0, o); for (const e of [-1, 1]) kiste(hell, .06, 2.1, .05, e * (TUER / 2 - .03), 1.12, 0, o); o.position.set(x * TUER / 2, s > 0 ? 0 : hub, s * (TIEF - .02)); o.userData.x = x; return o; }));
-    for (const [y, s] of [[0, 1], [hub, -1]]) { kiste(stahl, .16, 1.15, .12, HALB + .22, y + .58, s * (TIEF + .16)); const l = kiste(new THREE.MeshBasicMaterial({ color: '#38c172' }), .07, .07, .02, HALB + .22, y + 1.02, s * (TIEF + .23)); l.castShadow = false; }
+    const oben = a.gleich ? 1 : -1; a.tueren = [[0, 1], [hub, oben]].map(([y0, s]) => [-1, 1].map(x => { const o = new THREE.Group(); g.add(o); kiste(glas, TUER - .06, 2.1, .03, 0, 1.12, 0, o); for (const h of [.1, 2.14]) kiste(hell, TUER, .08, .05, 0, h, 0, o); for (const e of [-1, 1]) kiste(hell, .06, 2.1, .05, e * (TUER / 2 - .03), 1.12, 0, o); o.position.set(x * TUER / 2, y0, s * (TIEF - .02)); o.userData.x = x; return o; }));
+    for (const [y, s] of [[0, 1], [hub, oben]]) { kiste(stahl, .16, 1.15, .12, HALB + .22, y + .58, s * (TIEF + .16)); const l = kiste(new THREE.MeshBasicMaterial({ color: '#38c172' }), .07, .07, .02, HALB + .22, y + 1.02, s * (TIEF + .23)); l.castShadow = false; }
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const s = c.getContext('2d'); s.fillStyle = '#0a4a8c'; s.fillRect(0, 0, 256, 64); s.fillStyle = '#fff'; s.font = '700 38px Overpass,sans-serif'; s.textAlign = 'center'; s.textBaseline = 'middle'; s.fillText('Aufzug', 128, 35); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    for (const [y, z] of [[INNEN + .32, TIEF + .08], [hub + INNEN + .32, -TIEF - .08]]) { const o = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .35), pbr({ map: t, roughness: .5 })); o.position.set(0, y, z); if (z < 0) o.rotation.y = Math.PI; g.add(o); }
+    for (const [y, z] of [[INNEN + .32, TIEF + .08], [hub + INNEN + .32, oben * (TIEF + .08)]]) { const o = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .35), pbr({ map: t, roughness: .5 })); o.position.set(0, y, z); if (z < 0) o.rotation.y = Math.PI; g.add(o); }
     a.y = 0; a.auf = [0, 0]; szene.add(g);
   }
   const tuer = (a, i, soll, dt) => { a.auf[i] += Math.max(-dt * 1.3, Math.min(dt * 1.3, soll - a.auf[i])); return Math.abs(a.auf[i] - soll) < .01; };
@@ -41,16 +41,17 @@ const Aufzug = (() => {
   let melden = () => {};
   /** Ein Schritt; true, solange der Aufzug das Rad führt */
   function schritt(dt, R) {
-    if (!fahrt) return false; const f = fahrt, a = f.a, hub = a.o - a.u, von = f.i ? hub : 0, nach = hub - von, s = Math.sin(a.r), c = -Math.cos(a.r), richt = f.i ? a.r + Math.PI : a.r; f.t += dt;
+    if (!fahrt) return false; const f = fahrt, a = f.a, hub = a.o - a.u, von = f.i ? hub : 0, nach = hub - von, s = Math.sin(a.r), c = -Math.cos(a.r), richt = f.i && !a.gleich ? a.r + Math.PI : a.r, raus = a.gleich ? richt + Math.PI : richt; // gleich: beide Türen auf derselben Seite, unterwegs dreht man das Rad um
+    f.t += dt;
     const heben = ziel => { const d = ziel - a.y, v = Math.min(TEMPO, .25 + Math.abs(d) * 1.4, .25 + f.t * 1.1); a.y += Math.sign(d) * Math.min(Math.abs(d), v * dt); return Math.abs(ziel - a.y) < .004; }, weiter = n => { f.s = n; f.t = 0; };
     const rollen = (A, B, k0, k1, dauer) => { const g = weich(f.t / dauer), h = 1 - g, vx = Math.sin(k0), vz = -Math.cos(k0), l = Math.hypot(B[0] - A[0], B[1] - A[1]) * .5, wx = Math.sin(k1), wz = -Math.cos(k1), b = t => { const e = 1 - t; return [e * e * e * A[0] + 3 * e * e * t * (A[0] + vx * l) + 3 * e * t * t * (B[0] - wx * l) + t * t * t * B[0], e * e * e * A[1] + 3 * e * e * t * (A[1] + vz * l) + 3 * e * t * t * (B[1] - wz * l) + t * t * t * B[1]]; }, [x, z] = b(g), [x2, z2] = b(Math.min(1, g + .02)); const w = Math.hypot(x - R.x, z - R.z); R.x = x; R.z = z; R.weg += w; rad.treten(0, w / .345, 0); if (g < .98 && Math.hypot(x2 - x, z2 - z) > .002) { const k = Math.atan2(x2 - x, -(z2 - z)); R.kurs += Math.atan2(Math.sin(k - R.kurs), Math.cos(k - R.kurs)) * Math.min(1, dt * 7); } if (f.t < dauer) return false; R.kurs += Math.atan2(Math.sin(k1 - R.kurs), Math.cos(k1 - R.kurs)); return true; };
     R.v = R.lenk = R.tritt = 0; R.brems = false; R.neig *= 1 - Math.min(1, dt * 6); R.nick *= 1 - Math.min(1, dt * 6); R.steht = f.s === 'holen' || f.s === 'fahren'; R.hub *= 1 - Math.min(1, dt * 9); R.deck = true;
     if (f.s === 'holen') { tuer(a, 1 - f.i, 0, dt); if (a.auf[1 - f.i] < .02 && (Math.abs(a.y - von) < .01 || a.auf[f.i] < .02) && heben(von) && tuer(a, f.i, 1, dt)) weiter('hinein'); }
     else if (f.s === 'hinein') { R.y += (a.u + von + .1 - R.y) * Math.min(1, dt * 6); if (rollen(f.von, [a.x, a.z], f.von[2], richt, 2.4)) weiter('zu'); }
     else if (f.s === 'zu') { if (tuer(a, f.i, 0, dt)) { weiter('fahren'); Klang.summen && Klang.summen(Math.abs(nach - von) / TEMPO + 1); } }
-    else if (f.s === 'fahren') { const da = heben(nach); R.y = a.u + a.y + .1; if (da) { weiter('auf'); Klang.gong && Klang.gong(1); } }
+    else if (f.s === 'fahren') { const da = heben(nach); R.y = a.u + a.y + .1; if (a.gleich) R.kurs += Math.atan2(Math.sin(raus - R.kurs), Math.cos(raus - R.kurs)) * Math.min(1, dt * 2.5); if (da) { weiter('auf'); Klang.gong && Klang.gong(1); } }
     else if (f.s === 'auf') { if (tuer(a, 1 - f.i, 1, dt)) weiter('hinaus'); }
-    else { const z = f.i ? a.raus.u : a.raus.o; R.y += (fahrflaeche(R.x, R.z, a.u + nach).y + .11 - R.y) * Math.min(1, dt * 6); if (rollen([a.x, a.z], z, richt, z[2], 2.6)) { fahrt = null; a.sperre = 1.5; } }
+    else { const z = f.i ? a.raus.u : a.raus.o; R.y += (fahrflaeche(R.x, R.z, a.u + nach).y + .11 - R.y) * Math.min(1, dt * 6); if (rollen([a.x, a.z], z, raus, z[2], 2.6)) { fahrt = null; a.sperre = 1.5; } }
     return !!fahrt;
   }
   function bild(dt, R, faehrt, freunde) {
@@ -58,11 +59,11 @@ const Aufzug = (() => {
       const w = Math.hypot(R.x - a.x, R.z - a.z); if (w > 380) { if (a.g) a.g.visible = false; continue; } if (!a.g) bauen(a); a.g.visible = true; a.sperre = Math.max(0, (a.sperre || 0) - dt);
       if (!fahrt || fahrt.a !== a) { tuer(a, 0, 0, dt); tuer(a, 1, 0, dt); const m = freunde.find(p => Math.abs(p.x - a.x) < 1 && Math.abs(p.z - a.z) < 1); if (m) a.y = Math.max(0, Math.min(a.o - a.u, m.y - a.u - .1)); } // fährt ein Freund mit, steht die Kabine bei ihm
       malen(a);
-      if (faehrt && !fahrt && !a.sperre && w < 7) for (const i of [0, 1]) { const y = i ? a.o : a.u, [q, l] = lokal(a, R.x, R.z), vor = i ? l - TIEF : -l - TIEF; if (Math.abs(R.y - y) < 1 && vor > -.2 && vor < 4.2 && Math.abs(q) < 3.2) Tun.biete(i ? 'Aufzug nach unten' : 'Aufzug nach oben', () => start(a, i, R), w); }
+      if (faehrt && !fahrt && !a.sperre && w < 7) for (const i of [0, 1]) { const y = i ? a.o : a.u, [q, l] = lokal(a, R.x, R.z), vor = i && !a.gleich ? l - TIEF : -l - TIEF; if (Math.abs(R.y - y) < 1 && vor > -.2 && vor < 4.2 && Math.abs(q) < 3.2) Tun.biete(i ? 'Aufzug nach unten' : 'Aufzug nach oben', () => start(a, i, R), w); }
     }
   }
   /** Beim Mitfahren sieht die Kamera von der Seite zu, auf der nichts im Weg steht */
-  const kamera = () => { if (!fahrt) return null; const a = fahrt.a, l = Math.hypot(...a.blick); return { x: a.x + a.blick[0] / l * 6.4, z: a.z + a.blick[1] / l * 6.4, y: 2.4 }; };
+  const kamera = () => { if (!fahrt) return null; const a = fahrt.a, l = Math.hypot(...a.blick); if (a.weit) { const y = (fahrt.a.y < (a.o - a.u) / 2 ? a.u : a.o) + 1.9; return { x: a.x + a.blick[0] / l * a.weit, z: a.z + a.blick[1] / l * a.weit, hoch: y, innen: true }; } return { x: a.x + a.blick[0] / l * 6.4, z: a.z + a.blick[1] / l * 6.4, y: 2.4 }; };
   return { wege, blockt, bild, schritt, kamera, ALLE, melder: f => melden = f, abbrechen: () => fahrt = null, get fahrt() { return fahrt; } };
 })();
 /** Pflanzkästen, Bänke und Fahrradbügel aus dem Luftbild auf der Hochpromenade des RS1 */

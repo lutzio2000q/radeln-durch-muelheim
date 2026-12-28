@@ -7,7 +7,7 @@ const Mitnahme = (() => {
   /** Lage eines Wagens: Mitte, Boden, Kurs, Länge, halbe Breite */
   function lage(v, t = 0) {
     if (v.F) return { x: v.mx, y: v.m.position.y, z: v.mz, kurs: v.rumpf, l: v.F.LANG, b: v.F.HALB, boden: v.klein ? .3 : .42, tuer: v.klein ? 0 : .66 };
-    let s = v.s; for (let i = 0; i < t; i++) s -= v.teile[i].L; const T = v.teile[t], o = v.linie.weg.ort(Math.max(0, s - T.L / 2)); return { x: T.m.position.x, y: T.m.position.y, z: T.m.position.z, kurs: Math.atan2(o.ux, -o.uz), l: T.L, b: v.tram ? 1.2 : 1.45, boden: v.tram ? .45 : .95, tuer: 0 };
+    let s = v.s; for (let i = 0; i < t; i++) s -= v.teile[i].L; const T = v.teile[t], o = v.linie.weg.ort(Math.max(0, s - T.L / 2)); return { x: T.m.position.x, y: T.m.position.y, z: T.m.position.z, kurs: Math.atan2(o.ux, -o.uz), l: T.L, b: v.teile[0].L === Stadtbahn.L ? Stadtbahn.B : v.tram ? 1.2 : 1.45, boden: v.teile[0].L === Stadtbahn.L ? Stadtbahn.BODEN + .02 : v.tram ? .45 : .95, tuer: v.teile[0].L === Stadtbahn.L ? (t % 2 ? .2 : -.2) : 0 };
   }
   /** Punkt im Wagen: a nach vorn, q nach rechts */
   const an = (o, a, q) => [o.x + Math.sin(o.kurs) * a + Math.cos(o.kurs) * q, o.z - Math.cos(o.kurs) * a + Math.sin(o.kurs) * q], quer = (o, x, z) => (x - o.x) * Math.cos(o.kurs) + (z - o.z) * Math.sin(o.kurs), laengs = (o, x, z) => (x - o.x) * Math.sin(o.kurs) - (z - o.z) * Math.cos(o.kurs);

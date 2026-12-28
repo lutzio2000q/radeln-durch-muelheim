@@ -40,6 +40,21 @@ const FORMEN = {
   scheibe: () => { const g = new THREE.BufferGeometry(), p = [], n = []; for (const [a, b, c] of [[[-1.87, .15, -.65], [1.87, .15, -.65], 0], [[-1.9, .15, -.62], [-1.9, .15, .62], 1]]) { const q = [a, b, [b[0], 2.3, b[2]], [a[0], 2.3, a[2]]]; for (const i of [0, 1, 2, 0, 2, 3]) { p.push(...q[i]); n.push(...(c ? [1, 0, 0] : [0, 0, 1])); } } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); return g; },
   bank: () => form(BANK), bankplatte: () => form([...BANK, [kiste, '#6b655b', [0, -.25, 0], [1.24, .5, 2.2], [.9, 0, 0]]]), // Platte reicht bis an den Wegrand, Oberkante bei 0
   korb: () => form([[rohr, '#6a7276', [.24, .55, 0], [.028, 1.1, .028], MET], [mastR, '#d9641a', [0, .72, 0], [.2, .55, .2], PLA, [Math.PI, 0, 0]], [rohr, '#1b1d1e', [0, .985, 0], [.19, .02, .19], PLA], [rohr, '#d9641a', [0, 1.02, 0], [.21, .03, .21], PLA]]),
+  /** Mülleimer der MEG mit Presse: blauer Kasten, Edelstahlklappe, orange Streifen, Fußpedal; vorn ist +x. Nach einem Foto vom Stadthafen */
+  meg: () => {
+    const BL = '#1b2470', OR = '#ee7a22', ST = '#a9a697', WE = '#f3f3ee', L = [.38, .15, 0], E = [.35, .75, 0], teile = [], S = [[.13, .245, .27, .27], [.62, .275, .285, .29], [.86, .305, .29, .3], [1.2, .305, .29, .3], [1.27, .295, .285, .25], [1.3, .27, .26, .17]]; // Höhe, halbe Breite, Tiefe hinten, vorn
+    const p = [], n = [], u = new THREE.Vector3(), v = new THREE.Vector3(), eck = ([y, b, h, f]) => [[f, y, b], [f, y, -b], [-h, y, -b], [-h, y, b]], vier = (a, b, c, d) => { u.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); v.set(d[0] - a[0], d[1] - a[1], d[2] - a[2]); u.cross(v).normalize(); for (const q of [a, b, c, a, c, d]) { p.push(...q); n.push(u.x, u.y, u.z); } };
+    for (let i = 1; i < S.length; i++) { const a = eck(S[i - 1]), b = eck(S[i]); for (let k = 0; k < 4; k++) vier(a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]); } const o = eck(S[S.length - 1]); vier(o[0], o[1], o[2], o[3]);
+    const K = new THREE.BufferGeometry(); K.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); K.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
+    teile.push([K, BL, [0, 0, 0], [1, 1, 1], L], [kiste, ST, [0, .065, 0], [.5, .13, .48], E], [kiste, '#77756b', [.29, .07, 0], [.12, .02, .24], E], // Sockel und Pedal
+      [kiste, ST, [.297, 1.02, 0], [.012, .36, .52], E], [kiste, '#1b1c1d', [.302, 1.0, 0], [.006, .27, .44], PLA], [kiste, '#bdb9a9', [.305, 1.0, 0], [.008, .255, .425], E], [rohr, '#d5d2c6', [.325, 1.09, 0], [.012, .26, .012], E, [Math.PI / 2, 0, 0]], [kiste, '#20242c', [.303, 1.175, .14], [.006, .03, .07], PLA], [kiste, '#22e08a', [.303, 1.175, .03], [.006, .032, .035], [.3, 0, 1.4]], // Klappe mit Griff, Solarfeld, grünes Licht
+      [kiste, OR, [.299, .8, 0], [.008, .045, .42], L], [kiste, ST, [.294, .6, .0], [.01, .15, .19], E], [kiste, '#d9d6c9', [.299, .6, .0], [.008, .115, .15], PLA], [kiste, '#141414', [.304, .605, -.03], [.004, .022, .022], PLA]); // Streifen und Aschenbecher
+    // Schriftzug aus Leisten: M mit Querbalken, E aus drei Leisten, G; lx nach rechts, ly nach oben (von vorn gesehen)
+    const zug = [[-.5, .42, .56, .13], [-.7, -.1, .13, .66], [-.48, -.1, .13, .66], [-.26, -.1, .13, .66], [.12, .42, .42, .13], [.12, .08, .42, .13], [.12, -.3, .42, .13], [.72, .42, .4, .13], [.55, .06, .13, .8], [.72, -.3, .4, .13], [.88, -.1, .13, .42], [.78, .06, .28, .12]];
+    for (const [a, b, c, d] of zug) teile.push([kiste, WE, [.287, .38 + b * .15, -a * .15], [.006, d * .15, c * .15], L]); teile.push([kiste, WE, [.284, .285, 0], [.006, .012, .27], L]);
+    for (const s of [1, -1]) { for (const [y, h] of [[1.06, .24], [.24, .16]]) teile.push([kiste, OR, [-.1, y, s * (y > .8 ? .307 : .262)], [.09, h, .008], L]); for (const [a, b, c, d] of zug) teile.push([kiste, WE, [-.1 + b * .13 * -s * -1, .62 - a * .2, s * .292], [d * .13, c * .2, .034], L]); }
+    return form(teile);
+  },
   post: () => form([[kiste, '#f2c200', [0, 1.02, 0], [.36, .62, .5], LACK], [rohr, '#f2c200', [0, 1.33, 0], [.18, .5, .1], LACK, [Math.PI / 2, 0, 0]], [kiste, '#17181a', [.182, 1.2, 0], [.01, .035, .34], PLA], [kiste, '#17181a', [.182, 1.0, .02], [.01, .1, .2], PLA], [kiste, '#4a4f52', [0, .36, 0], [.09, .72, .09], MET]]),
   zebra: () => form([[rohr, '#8b918f', [0, 1.2, 0], [.03, 2.4, .03], MET], [kiste, '#1552a8', [0, 2.35, 0], [.03, .6, .6], LACK], [kiste, '#f4f4f2', [-.018, 2.35, 0], [.006, .4, .44], LACK, [0, 0, 0]], [kiste, '#15181a', [-.024, 2.34, .02], [.006, .22, .05], LACK, [.2, 0, 0]], [kugelF, '#15181a', [-.022, 2.48, -.01], [.006, .03, .03], LACK], ...[-.14, -.05, .04, .13].map(z => [kiste, '#15181a', [-.024, 2.2, z], [.006, .06, .045], LACK])])
 };
@@ -144,7 +159,7 @@ async function naturLaden() {
   }, 'auto');
   M.autos.forEach((a, i) => { new Schwarm('auto' + i, autoForm(a, 0, i), autoMat, 40, FERN ? 16 : 32, { schluessel: 'nah' + i, schatten: true, farben: LACKE }); new Schwarm('auto' + i, autoForm(a, 1, i), autoMat, 260, FERN ? 170 : 300, { schluessel: 'fern' + i, ab: FERN ? 16 : 32, schatten: true, farben: LACKE }); });
   // Straßenmöbel
-  const w = FERN ? .55 : 1; for (const [n, max, weit] of [['laterne', 420, 380], ['ampel', 90, 260], ['halt', 40, 160], ['haus', 24, 200], ['bank', 80, 110], ['bankplatte', 80, 110], ['korb', 60, 90], ['post', 12, 120], ['zebra', 30, 130], ['taxischild', 24, 150], ['taxistand', 8, 150]]) new Schwarm(n, FORMEN[n](), dingMat, max, weit * w, { schatten: true });
+  const w = FERN ? .55 : 1; for (const [n, max, weit] of [['laterne', 420, 380], ['ampel', 90, 260], ['halt', 40, 160], ['haus', 24, 200], ['bank', 80, 110], ['bankplatte', 80, 110], ['korb', 60, 90], ['meg', 40, 110], ['post', 12, 120], ['zebra', 30, 130], ['taxischild', 24, 150], ['taxistand', 8, 150]]) new Schwarm(n, FORMEN[n](), dingMat, max, weit * w, { schatten: true });
   new Schwarm('haus', FORMEN.scheibe(), pbr({ color: '#0d1214', roughness: .04, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false }, null, 'scheibe'), 24, 200 * w, { schluessel: 'scheibe', empf: false });
   if (Q.gras) grasBauen();
 }

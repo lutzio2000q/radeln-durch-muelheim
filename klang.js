@@ -123,6 +123,8 @@ const Klang = (() => {
   function horn(weit) { if (!ac || aus || ac.state !== 'running') return; const z = platz(weit, 0), t = ac.currentTime + .05; for (const [f, a] of [[147, .13], [185, .10], [294, .04]]) laut(z, t, [[0, f * .97], [.12, f], [1.5, f]], 1.7, a, 'sawtooth', .07); }
   /** Ein wartendes Auto hupt kurz */
   function hupe(weit) { if (!ac || aus || ac.state !== 'running') return; const z = platz(weit, 0), t = ac.currentTime + .02; for (const s of [0, .26]) for (const f of [405, 510]) laut(z, t + s, [[0, f], [.16, f]], .2, .10, 'sawtooth', .01); }
+  /** Martinshorn: zwei Töne im Wechsel, einer je Aufruf; k verschiebt die Tonhöhe beim Vorbeifahren */
+  function martinshorn(weit, hoch, k = 1) { if (!ac || aus || ac.state !== 'running') return; const z = platz(weit, 0), t = ac.currentTime + .02, f = (hoch ? 580 : 435) * k; for (const [m, a] of [[1, .07], [2, .03], [3, .015]]) laut(z, t, [[0, f * m], [.7, f * m]], .74, a, 'triangle', .02); }
   /** Mülltonne klappert: Deckel und Rollen */
   function klappern(weit) { if (!ac || aus || ac.state !== 'running') return; const z = platz(weit), t = ac.currentTime + .02; for (const s of [0, .13, .22, .41]) for (const [f, a] of [[92, .22], [173, .13], [410, .05]]) laut(z, t + s + zz(0, .03), [[0, f * zz(.9, 1.1)], [.09, f * .7]], .1, a, 'square', .004); }
   /** Gong an einer Haustür */
@@ -141,5 +143,5 @@ const Klang = (() => {
   /** Aufzug: Gong an der Tür (0 gerufen, 1 angekommen) und leises Summen des Antriebs */
   function gong(art) { if (!wecken()) return; const t = ac.currentTime; (art ? [[0, 660], [.28, 523]] : [[0, 880]]).forEach(([d, f]) => laut(summe, t + d, [[0, f]], .7, .05)); }
   function summen(dauer) { if (!wecken()) return; for (const [f, a] of [[96, .035], [192, .014]]) laut(summe, ac.currentTime, [[0, f * .8], [.8, f], [Math.max(1, dauer - .7), f], [dauer, f * .75]], dauer, a, 'triangle', .4); }
-  return { schiff, rauschen, plaetschern, horn, gong, summen, wecken, staerke, klingel, bild, verkehr, bimmel, hupe, klappern, tuerklingel, boden, umschalten, rufen, schnurren, LAUTE, get an() { return !aus; }, get ac() { return ac; }, get summe() { return summe; }, get umwelt() { return umwelt; } };
+  return { martinshorn, schiff, rauschen, plaetschern, horn, gong, summen, wecken, staerke, klingel, bild, verkehr, bimmel, hupe, klappern, tuerklingel, boden, umschalten, rufen, schnurren, LAUTE, get an() { return !aus; }, get ac() { return ac; }, get summe() { return summe; }, get umwelt() { return umwelt; } };
 })();

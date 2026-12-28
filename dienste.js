@@ -74,8 +74,8 @@ const Dienste = (() => {
 
   // ---------- Wagen: P läuft in der Liste der Autos mit
   function werden(P, art) {
-    P.dienst = art; P.masse = MASSE[art]; P.taxi = false; P.links = false; P.eile = 1; P.punkte = []; P.steht = false; P.naechst = zz(8, 40); P.stand = 0; const F = P.masse, o = Leben.punkt(P.q); P.hx = P.x - o.ux * F.RAD; P.hz = P.z - o.uz * F.RAD; P.hy = P.y;
-    const f = formVon(P), g = P.m = new THREE.Group(), k = new THREE.Mesh(f.g, dingMat); k.castShadow = k.receiveShadow = true; g.add(k); P.blink = new THREE.Mesh(f.blink, dingMat); P.blink.visible = false; g.add(P.blink); if (f.rund) { P.rund = new THREE.Mesh(f.rund, dingMat); g.add(P.rund); } szene.add(g);
+    P.dienst = art; P.masse = MASSE[art] || Rettung.MASSE[art]; P.taxi = false; P.links = false; P.eile = 1; P.punkte = []; P.steht = false; P.naechst = zz(8, 40); P.stand = 0; const F = P.masse, o = Leben.punkt(P.q); P.hx = P.x - o.ux * F.RAD; P.hz = P.z - o.uz * F.RAD; P.hy = P.y;
+    if (Rettung.MASSE[art]) { P.teile = Rettung.bauen(art); P.m = P.teile.g; P.blink = P.teile.warn; koerper(P, 0); return P; } const f = formVon(P), g = P.m = new THREE.Group(), k = new THREE.Mesh(f.g, dingMat); k.castShadow = k.receiveShadow = true; g.add(k); P.blink = new THREE.Mesh(f.blink, dingMat); P.blink.visible = false; g.add(P.blink); if (f.rund) { P.rund = new THREE.Mesh(f.rund, dingMat); g.add(P.rund); } szene.add(g);
     if (art === 'muell') P.sorte = abfuhr(P.q.w.n); if (art === 'muell') P.team = [-1, 1].map(s => mensch(P, 2 + Math.random(), { s, tut: 'mit' })); else P.saat = 3 + Math.random(); koerper(P, 0); return P;
   }
   function weg(P) { szene.remove(P.m); leute = leute.filter(W => W.von !== P); if (P.team) for (const W of P.team) if (W.tonne) ablegen(W.tonne); }
@@ -86,7 +86,7 @@ const Dienste = (() => {
   function koerper(P, dt) {
     const F = P.masse; let dx = P.x - P.hx, dz = P.z - P.hz; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; P.hx = P.x - dx * F.RAD; P.hz = P.z - dz * F.RAD; const y = Leben.hoehe(P.hx, P.hz, P.h); P.hy += (y - P.hy) * (Math.abs(y - P.hy) > 2 || !dt ? 1 : Math.min(1, dt * 10)); P.nick = Math.atan2(P.y - P.hy, F.RAD); P.rumpf = Math.atan2(dx, -dz);
     const k = F.LANG / 2 - (F.LANG - F.VORN - F.RAD); P.mx = P.hx + dx * k; P.mz = P.hz + dz * k; P.m.position.set(P.mx, P.hy + (P.y - P.hy) * k / F.RAD, P.mz); P.m.rotation.set(0, Math.atan2(-dz, dx), P.nick, 'YXZ');
-    P.punkte.length = 0; for (const e of P.dienst === 'muell' ? [3.2, .6, -2, -3.4] : [1.6, -1.6]) P.punkte.push({ x: P.mx + dx * e, z: P.mz + dz * e, y: P.y, v: P.v, kurs: P.rumpf, eile: 1, dienst: true, von: P, wart: 0, haelt: P.steht });
+    P.punkte.length = 0; for (const e of P.dienst === 'muell' ? [3.2, .6, -2, -3.4] : F.LANG > 8 ? [F.LANG / 2 - 1.5, 0, 1.5 - F.LANG / 2] : [1.6, -1.6]) P.punkte.push({ x: P.mx + dx * e, z: P.mz + dz * e, y: P.y, v: P.v, kurs: P.rumpf, eile: 1, dienst: true, von: P, wart: 0, haelt: P.steht, blau: P.blau });
     P.blink.visible = P.steht && uhr * 1.5 % 1 < .5; if (P.rund) P.rund.visible = uhr * 2.2 % 1 < .55;
   }
   /** Abstand der nächsten Haltestelle voraus: bei mehreren Tonnen die nächste */
@@ -94,7 +94,7 @@ const Dienste = (() => {
     const fx = Math.sin(P.kurs), fz = -Math.cos(P.kurs), halb = P.q.w.b / 2 + 1.6; let best = 99, wer = null; for (const e of liste) { const ex = e.x - P.x, ez = e.z - P.z, vor = ex * fx + ez * fz + soll; if (vor < -.8 || vor > 45 || vor > best || Math.abs(ex * -fz + ez * fx) > halb + 1.2) continue; best = vor; wer = e; } return [best, wer];
   }
   function tempo(P, soll, dt, R) {
-    if (P.steht) { P.anAmpel = true; P.wart = 0; return 0; }
+    if (P.steht) { P.anAmpel = true; P.wart = 0; return 0; } if (P.teile) return Rettung.tempo(P, soll, dt, R);
     if ((P.sicht = (P.sicht || 0) - dt) <= 0) {
       P.sicht = .25; P.bei = null; if (P.dienst === 'muell') { const l = []; for (const D of rundum(P.x, P.z, 50)) for (const t of D.tonnen) if (!t.leer && !t.um && !t.traeger && abfuhr(t.n) === P.sorte && Math.hypot(t.x - P.x, t.z - P.z) < 50) l.push(t); P.bei = voraus(P, l, 8.4)[1]; P.leerlauf = l.length ? 0 : (P.leerlauf || 0) + .25; }
       else if (P.weg2 > P.naechst) { const l = P.tuer && !P.tuer.war ? [P.tuer] : []; if (!l.length) for (const D of rundum(P.x, P.z, 50)) for (const t of D.tueren) if (!t.war && t.n === P.q.w.n && Math.hypot(t.x - P.x, t.z - P.z) < 48) l.push(t); const [d, t] = voraus(P, l, 2); if (t && (P.tuer || d > 12)) P.bei = P.tuer = t; else P.tuer = null; }
@@ -128,7 +128,7 @@ const Dienste = (() => {
   }
   /** Jeder Wagen in jedem Bild, nach dem Fahren */
   function takt(P, dt, R) {
-    koerper(P, dt); if (P.steht) P.stand += dt; if (P.dienst === 'muell') { for (const W of P.team) werker(P, W, dt, R); if (P.steht && !P.liste.length && P.team.every(W => W.tut === 'mit') && P.stand > 1.2) { P.steht = false; P.bei = null; P.sicht = 0; } } else if (P.bote) bote(P, P.bote, dt, R);
+    koerper(P, dt); if (P.teile) return Rettung.takt(P, dt, R); if (P.steht) P.stand += dt; if (P.dienst === 'muell') { for (const W of P.team) werker(P, W, dt, R); if (P.steht && !P.liste.length && P.team.every(W => W.tut === 'mit') && P.stand > 1.2) { P.steht = false; P.bei = null; P.sicht = 0; } } else if (P.bote) bote(P, P.bote, dt, R);
   }
   /** Neue Wagen, wenn gerade keiner in der Nähe ist; machen(q) baut ein Auto an dieser Stelle */
   function bestand(R, zeit, neu, autos, machen, sichtbar) {
@@ -156,5 +156,5 @@ const Dienste = (() => {
     netze.forEach((m, i) => { m.position.set(x0, 0, z0); m.count = n[i]; m.visible = n[i] > 0; if (n[i]) m.instanceMatrix.needsUpdate = true; });
     let p = 0; liegen = liegen.filter(e => e.bis > uhr && Math.hypot(e.x - R.x, e.z - R.z) < 130); for (const e of liegen) if (p < 8) dazu(pakete, p++, e.x, e.y, e.z, e.kurs, 0, 0, e.g); for (const W of leute) if (W.paket && p < 8) dazu(pakete, p++, W.x + Math.sin(W.kurs) * .36, W.y + .98, W.z - Math.cos(W.kurs) * .36, W.kurs, 0, 0, W.paket); pakete.position.set(x0, 0, z0); pakete.count = p; pakete.visible = p > 0; if (p) pakete.instanceMatrix.needsUpdate = true;
   }
-  return { bild, bestand, tempo, takt, weg, trifft, abfuhr, plaetze, werden, get leute() { return leute; }, get reihe() { return reihe; } };
+  return { bild, bestand, tempo, takt, weg, trifft, abfuhr, plaetze, werden, /* für rettung.js */ mensch, lauf, ruhig, boden, hinten, voraus, rundum, gehtHeim: W => { leute = leute.filter(e => e !== W); }, get leute() { return leute; }, get reihe() { return reihe; } };
 })();
