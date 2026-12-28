@@ -12,6 +12,12 @@ Los geht es auf dem Heißener Marktplatz. Von dort fährst du, wohin du willst: 
 
 - **Die echte Stadt:** Straßen, Häuser, Hügel und rund 630 000 Bäume aus offenen Daten, dazu Brücken, Treppen, Rampen und Unterführungen.
 - **Leben auf den Straßen:** Fußgänger, Radfahrer, Hunde, Enten und Schwäne, Autos und Taxis. Wer klingelt, bekommt Platz.
+- **Müllabfuhr und Paketboten:** Werktags stehen Tonnen am Straßenrand, ein Müllwagen holt sie ab, Boten bringen Pakete an die Tür.
+- **Tiere:** Katzen in den Wohnstraßen lassen sich streicheln, im Wald leben Rehe, Füchse und Eichhörnchen, im Witthausbusch Damwild, Ziegen, Schafe und Hühner.
+- **Sport und Spiel:** Auf Fußball- und Tennisplätzen wird gespielt, auf den Spielplätzen geschaukelt und gerutscht.
+- **Büdchen und Eisdielen:** Anhalten und eine gemischte Tüte oder ein Eis für unterwegs mitnehmen (Taste E oder Knopf).
+- **Kleingärten:** 70 Anlagen mit Lauben, Beeten, Hecken und Leuten, die gießen, hacken oder grillen.
+- **Straßenbild:** Brunnen, Litfaßsäulen, Container, Ortsschilder, Freibäder, Campingplätze und Gedenksteine für alte Zechenschächte stehen dort, wo sie auch in Wirklichkeit sind. Autos halten sich an das erlaubte Tempo.
 - **Bus und Bahn nach Fahrplan:** Sie fahren zur echten Uhrzeit. An der Haltestelle siehst du die nächsten Abfahrten.
 - **Autobahn:** Lärmschutzwände und Leitplanken stehen dort, wo OpenStreetMap sie verzeichnet, dazu blaue Schilder mit den echten Ausfahrten.
 - **Aufzug am Radschnellweg:** An der Ruhrbrücke geht es mit dem Rad im Glasaufzug von der Bahnstraße hinauf und wieder hinunter (Taste E oder Knopf).
@@ -51,7 +57,7 @@ Die Browser verbinden sich direkt miteinander. Den ersten Kontakt vermitteln [Pe
 
 ## Gut zu wissen
 
-- **Dein Haus finden:** Gib im Stadtplan Straße und Hausnummer ein, zum Beispiel „Folkenbornstraße 124“. Neben den Haustüren hängen die Hausnummern, soweit sie in OpenStreetMap stehen.
+- **Dein Haus finden:** Gib im Stadtplan Straße und Hausnummer ein, zum Beispiel „Am Rathaus 1“. Neben den Haustüren hängen die Hausnummern, soweit sie in OpenStreetMap stehen.
 - **Es ruckelt?** Wähle im Menü unter „Einstellungen“ eine niedrigere Grafikstufe.
 - **Du steckst fest?** Am Computer setzt `R` dich zurück auf den Weg. Auf dem Handy wählst du im Menü unter „Startort“ einen neuen Ort und tippst auf „Hier losfahren“.
 - **Fahrplan:** Er gilt bis 31. März 2027. Verspätungen und Ausfälle kennt das Spiel nicht, also bitte nicht danach zum Zug gehen.
@@ -63,6 +69,8 @@ Die Browser verbinden sich direkt miteinander. Den ersten Kontakt vermitteln [Pe
 - Straßennamen, Erläuterungen und Stadtteile: Datenquelle: Stadt Mülheim an der Ruhr – open.muelheim-ruhr.de, [CC BY 3.0 DE](https://creativecommons.org/licenses/by/3.0/de/), aufbereitet.
 - Radverkehrsnetz und Knotenpunkte: Radverkehrsnetz NRW, Ministerium für Umwelt, Naturschutz und Verkehr des Landes Nordrhein-Westfalen, [Datenlizenz Deutschland – Zero – Version 2.0](https://www.govdata.de/dl-de/zero-2-0), aufbereitet. Namen und Verlauf der Themenrouten und die Standorte kartierter Wegweiser stammen aus OpenStreetMap (ODbL).
 - Gelände: Digitales Geländemodell DGM1, [Geobasis NRW](https://www.opengeodata.nrw.de/produkte/geobasis/hm/dgm1_tiff/dgm1_tiff/), [Datenlizenz Deutschland – Zero – Version 2.0](https://www.govdata.de/dl-de/zero-2-0), aufbereitet von [Mapterhorn](https://mapterhorn.com/attribution/).
+- Gebäudeformen: [3D-Gebäudemodell LoD2](https://www.opengeodata.nrw.de/produkte/geobasis/3dg/lod2_gml/), Geobasis NRW, [Datenlizenz Deutschland – Zero – Version 2.0](https://www.govdata.de/dl-de/zero-2-0), vereinfacht.
+- Dachfarben, Bodenbeläge, Fahrbahnmarkierungen, Kreisverkehre und Solaranlagen: abgeleitet aus den Luftbildern des [Regionalverbands Ruhr](https://www.rvr.ruhr) ([Kartendienst](https://geodaten.metropoleruhr.de/dop/dop?SERVICE=WMS&REQUEST=GetCapabilities)), [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0). Die Bilder selbst sind nicht enthalten.
 - Einzelbäume: [Regionalverband Ruhr](https://www.rvr.ruhr), Einzelbäume 2024 ([Kartendienst](https://geodaten.metropoleruhr.de/einzelbaum/einzelbaum_2024?SERVICE=WMS&REQUEST=GetCapabilities)), [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0). Lage, Höhe und Krone gerundet, Stämme verschoben, Arten ergänzt.
 - Gebäudehöhen: [ETHOS.BUILDA 1.0.0](https://doi.org/10.5281/zenodo.11845992) (Dabrock, Pflugradt, Weinand, Stolten 2024), [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Darin enthalten: 3D-Gebäudemodell LoD2, Geobasis NRW, Stand April 2022, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0), bearbeitet.
 - Haltestellen und Fahrpläne: Verkehrsverbund Rhein-Ruhr (VRR AöR), [Soll-Fahrplandaten](https://opendata.ruhr/dataset/soll-fahrplandaten-vrr), Ausgabe Dezember 2026, [Creative Commons Namensnennung (CC BY)](https://opendefinition.org/licenses/cc-by/), für Mülheim ausgewählt, Namen ausgeschrieben, Lage und Linienwege an OpenStreetMap angepasst. Ohne Gewähr; es gibt keine Echtzeitdaten.
@@ -71,4 +79,4 @@ Die Browser verbinden sich direkt miteinander. Den ersten Kontakt vermitteln [Pe
 - 3D-Technik: [three.js](https://threejs.org), MIT.
 - Zusammen fahren: [PeerJS](https://peerjs.com), MIT. Schrift: Overpass, [SIL Open Font License 1.1](https://openfontlicense.org). Lizenztexte in `fremd/`.
 
-Vereinfacht oder erfunden sind die Zeichen der Themenrouten (eigene Schildchen statt der Logos), die Standorte der meisten Radwegweiser, Fassaden, viele Farben, parkende Autos, ein Teil der Laternen, Baumarten, Büsche und Kirchtürme.
+Vereinfacht oder erfunden sind die Zeichen der Themenrouten (eigene Schildchen statt der Logos), die Standorte der meisten Radwegweiser, Fassaden, viele Farben, parkende Autos, ein Teil der Laternen, Baumarten, Büsche und Kirchtürme. Erfunden sind auch die Tage der Müllabfuhr, die Zahl der Tiere im Witthausbusch, die Spielgeräte, das Aussehen der Büdchen, Lauben, Automaten und mancher Brunnen, die Plakate an den Litfaßsäulen und die Steine an den Zechenschächten (die Namen sind echt).

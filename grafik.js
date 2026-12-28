@@ -34,6 +34,7 @@ csm.fade = Q.kaskaden > 1; csm.lights.forEach((l, i) => { l.shadow.normalBias = 
 // ---------- Gemeinsame Uniforms
 const LAMPEN = 12;
 const U = {
+  uFlut: { value: 0 }, // Flutlicht auf Sportplätzen (sport.js)
   uZeit: { value: 0 }, uNass: { value: 0 }, uNacht: { value: 0 }, uWolken: { value: .8 }, uFa: { value: null }, uNr: { value: null },
   uSonne: { value: new THREE.Vector3(0, 1, 0) }, uNebel: { value: new THREE.Vector4(1, 1, 1, .001) }, uHof: { value: new THREE.Color() }, uRaumlicht: { value: 1 },
   uLampen: { value: Array.from({ length: LAMPEN }, () => new THREE.Vector4()) }, uSchein: { value: new THREE.Vector4() }, uScheinR: { value: new THREE.Vector3(0, 0, -1) }, uRad: { value: new THREE.Vector3() }, uBaumNah: { value: Q.baumNah }
@@ -115,7 +116,7 @@ function bodenMaterial(t1, t2) {
     if(wald>.01){Stoff s=stoff2(1.,x/3.2,dx/3.2,dy/3.2);s.f*=mix(vec3(.42,.50,.44),vec3(.72,.76,.72),r3);g=mische(g,s,wald);}
     if(sand>.01)g=mische(g,stoff2(2.,x/2.4,dx/2.4,dy/2.4),sand);
     if(asp>.01){Stoff s=stoff2(4.,x/2.6,dx/2.6,dy/2.6);s.f*=mix(.85,1.3,r2)*mix(.94,1.05,r3);g=mische(g,s,asp);}
-    if(pfl>.01){Stoff s=stoffG(8.,x/1.6,dx/1.6,dy/1.6);s.f*=mix(.82,1.12,r3)*mix(.9,1.1,r2);g=mische(g,s,pfl);}
+    if(pfl>.01){Stoff s=stoffG(8.,x/1.6,dx/1.6,dy/1.6);s.f*=mix(.82,1.12,r3)*mix(.9,1.1,r2);s.f=mix(vec3(dot(s.f,vec3(.35,.5,.15)))*vec3(.80,.81,.83),s.f,smoothstep(.78,.92,a1.g/max(pfl,.01)));g=mische(g,s,pfl);}
     alb=g.f;float hart=max(asp,pfl);ra=max(g.r,mix(.92,.66,hart));vec2 nt=g.n;
     ${nass('-.06-.4*(1.-hart)', '1.')}
     nt*=1.-smoothstep(40.,220.,ent)*.7;
@@ -131,15 +132,14 @@ function bodenMaterial(t1, t2) {
 // Typ: 0 Weltkoordinaten, 1 Fahrbahn, 2 Farbe, 3 Bordstein, 4 Stahl, 5 am Verlauf ausgerichtet, 6 Schwellen im Schotter
 const strassenCode = ACHSEN + `
   float eb=floor(vArt.x+.5),mm=mass(eb);int typ=int(vArt.y+.5);vec2 x=typ==5?vU:vWelt.xz*vec2(1.,-1.);vec2 dx=dFdx(x)/mm,dy=dFdy(x)/mm;x/=mm;
-  float zw=floor(vArt.w*64.+.5)/64.;Stoff g;if(eb>5.5&&eb<8.5)g=stoffG(eb,x,dx,dy);else g=stoff2(eb,x,dx,dy);float r1=fbm(vWelt.xz*.16),r2=rausch(vWelt.xz*2.1),r3=rausch(vWelt.xz*.6+4.);alb=g.f*vColor;ra=max(g.r,.66);vec2 nt=g.n;float aq=abs(vU.x);vec3 Tq=normalize(vec3(vQ.x,0.,vQ.y)+1e-5);
+  float zw=floor(vArt.w*64.+.5)/64.;Stoff g;if(eb>5.5&&eb<8.5)g=stoffG(eb,x,dx,dy);else g=stoff2(eb,x,dx,dy);float r1=fbm(vWelt.xz*.16),r2=rausch(vWelt.xz*2.1),r3=rausch(vWelt.xz*.6+4.);if(eb==6.)g.f*=vec3(.92,1.,1.1);else if(eb==8.)g.f*=vec3(.9,1.,1.17);else if(eb==5.)g.f=mix(g.f,vec3(dot(g.f,vec3(.3,.5,.2)))*vec3(.99,1.,1.02),.8);alb=g.f*vColor;ra=max(g.r,.66);vec2 nt=g.n;float aq=abs(vU.x);vec3 Tq=normalize(vec3(vQ.x,0.,vQ.y)+1e-5);
   if(typ==1||typ==2){
-    float alt=smoothstep(.52,.62,fbm(vWelt.xz*.055+31.));if(alt>.01&&eb<4.5){vec2 y=vWelt.xz*vec2(1.,-1.);Stoff s=stoffG(5.,y/4.2,dFdx(y)/4.2,dFdy(y)/4.2);s.f*=vColor;alb=mix(alb,s.f*1.02,alt);nt=mix(nt,s.n,alt);ra=mix(ra,s.r,alt);}
+    float alt=smoothstep(.52,.62,fbm(vWelt.xz*.055+31.));if(alt>.01&&eb<4.5){vec2 y=vWelt.xz*vec2(1.,-1.);Stoff s=stoffG(5.,y/4.2,dFdx(y)/4.2,dFdy(y)/4.2);s.f=mix(s.f,vec3(dot(s.f,vec3(.3,.5,.2)))*vec3(.99,1.,1.02),.8)*vColor;alt*=.55;alb=mix(alb,s.f*1.02,alt);nt=mix(nt,s.n,alt);ra=mix(ra,s.r,alt);}
     alb*=mix(.80,1.16,r1);
-    vec2 fz=vec2(floor(vU.y/7.3),floor(vU.x/1.9+.5));if(typ==1&&hash(fz+zw*17.)>.93){vec2 fp=vec2(fract(vU.y/7.3)*7.3-3.6,(fract(vU.x/1.9+.5)-.5)*1.9),fg=vec2(.6+1.8*hash(fz+3.),.35+.4*hash(fz+7.));vec2 d=abs(fp)-fg;float k=max(d.x,d.y);alb*=mix(1.,.72,smoothstep(.03,-.01,k));alb*=1.-.35*smoothstep(.035,.0,abs(k));}
     if(vArt.z>2.){float sp=smoothstep(.55,.0,abs(abs(aq-vArt.z*.5)-.72))*vQ.z;alb*=1.-.13*sp;ra-=.10*sp;}
     float ra2=smoothstep(.55,.0,vArt.z-aq)*vQ.z;alb*=1.-.28*ra2*(.5+.5*r3);
     if(typ==1&&vArt.z>2.2&&vArt.w<.75){float ri=smoothstep(.30,.29,vArt.z-aq)*smoothstep(.5,.9,vQ.z);float fu=smoothstep(.015,.0,abs(vArt.z-aq-.30))+smoothstep(.012,.0,abs(fract(vU.y/.5)-.5)*.5-.238)*ri*step(ent,45.);alb=mix(alb,vec3(.19,.185,.175)*(.8+.35*r2),ri*.8);alb*=1.-.5*clamp(fu,0.,1.)*vQ.z;}
-    if(typ==2){float ab=smoothstep(.30,.55,r2*.55+g.r*.25+r3*.35+(1.-ra2)*.0);alb=mix(alb,vec3(.68,.68,.66)*(.88+.2*r2),.35+.6*ab);ra=mix(ra,.55,.7);nt*=.5;}
+    if(typ==2){float ab=smoothstep(.30,.55,r2*.55+g.r*.25+r3*.35+(1.-ra2)*.0);alb=mix(alb,vec3(.68,.68,.66)*vColor*(.88+.2*r2),.35+.6*ab);ra=mix(ra,.55,.7);nt*=.5;}
   }else if(typ==3){float q=aq-vArt.z+.14;alb=vec3(.34,.33,.315)*(.75+.4*r2)*mix(.9,1.1,hash(vec2(floor(vU.y),zw)));alb*=1.-.55*smoothstep(.018,.0,abs(fract(vU.y)-.5)-.488+.0);alb*=mix(.55,1.,smoothstep(0.,.05,q));nt*=.6;nW=normalize(N-Tq*sign(vU.x)*.9*smoothstep(.09,.0,q));ra=.75;N=nW;}
   else if(typ==4){alb=vec3(.42,.40,.38);me=.9;ra=.28+.2*r2;}
   else if(typ==6){float k=fract(vU.y/.62);float sw=smoothstep(.30,.27,abs(k-.5))*smoothstep(1.32,1.28,aq);alb=mix(alb*(.75+.4*r3),vec3(.17,.16,.15)*(.8+.3*r2),sw);if(aq<.95)alb*=vec3(.92,.80,.70);nt*=1.-sw*.8;}
@@ -225,9 +225,18 @@ const HAUSCODE = ACHSEN + `
   }else if(typ==5){alb=vColor;ra=.05;gGlanz=.16;nt*=0.;em=vec3(.9,.95,1.)*.5*uNacht;}
   else if(typ==6){float r1=fbm(vWelt.xz*.7+vWelt.y);alb*=mix(.55,1.15,r1);nt*=1.3;gRaum=smoothstep(-.3,.9,vU.y/max(vWand.y,.1))*.6+.4;ra=.75;}
   else if(typ==7){alb=vColor;ra=.42;me=.55;nt*=0.;}
-  else if(typ==8){vec2 ab=vArt.w>.5?vec2(.12,9.):vec2(.055,.2),st=vArt.w>.5?vec2(.016,.05):vec2(.006,.009),q=vec2(abs(fract(vU.x/ab.x)-.5)*ab.x,vArt.w>.5?max(min(vU.y,vWand.y-vU.y),0.):abs(fract(vU.y/ab.y)-.5)*ab.y),fw=fwidth(vU)*.5;
+  else if(typ==10||typ==12){ // Bretter: senkrecht, mit Schalter waagerecht; 12: Tür
+    bool quer=vArt.w>.5;float br=quer?.145:.125;vec2 q=quer?vU.yx:vU;float i=floor(q.x/br),k=fract(q.x/br),nah=1.-smoothstep(9.,34.,ent),w=hash(vec2(i,z*61.));float ma=rausch(vec2(q.x*38.+w*90.,q.y*1.6+w*17.)),wet=fbm(vU*.7+z*23.);
+    alb=vColor*mix(1.,mix(.74,1.2,w)*mix(.82,1.12,ma),.35+.65*nah)*mix(.80,1.08,wet);float fu=smoothstep(.0,.07,k)*smoothstep(1.,.93,k);alb*=mix(.86,mix(.34,1.,fu),nah);ra=.78;nt=vec2(quer?0.:(.5-fu)*sign(k-.5)*.5,quer?(.5-fu)*sign(k-.5)*.5:0.)*nah;
+    if(typ==12){vec2 d=min(vU,vWand.xy-vU);if(min(d.x,vWand.y-vU.y)<.065){alb=vec3(.62,.60,.55);nt*=0.;}if(abs(vU.x-.17)<.022&&abs(vU.y-1.02)<.06){alb=vec3(.6);me=.9;ra=.3;}if(vU.y>1.25&&d.x>.24&&vWand.y-vU.y>.2){alb=vec3(.015,.018,.02);ra=.06;gGlanz=.12;nt*=0.;em=vec3(1.,.70,.38)*.3*step(.5,uNacht)*step(.8,z);}}
+  }
+  else if(typ==11){ // Laubenfenster mit Sprossen und Gardinen
+    vec2 d=min(vU,vWand.xy-vU);float ra1=min(min(d.x,d.y),abs(vU.x-vWand.x*.5)+.022);nt*=0.;if(ra1<.05){alb=vec3(.74,.73,.70);ra=.45;}else{vec2 q=vU-Vt.xy/Vt.z*.10;float gard=step(vWand.x*.5-abs(q.x-vWand.x*.5),vWand.x*.20)+step(vWand.y-q.y,.16);alb=mix(vec3(.018),vec3(.32,.29,.25)*(.8+.2*sin(q.x*62.)),min(gard,1.)*.8);ra=.06;gGlanz=.12;em=mix(vec3(1.,.72,.40),vec3(.9,.45,.2),min(gard,1.)*.5)*.42*step(.5,uNacht)*step(.8,z);}
+  }
+  else if(typ==9){vec2 k=fract(vU/vWand.xy),d=min(k,1.-k)*vWand.xy;float ra1=min(d.x,d.y),sf=1.-smoothstep(15.,45.,ent);vec2 zc=abs(fract(vU/vec2(.171,.166))-.5);alb=mix(vec3(.024,.028,.044),ra1<.022?vec3(.42):vec3(.009,.012,.026)*(1.+.9*step(.46,max(zc.x,zc.y))*(1.-smoothstep(6.,18.,ent))),sf);ra=ra1<.022?.4:.09;gGlanz=.07;nt*=0.;} // Solarmodule, vWand.xy: Größe eines Moduls
+  else if(typ==8){bool la=vArt.w>1.5;vec2 ab=la?vec2(.135,9.):vArt.w>.5?vec2(.12,9.):vec2(.055,.2),st=la?vec2(.09,.08):vArt.w>.5?vec2(.016,.05):vec2(.006,.009),q=vec2(abs(fract(vU.x/ab.x)-.5)*ab.x,vArt.w>.5?max(min(vU.y,vWand.y-vU.y),0.):abs(fract(vU.y/ab.y)-.5)*ab.y),fw=fwidth(vU)*.5;
     float de=max(clamp((st.x*.5-q.x)/max(fw.x,.0008)+.5,0.,1.)*min(1.,st.x/max(fw.x*2.,.0001)),clamp((st.y*.5-q.y)/max(fw.y,.0008)+.5,0.,1.)*min(1.,st.y/max(fw.y*2.,.0001)));de=max(de,smoothstep(.02,.12,fw.x/ab.x)*st.x/ab.x*1.6);
-    if(de<=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;alb=vColor;ra=.45;me=.35;nt*=0.;}
+    if(de<=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;alb=vColor;ra=la?.8:.45;me=la?0.:.35;nt*=0.;}
   else{alb*=mix(.82,1.06,fbm(vU*.5+z*9.));if(abs(N.y)<.5)alb*=mix(.7,1.,smoothstep(-.1,.8,vU.y));}
   if(N.y>.95){${nass('.05', '1.')}}else{alb*=1.-uNass*.22;ra=mix(ra,ra*.75,uNass);}
   nt*=1.-smoothstep(25.,140.,ent)*.85;nW=normalize(N+T*nt.x+B*nt.y);`;

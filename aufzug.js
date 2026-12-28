@@ -9,7 +9,7 @@ const Tun = (() => {
 })();
 const Aufzug = (() => {
   // x, z: Mitte des Schachts; r: Richtung vom unteren zum oberen Ausgang; u, o: Höhe der Böden; raus: Ziel und Blickrichtung nach dem Aussteigen; steg: zusätzlicher Weg bis an die obere Tür; blick: Seite, von der die Kamera zusieht
-  const ALLE = [{ n: 'Radschnellweg', x: -3249.6, z: 332.35, r: 0, u: 35.4, o: 42, raus: { u: [-3249.2, 337.6, Math.PI], o: [-3252.6, 329, -Math.PI / 2] }, steg: [-3250, 328.9, -3249.6, 331.1], blick: [.75, .66] }];
+  const ALLE = [{ n: 'Radschnellweg', x: -3249.6, z: 333.95, r: 0, u: 35.4, o: 42, raus: { u: [-3249.2, 339.2, Math.PI], o: [-3252.6, 329, -Math.PI / 2] }, steg: [-3250, 330.3, -3249.6, 332.7], blick: [.75, .66] }];
   const TIEF = 1.25, HALB = 1.05, TEMPO = 1.25, INNEN = 2.35, TUER = .9; let fahrt = null;
   const weich = f => { f = Math.min(1, Math.max(0, f)); return f * f * (3 - 2 * f); };
   /** Oberer Steg als gewöhnlicher Weg, dann entstehen Boden und Geländer von selbst */
@@ -64,4 +64,34 @@ const Aufzug = (() => {
   /** Beim Mitfahren sieht die Kamera von der Seite zu, auf der nichts im Weg steht */
   const kamera = () => { if (!fahrt) return null; const a = fahrt.a, l = Math.hypot(...a.blick); return { x: a.x + a.blick[0] / l * 6.4, z: a.z + a.blick[1] / l * 6.4, y: 2.4 }; };
   return { wege, blockt, bild, schritt, kamera, ALLE, melder: f => melden = f, abbrechen: () => fahrt = null, get fahrt() { return fahrt; } };
+})();
+/** Pflanzkästen, Bänke und Fahrradbügel aus dem Luftbild auf der Hochpromenade des RS1 */
+const Promenade = (() => {
+  const KAESTEN = [[-3247.7, 330, -3244, 329.5], [-3233.6, 328.3, -3226.7, 327.4], [-3218, 326.3, -3197.6, 322.4], [-3184.1, 319, -3179.2, 318.2], [-3141.8, 310.3, -3131.6, 308.4], [-3124.9, 306.6, -3115.1, 304.7], [-3107.8, 303.2, -3102.7, 302.2], [-3091, 299.2, -3069.5, 295], [-3036.6, 287.6, -3022.2, 284.7], [-3018.5, 283.8, -3013.8, 282.8], [-3001.1, 279.9, -2994.3, 278.7], [-2976, 274, -2969.2, 272.8], [-2951.4, 268, -2941.8, 266.3]];
+  const BAENKE = [[-3259.1, 331.1], [-3255.6, 330.6], [-3171.1, 316.5], [-3168.4, 315.9], [-3066, 294.4]], BUEGEL = [[-3178, 317.4], [-3176.8, 317.2], [-3175.5, 316.9], [-3174.2, 316.6]], BREIT = 1.7;
+  const M = [-3100, 300]; let g = null;
+  const fest = [...KAESTEN.map(([a, b, c, d]) => [(a + c) / 2, (b + d) / 2, Math.atan2(d - b, c - a), Math.hypot(c - a, d - b) / 2, BREIT / 2]), ...BAENKE.map(([x, z]) => [x, z, -.19, .45, .95])];
+  const blockt = (x, z, y) => { if (!g || Math.abs(x - M[0]) > 180 || Math.abs(z - M[1]) > 60) return false; for (const [a, b, w, l, q, h] of fest) { const dx = x - a, dz = z - b, c = Math.cos(w), s = Math.sin(w); if (Math.abs(dx * c + dz * s) < l + .3 && Math.abs(dz * c - dx * s) < q + .3 && Math.abs(y - h) < 1.5) return true; } return false; };
+  function bauen() {
+    const P = [], N = [], C = [], I = [], r = zufall(151), rost = new THREE.Color('#7a3b22'), erde = new THREE.Color('#3a2c20'), holz = new THREE.Color('#a87a4c'), stahl = new THREE.Color('#5b6166'), GRUEN = ['#56682f', '#6f7a3c', '#7d5a45', '#4a5b33', '#8a8a56'].map(c => new THREE.Color(c));
+    const teil = (geo, farbe, f, x, y, z, w) => { const p = geo.attributes.position, n = geo.attributes.normal, i0 = P.length / 3, c = Math.cos(w), s = Math.sin(w); for (let i = 0; i < p.count; i++) { P.push(x + p.getX(i) * c - p.getZ(i) * s, y + p.getY(i), z + p.getX(i) * s + p.getZ(i) * c); N.push(n.getX(i) * c - n.getZ(i) * s, n.getY(i), n.getX(i) * s + n.getZ(i) * c); C.push(farbe.r * f, farbe.g * f, farbe.b * f); } if (geo.index) for (const i of geo.index.array) I.push(i0 + i); else for (let i = 0; i < p.count; i++) I.push(i0 + i); geo.dispose(); };
+    const hoehen = fest.map(([x, z]) => fahrflaeche(x, z, 46)); if (hoehen.some(f => !f.deck && f.y < 40)) return false;
+    fest.forEach((f, i) => { f[5] = hoehen[i].y; });
+    fest.forEach(([x, z, w, l, b, y], i) => {
+      if (i >= KAESTEN.length) { teil(new THREE.BoxGeometry(.9, .42, 1.9), rost, 1, x, y + .21, z, w); teil(new THREE.BoxGeometry(.7, .06, 1.1), holz, 1, x, y + .45, z, w); teil(new THREE.BoxGeometry(.06, .34, 1.1), holz, .9, x + .34 * Math.cos(w), y + .66, z + .34 * Math.sin(w), w); return; }
+      const n = Math.max(1, Math.round(l / 2.5)); // lange Kästen folgen der Neigung in Stücken
+      for (let k = 0; k < n; k++) { const m = (k + .5) / n * 2 * l - l, X = x + Math.cos(w) * m, Z = z + Math.sin(w) * m, Y = fahrflaeche(X, Z, 46).y; teil(new THREE.BoxGeometry(2 * l / n + .01, .9, b * 2), rost, .92 + r() * .16, X, Y - .03, Z, w); teil(new THREE.BoxGeometry(2 * l / n + .02, .04, b * 2 - .1), erde, 1, X, Y + .42, Z, w); }
+      for (let u = -l + .25; u < l - .15; u += .34) for (let v = -b + .28; v < b - .15; v += .38) { // Stauden dicht an dicht, mit kleinen Lücken
+        if (r() < .16) continue; const m = u + (r() - .5) * .22, q = v + (r() - .5) * .2, X = x + Math.cos(w) * m - Math.sin(w) * q, Z = z + Math.sin(w) * m + Math.cos(w) * q, s = .15 + r() * .15, k = r() * 40, G = new THREE.IcosahedronGeometry(s, 1), p = G.attributes.position, n = G.attributes.normal;
+        for (let i = 0; i < p.count; i++) { const e = 1 + Math.sin(p.getX(i) * 43 + k) * Math.sin(p.getY(i) * 47 + k * 2) * Math.sin(p.getZ(i) * 39) * .35, d = Math.hypot(p.getX(i), p.getY(i), p.getZ(i)); n.setXYZ(i, p.getX(i) / d, p.getY(i) / d * 1.3, p.getZ(i) / d); p.setXYZ(i, p.getX(i) * e, p.getY(i) * e * .85, p.getZ(i) * e); }
+        teil(G, GRUEN[Math.floor((r() * .55 + (Math.sin(m * 1.1 + x) + 1) * .22) * GRUEN.length)], .65 + r() * .55, X, fahrflaeche(X, Z, 46).y + .44 + s * .4, Z, r() * 6);
+      }
+    });
+    for (const [x, z] of BUEGEL) { const y = fahrflaeche(x, z, 46).y; for (const q of [-.4, .4]) teil(new THREE.BoxGeometry(.05, .85, .05), stahl, 1, x + .19 * q, y + .42, z + q, 0); teil(new THREE.BoxGeometry(.05, .05, .85), stahl, 1, x, y + .85, z, -.19); }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P.map((v, i) => i % 3 === 0 ? v - M[0] : i % 3 === 2 ? v - M[1] : v), 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); G.setIndex(I);
+    g = new THREE.Mesh(G, pbr({ vertexColors: true, roughness: .9 })); g.position.set(M[0], 0, M[1]); g.castShadow = g.receiveShadow = true; szene.add(g); return true;
+  }
+  let warten = 0;
+  function bild(R) { const w = Math.hypot(R.x - M[0], R.z - M[1]); if (g) { g.visible = w < 450; return; } if (w < 330 && --warten < 0) { warten = 40; if (kachelBei(-3250, 330) && kachelBei(-2950, 268)) bauen(); } }
+  return { blockt, bild };
 })();

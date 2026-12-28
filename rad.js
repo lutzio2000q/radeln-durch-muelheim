@@ -27,7 +27,7 @@ function radBauen(nr = 0) {
     stab([-.05, 0, 0], [.05, 0, 0], .022, chrom, w); buendeln(w); ziel.add(w); return w;
   };
   const R = .345, hinten = reifen(g); hinten.position.set(0, R, .53);
-  const lenker = new THREE.Group(); lenker.position.set(0, 0, -.4); g.add(lenker);
+  const lenker = new THREE.Group(); lenker.position.set(0, 0, -.4); g.add(lenker); g.lenker = lenker;
   const vorn = reifen(lenker); vorn.position.set(0, R, -.15);
   const tret = [0, .3, .06], sattel = [0, .84, .24], kopf = [0, .82, -.36], achse = [0, R, .53];
   stab(tret, sattel, .017, lack); stab(tret, [0, .7, -.39], .02, lack); stab([0, .78, .22], kopf, .017, lack); stab([0, .69, -.39], kopf, .023, lack);

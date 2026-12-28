@@ -39,6 +39,10 @@ const Klang = (() => {
   function laut(ziel, t, f, dauer, spitze, art = 'sine', an = .012) { const o = ac.createOscillator(), g = ac.createGain(); o.type = art; f.forEach(([s, h], i) => o.frequency[i ? 'exponentialRampToValueAtTime' : 'setValueAtTime'](h, t + s)); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(spitze, t + an); g.gain.setValueAtTime(spitze, t + Math.max(an, dauer * .55)); g.gain.exponentialRampToValueAtTime(.0001, t + dauer); o.connect(g).connect(ziel); o.start(t); o.stop(t + dauer + .02); }
   /** Platz in der Umgebung: Richtung und Entfernung; weit weg klingt leiser und dumpfer */
   function platz(weit, seite = zz(-1, 1)) { const g = ac.createGain(), f = filter('lowpass', 9000 / (1 + weit * .035)), p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); if (p.pan) p.pan.value = seite * .85; g.gain.value = 1 / (1 + weit * .09); g.connect(f).connect(p).connect(summe); p.connect(hall); setTimeout(() => p.disconnect(), 9000); return g; }
+  /** kurzes Rauschen, z. B. wenn ein Ball aufkommt */
+  let kurz = null; function rausche(ziel, t, dauer, f, spitze) { kurz ||= puffer(.5, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }); const s = ac.createBufferSource(), g = ac.createGain(), b = filter('bandpass', f, .8); s.buffer = kurz; g.gain.setValueAtTime(spitze * 4, t); g.gain.exponentialRampToValueAtTime(.0001, t + dauer); s.connect(b).connect(g).connect(ziel); s.start(t, Math.random() * .2, dauer + .02); }
+  /** Rufe ohne Worte: n Stimmen zwischen den Tonhöhen a und b, die hochgehen und wieder fallen */
+  function rufe(z, t, n, a, b, k, l) { for (let i = 0; i < n; i++) { const f = zz(a, b), d = zz(k, l), s = t + zz(0, .35), v = filter('bandpass', zz(850, 1500), 1.6), w = filter('peaking', zz(2300, 2900), 2); w.gain.value = 8; v.connect(w).connect(z); laut(v, s, [[0, f * .85], [d * .25, f * zz(1.15, 1.45)], [d * .6, f * zz(1.05, 1.3)], [d, f * .75]], d, .17 / Math.sqrt(n), 'sawtooth', .05); } }
   const LAUTE = {
     meise(z, t) { const h = zz(.94, 1.08), n = 3 + Math.random() * 4 | 0; for (let i = 0; i < n; i++) { laut(z, t + i * .27, [[0, 4300 * h], [.1, 4200 * h]], .11, .05); laut(z, t + i * .27 + .13, [[0, 3350 * h], [.1, 3300 * h]], .12, .05); } },
     fink(z, t) { const h = zz(.95, 1.06); let s = 0; for (let i = 0; i < 11; i++) { laut(z, t + s, [[0, (5400 - i * 190) * h], [.05, (3700 - i * 130) * h]], .06, .045); s += .125 - i * .005; } laut(z, t + s, [[0, 2600 * h], [.07, 4700 * h], [.17, 2300 * h]], .19, .055); },
@@ -48,9 +52,33 @@ const Klang = (() => {
     kraehe(z, t) { const b = filter('bandpass', 1300, 1.4); b.connect(z); for (let i = 0, n = 2 + Math.random() * 2 | 0; i < n; i++) laut(b, t + i * .48, [[0, 560], [.08, 640], [.28, 470]], .3, .14, 'sawtooth', .025); },
     kauz(z, t) { laut(z, t, [[0, 790], [.25, 860], [.8, 760]], .85, .06, 'sine', .15); for (let i = 0; i < 5; i++) laut(z, t + 2.6 + i * .12, [[0, 800], [.09, 820]], .1, .04, 'sine', .03); laut(z, t + 3.25, [[0, 800], [.3, 880], [1.1, 740]], 1.15, .065, 'sine', .12); },
     ente(z, t) { const b = filter('bandpass', 1150, 1.8); b.connect(z); for (let i = 0, n = 2 + Math.random() * 5 | 0; i < n; i++) laut(b, t + i * .24, [[0, 270], [.04, 330], [.16, 235]], .17, .17 * (1 - i * .1), 'sawtooth', .012); },
+    miau(z, t) { const h = zz(.9, 1.2), d = zz(.45, .8), b = filter('bandpass', 1100, 2.2); b.frequency.setValueAtTime(800, t); b.frequency.linearRampToValueAtTime(2100 * h, t + d * .35); b.frequency.linearRampToValueAtTime(1000, t + d); b.connect(z); laut(b, t, [[0, 470 * h], [d * .3, 760 * h], [d * .6, 700 * h], [d, 430 * h]], d, .16, 'sawtooth', .06); laut(z, t, [[0, 470 * h], [d * .3, 760 * h], [d, 430 * h]], d, .025, 'sine', .06); },
+    schaf(z, t) { const f = zz(260, 360), d = zz(.7, 1.1), b = filter('bandpass', 950, 1.3), l = [[0, f * .9]]; b.connect(z); for (let s = .06; s < d; s += .055) l.push([s, f * (Math.round(s / .055) % 2 ? 1.06 : .95) * (1 - s / d * .15)]); laut(b, t, l, d, .19, 'sawtooth', .05); },
+    ziege(z, t) { const f = zz(380, 520), d = zz(.5, .9), b = filter('bandpass', 1500, 1.5), l = [[0, f * .9]]; b.connect(z); for (let s = .05; s < d; s += .042) l.push([s, f * (Math.round(s / .042) % 2 ? 1.12 : .9) * (1 - s / d * .2)]); laut(b, t, l, d, .17, 'sawtooth', .03); },
+    huhn(z, t) { const b = filter('bandpass', 1300, 1.6); b.connect(z); let s = 0; const n = 2 + Math.random() * 5 | 0; for (let i = 0; i < n; i++) { laut(b, t + s, [[0, 420], [.03, 640], [.08, 380]], .09, .11, 'sawtooth', .008); s += zz(.17, .34); } if (Math.random() < .5) laut(b, t + s, [[0, 480], [.12, 980], [.34, 520]], .36, .15, 'sawtooth', .03); },
+    pute(z, t) { const b = filter('bandpass', 1000, 1.2); b.connect(z); for (let i = 0; i < 12; i++) laut(b, t + i * .062, [[0, 980 - i * 38], [.05, 520 - i * 14]], .058, .13, 'sawtooth', .006); },
+    fuchs(z, t) { const b = filter('bandpass', 900, 1); b.connect(z); for (let i = 0; i < 3; i++) laut(b, t + i * .42, [[0, 520], [.06, 760], [.2, 400]], .22, .13, 'sawtooth', .015); },
+    reh(z, t) { const b = filter('bandpass', 620, 1.1); b.connect(z); for (const s of [0, .9]) laut(b, t + s, [[0, 260], [.05, 380], [.24, 190]], .27, .2, 'sawtooth', .015); },
+    schuss(z, t) { laut(z, t, [[0, 210], [.07, 75]], .1, .4, 'sine', .003); rausche(z, t, .03, 1400, .12); },
+    prellen(z, t) { laut(z, t, [[0, 125], [.09, 62]], .13, .34, 'sine', .003); rausche(z, t, .02, 900, .06); },
+    volley(z, t) { laut(z, t, [[0, 260], [.05, 135]], .08, .22, 'sine', .003); rausche(z, t, .03, 1100, .10); },
+    tennis(z, t) { laut(z, t, [[0, 720], [.03, 390]], .07, .2, 'triangle', .002); rausche(z, t, .025, 2200, .10); },
+    pingpong(z, t) { laut(z, t, [[0, 1500], [.012, 1180]], .035, .11, 'triangle', .001); },
+    korb(z, t) { rausche(z, t, .22, 3200, .10); laut(z, t + .02, [[0, 420], [.05, 380]], .12, .05, 'triangle', .004); },
+    brett(z, t) { laut(z, t, [[0, 300], [.06, 190]], .16, .24, 'triangle', .003); laut(z, t + .05, [[0, 830], [.1, 800]], .22, .03, 'sine', .004); },
+    kasse(z, t) { laut(z, t, [[0, 1980]], .5, .06, 'sine', .003); laut(z, t + .09, [[0, 2640]], .7, .05, 'sine', .003); },
+    tuete(z, t) { for (let i = 0; i < 6; i++) rausche(z, t + i * .07 + Math.random() * .04, .05, 3600 + Math.random() * 2400, .10); },
+    pfiff(z, t) { const d = zz(.3, .7), l = [[0, 2350]]; for (let s = .02; s < d; s += .024) l.push([s, Math.round(s / .024) % 2 ? 2480 : 2300]); laut(z, t, l, d, .11, 'sine', .02); laut(z, t, l.map(([s, f]) => [s, f * 1.505]), d, .03, 'sine', .02); },
+    jubel(z, t) { rufe(z, t, 6, 170, 330, .8, 1.5); }, jubelkind(z, t) { rufe(z, t, 6, 380, 620, .7, 1.4); },
+    kinder(z, t) { rufe(z, t, 1 + Math.random() * 2 | 0, 430, 720, .22, .5); },
     moewe(z, t) { for (let i = 0, n = 2 + Math.random() * 3 | 0; i < n; i++) laut(z, t + i * .42, [[0, 1150], [.09, 1750], [.34, 1050]], .36, .045, 'triangle', .03); }
   };
   function rufen(was, weit, seite) { if (ac && !aus && ac.state === 'running') LAUTE[was](platz(weit, seite), ac.currentTime + .03); }
+  /** Schnurren: tiefe, schnelle Stöße, beim Ausatmen etwas leiser */
+  function schnurren(dauer) {
+    if (!ac || aus || ac.state !== 'running') return; const t = ac.currentTime + .3, o = ac.createOscillator(), w = ac.createGain(), g = ac.createGain(), f = filter('lowpass', 420), f2 = filter('peaking', 130, 1); f2.gain.value = 9; o.type = 'sawtooth'; o.frequency.setValueAtTime(25, t); g.gain.setValueAtTime(.0001, t); w.gain.value = 1;
+    for (let s = 0, i = 0; s < dauer; s += .95, i++) { o.frequency.linearRampToValueAtTime(i % 2 ? 23 : 27, t + s + .2); g.gain.linearRampToValueAtTime(i % 2 ? .13 : .21, t + s + .25); g.gain.linearRampToValueAtTime(.05, t + s + .93); } g.gain.linearRampToValueAtTime(.0001, t + dauer); o.connect(f).connect(f2).connect(g).connect(summe); o.start(t); o.stop(t + dauer + .1);
+  }
   function klingel(l) {
     if (!wecken()) return;
     for (const [t0, k] of [[0, 1], [.09, 1], [.18, 1], [.42, 1.0], [.51, 1], [.6, 1]]) for (const [f, a] of [[2350, .11], [3740, .05], [5900, .025]]) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0; o.frequency.value = f * k; g.gain.setValueAtTime(Math.max(.0002, a * l), t); g.gain.exponentialRampToValueAtTime(.0001, t + .5); o.connect(g).connect(summe); g.connect(hall); o.start(t); o.stop(t + .5); }
@@ -87,12 +115,17 @@ const Klang = (() => {
   function verkehr(l, seite, zug) { if (!ac || ac.state !== 'running') return; const n = Math.min(1, l); stell('auto', n * .30); stell('auto2', n * n * .10); stell('zug', Math.min(1, zug) * .32); for (const k of ['auto', 'auto2']) if (laeufer[k].p) dreh1(laeufer[k].p.pan, seite * .8); }
   /** Ein wartendes Auto hupt kurz */
   function hupe(weit) { if (!ac || aus || ac.state !== 'running') return; const z = platz(weit, 0), t = ac.currentTime + .02; for (const s of [0, .26]) for (const f of [405, 510]) laut(z, t + s, [[0, f], [.16, f]], .2, .10, 'sawtooth', .01); }
+  /** Mülltonne klappert: Deckel und Rollen */
+  function klappern(weit) { if (!ac || aus || ac.state !== 'running') return; const z = platz(weit), t = ac.currentTime + .02; for (const s of [0, .13, .22, .41]) for (const [f, a] of [[92, .22], [173, .13], [410, .05]]) laut(z, t + s + zz(0, .03), [[0, f * zz(.9, 1.1)], [.09, f * .7]], .1, a, 'square', .004); }
+  /** Gong an einer Haustür */
+  function tuerklingel(weit) { if (!ac || aus || ac.state !== 'running') return; const z = platz(weit), t = ac.currentTime + .02; laut(z, t, [[0, 659], [.6, 657]], .7, .06, 'sine', .01); laut(z, t + .45, [[0, 523], [.8, 521]], .9, .06, 'sine', .01); }
   /** Glocke der Straßenbahn oder Pfiff des Zuges */
   function bimmel(tram, weit) { if (!ac || aus || ac.state !== 'running') return; const z = platz(weit, 0), t = ac.currentTime + .02; if (tram) for (let i = 0; i < 5; i++) for (const [f, a] of [[1180, .16], [1960, .08], [3120, .04]]) laut(z, t + i * .16, [[0, f], [.3, f]], .34, a, 'sine', .004); else for (const f of [370, 466]) laut(z, t, [[0, f], [.9, f]], 1.0, .14, 'sawtooth', .05); }
   /** Welcher Boden ist unter den Rädern? Gleiche Einteilung wie belag() in welt.js */
   function boden(x, z, deck) {
-    if (!deck && untergrund(x, z) !== 'strasse') return 'wiese'; const w = naechsterWeg(x, z, w => w.k < BAHN, 7); if (!w) return 'platten'; const { k, z: s } = w.w;
-    return k <= WOHN || k === RADWEG || k === ZUFAHRT && s < .5 || k === FUSS && s < .35 ? 'asphalt' : k === PFAD ? 'kies' : k === FUSSZONE && s < .5 ? 'stein' : 'platten';
+    if (!deck && untergrund(x, z) !== 'strasse') return 'wiese'; const w = naechsterWeg(x, z, w => w.k < BAHN, 7); if (!w) return 'platten'; const { k, z: s, belag: b } = w.w, c = b & 7;
+    if (c) return c === 1 ? 'asphalt' : c === 4 ? 'stein' : c === 5 || c === 6 ? 'kies' : 'platten';
+    return k <= WOHN || k === RADWEG || k === ZUFAHRT && s < .5 ? 'asphalt' : k === PFAD ? 'kies' : k === FUSSZONE && s < .5 ? 'stein' : 'platten';
   }
   function umschalten() { aus = !aus; merk.setz('radton', aus ? 'aus' : 'an'); if (wecken()) dreh1(summe.gain, aus ? 0 : GESAMT, .05); return !aus; }
   /** Lautstärke 0–1 setzen (0 = aus) oder abfragen */
@@ -100,5 +133,5 @@ const Klang = (() => {
   /** Aufzug: Gong an der Tür (0 gerufen, 1 angekommen) und leises Summen des Antriebs */
   function gong(art) { if (!wecken()) return; const t = ac.currentTime; (art ? [[0, 660], [.28, 523]] : [[0, 880]]).forEach(([d, f]) => laut(summe, t + d, [[0, f]], .7, .05)); }
   function summen(dauer) { if (!wecken()) return; for (const [f, a] of [[96, .035], [192, .014]]) laut(summe, ac.currentTime, [[0, f * .8], [.8, f], [Math.max(1, dauer - .7), f], [dauer, f * .75]], dauer, a, 'triangle', .4); }
-  return { gong, summen, wecken, staerke, klingel, bild, verkehr, bimmel, hupe, boden, umschalten, rufen, LAUTE, get an() { return !aus; }, get ac() { return ac; }, get summe() { return summe; }, get umwelt() { return umwelt; } };
+  return { gong, summen, wecken, staerke, klingel, bild, verkehr, bimmel, hupe, klappern, tuerklingel, boden, umschalten, rufen, schnurren, LAUTE, get an() { return !aus; }, get ac() { return ac; }, get summe() { return summe; }, get umwelt() { return umwelt; } };
 })();

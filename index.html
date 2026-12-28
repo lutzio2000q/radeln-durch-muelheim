@@ -131,7 +131,7 @@ h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#
     <button id="m-t-einstellungen" disabled><b>Einstellungen</b><span></span></button>
     <button id="m-t-steuerung"><b>Steuerung</b><span></span></button>
   </nav>
-  <p id="m-fuss">Karte © OpenStreetMap-Mitwirkende <button id="m-t-quellen">Quellen und Lizenzen</button> <span id="m-fassung">Version 27.12.2026, 14:07 Uhr</span></p>
+  <p id="m-fuss">Karte © OpenStreetMap-Mitwirkende <button id="m-t-quellen">Quellen und Lizenzen</button> <span id="m-fassung">Version 28.12.2026, 11:22 Uhr</span></p>
 </div>
 <div id="m-seite" hidden>
   <header><button id="m-zurueck">Zurück</button><h2 id="m-titel"></h2></header>
@@ -157,6 +157,8 @@ h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#
       <dt>Straßennamen, Stadtteile</dt><dd>Datenquelle: Stadt Mülheim an der Ruhr – open.muelheim-ruhr.de (<a href="https://creativecommons.org/licenses/by/3.0/de/">CC BY 3.0 DE</a>), aufbereitet</dd>
       <dt>Gelände</dt><dd><a href="https://www.opengeodata.nrw.de/produkte/geobasis/hm/dgm1_tiff/dgm1_tiff/">DGM1, Geobasis NRW</a>, aufbereitet von <a href="https://mapterhorn.com/attribution/">Mapterhorn</a></dd>
       <dt>Gebäudehöhen</dt><dd><a href="https://doi.org/10.5281/zenodo.11845992">ETHOS.BUILDA</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>), darin 3D-Gebäudemodell LoD2, Geobasis NRW (<a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a>), bearbeitet</dd>
+      <dt>Gebäudeformen</dt><dd><a href="https://www.opengeodata.nrw.de/produkte/geobasis/3dg/lod2_gml/">3D-Gebäudemodell LoD2, Geobasis NRW</a> (<a href="https://www.govdata.de/dl-de/zero-2-0">dl-de/zero-2-0</a>), vereinfacht</dd>
+      <dt>Dachfarben, Boden, Markierungen, Solaranlagen</dt><dd>aus Luftbildern des <a href="https://geodaten.metropoleruhr.de/dop/dop?SERVICE=WMS&amp;REQUEST=GetCapabilities">Regionalverbands Ruhr</a> (<a href="https://www.govdata.de/dl-de/by-2-0">Datenlizenz Deutschland – Namensnennung – Version 2.0</a>), abgeleitet</dd>
       <dt>Einzelbäume</dt><dd><a href="https://geodaten.metropoleruhr.de/einzelbaum/einzelbaum_2024?SERVICE=WMS&amp;REQUEST=GetCapabilities">Regionalverband Ruhr</a> (<a href="https://www.govdata.de/dl-de/by-2-0">Datenlizenz Deutschland – Namensnennung – Version 2.0</a>), bearbeitet</dd>
       <dt>Haltestellen, Fahrpläne</dt><dd>Verkehrsverbund Rhein-Ruhr (VRR AöR), <a href="https://opendata.ruhr/dataset/soll-fahrplandaten-vrr">Soll-Fahrplandaten</a> (<a href="https://opendefinition.org/licenses/cc-by/">CC BY</a>), aufbereitet, ohne Gewähr</dd>
       <dt>Radnetz</dt><dd><a href="https://www.radverkehrsnetz.nrw.de">Radverkehrsnetz NRW</a> (<a href="https://www.govdata.de/dl-de/zero-2-0">dl-de/zero-2-0</a>), Themenrouten aus OpenStreetMap</dd>
@@ -190,5 +192,7 @@ h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#
 <script type="importmap">{"imports":{"three":"./fremd/three.module.min.js","csm":"./fremd/CSM.js"}}</script>
 <script type="module">import * as T from 'three'; import { CSM } from 'csm'; window.THREE = { ...T, CSM };</script>
 <script defer src="fremd/peerjs.min.js"></script>
-<script defer src="grafik.js"></script><script defer src="welt.js"></script><script defer src="natur.js"></script><script defer src="rad.js"></script><script defer src="klang.js"></script><script defer src="leben.js"></script><script defer src="fahrplan.js"></script><script defer src="autobahn.js"></script><script defer src="luftschiff.js"></script><script defer src="aufzug.js"></script><script defer src="linien.js"></script><script defer src="verkehr.js"></script><script defer src="mitfahren.js"></script><script defer src="radnetz.js"></script><script defer src="menue.js"></script><script defer src="spiel.js"></script>
+<script defer src="grafik.js"></script><script defer src="welt.js"></script><script defer src="natur.js"></script><script defer src="rad.js"></script><script defer src="klang.js"></script><script defer src="leben.js"></script>
+<script defer src="tiere.js"></script><script defer src="fahrplan.js"></script><script defer src="autobahn.js"></script><script defer src="luftschiff.js"></script><script defer src="aufzug.js"></script><script defer src="linien.js"></script><script defer src="dienste.js"></script><script defer src="sport.js"></script>
+<script defer src="buedchen.js"></script><script defer src="gaerten.js"></script><script defer src="strassenbild.js"></script><script defer src="verkehr.js"></script><script defer src="mitfahren.js"></script><script defer src="radnetz.js"></script><script defer src="menue.js"></script><script defer src="spiel.js"></script>
 </body></html>
