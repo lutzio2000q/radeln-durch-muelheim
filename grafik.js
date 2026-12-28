@@ -35,7 +35,8 @@ csm.fade = Q.kaskaden > 1; csm.lights.forEach((l, i) => { l.shadow.normalBias = 
 const LAMPEN = 12;
 const U = {
   uFlut: { value: 0 }, // Flutlicht auf Sportplätzen (sport.js)
-  uZeit: { value: 0 }, uNass: { value: 0 }, uNacht: { value: 0 }, uWolken: { value: .8 }, uFa: { value: null }, uNr: { value: null },
+  uZeit: { value: 0 }, uJahr: { value: new THREE.Vector4() }, uNass: { value: 0 }, // uJahr: Herbst, kahl, frisch, Schnee (jahreszeit.js)
+  uNacht: { value: 0 }, uWolken: { value: .8 }, uFa: { value: null }, uNr: { value: null },
   uSonne: { value: new THREE.Vector3(0, 1, 0) }, uNebel: { value: new THREE.Vector4(1, 1, 1, .001) }, uHof: { value: new THREE.Color() }, uRaumlicht: { value: 1 },
   uLampen: { value: Array.from({ length: LAMPEN }, () => new THREE.Vector4()) }, uSchein: { value: new THREE.Vector4() }, uScheinR: { value: new THREE.Vector3(0, 0, -1) }, uRad: { value: new THREE.Vector3() }, uBaumNah: { value: Q.baumNah }
 };
@@ -44,8 +45,8 @@ const E = Object.fromEntries(EBENEN.map((n, i) => [n, i]));
 
 const GLSL = `
 precision highp sampler2DArray;
-uniform sampler2DArray uFa,uNr; uniform float uZeit,uNass,uNacht,uWolken,uRaumlicht; uniform vec3 uSonne,uHof,uScheinR,uRad; uniform vec4 uNebel,uSchein; uniform vec4 uLampen[${LAMPEN}];
-varying vec3 vWelt,vWN; float gSonne=1.; float gGlanz=.04; float gRaum=1.;float gF90=1.;
+uniform sampler2DArray uFa,uNr; uniform vec4 uJahr; uniform float uZeit,uNass,uNacht,uWolken,uRaumlicht; uniform vec3 uSonne,uHof,uScheinR,uRad; uniform vec4 uNebel,uSchein; uniform vec4 uLampen[${LAMPEN}];
+varying vec3 vWelt,vWN; float gSonne=1.; float gGlanz=.04; float gRaum=1.;float gF90=1.;float gSchnee=1.;
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 hash2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 float rausch(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
@@ -57,6 +58,8 @@ const mat2 DR=mat2(.8,.6,-.6,.8);
 // Zwei gegeneinander gedrehte Lagen, damit sich keine Kachel sichtbar wiederholt
 Stoff stoff2(float e,vec2 uv,vec2 dx,vec2 dy){float k=smoothstep(.38,.62,rausch(uv*.31+e*3.));Stoff a=stoffG(e,uv,dx,dy);if(k<.01)return a;Stoff b=stoffG(e,DR*uv*.87+.37,DR*dx*.87,DR*dy*.87);b.n=b.n*DR;return mische(a,b,k);}
 float mass(float e){return e<.5?2.3:e<1.5?3.2:e<2.5?2.4:e<3.5?1.9:e<4.5?2.6:e<5.5?4.2:e<6.5?2.2:e<7.5?1.7:e<8.5?1.6:e<9.5?3.2:e<10.5?1.35:e<11.5?1.3:e<12.5?3.4:e<13.5?2.4:e<14.5?3.:e<15.5?4.:e<16.5?1.5:1.2;}
+// Schnee bleibt auf allem liegen, was nach oben zeigt; gSchnee: wie viel davon das Material behält
+void schnee(inout vec3 c,inout float ra,inout float me,inout vec3 n){float s=uJahr.w*gSchnee;if(s<.01)return;vec3 g=normalize(vWN);float r=rausch(vWelt.xz*1.3),k=s*smoothstep(.34,.62,n.y*.45+g.y*.55+(r-.5)*.22);k*=smoothstep(0.,.35,s+(fbm(vWelt.xz*.6)-.5)*.5*(1.-s));c=mix(c,vec3(.545,.60,.68)*(.90+.10*rausch(vWelt.xz*.45)+.07*r),k);ra=mix(ra,.86,k);me*=1.-k;n=normalize(mix(n,g,k*.72));}
 float wolken(vec2 p){return mix(1.,.22+.78*smoothstep(.40,.56,fbm(p*.0021+uZeit*vec2(.0035,.0014))),uWolken);}
 vec3 nachtlicht(vec3 f,vec3 n,vec3 v,float ra,float gl){vec3 s=vec3(0.);vec3 r=reflect(-v,n);
  for(int i=0;i<${LAMPEN};i++){vec4 L=uLampen[i];if(L.w<=0.)continue;vec3 d=L.xyz-vWelt;float q=dot(d,d);d*=inversesqrt(q);float k=smoothstep(.08,.75,d.y)*L.w/(q+3.);s+=vec3(1.,.70,.40)*k*(f*max(dot(n,d),0.)+pow(max(dot(r,d),0.),mix(500.,6.,sqrt(ra)))*mix(3.,.04,sqrt(ra))*(gl*4.+.1));}
@@ -94,7 +97,7 @@ const EIGEN = { // Stellen, an denen eigene Oberflächen eingesetzt werden
   farbe: '#include <map_fragment>', rau: '#include <roughnessmap_fragment>', metall: '#include <metalnessmap_fragment>', normale: '#include <normal_fragment_maps>', leucht: '#include <emissivemap_fragment>', licht: '#include <lights_physical_fragment>'
 };
 const einsetzen = (s, code, kopf = '') => {
-  s.fragmentShader = s.fragmentShader.replace('void main() {', kopf + '\nvoid main() {').replace(EIGEN.farbe, code + '\ndiffuseColor.rgb=alb;').replace('#include <color_fragment>', '').replace(EIGEN.rau, 'float roughnessFactor=clamp(ra,.03,1.);').replace(EIGEN.metall, 'float metalnessFactor=me;')
+  s.fragmentShader = s.fragmentShader.replace('void main() {', kopf + '\nvoid main() {').replace(EIGEN.farbe, code + '\nschnee(alb,ra,me,nW);diffuseColor.rgb=alb;').replace('#include <color_fragment>', '').replace(EIGEN.rau, 'float roughnessFactor=clamp(ra,.03,1.);').replace(EIGEN.metall, 'float metalnessFactor=me;')
     .replace(EIGEN.normale, 'normal=normalize((viewMatrix*vec4(nW,0.)).xyz);').replace(EIGEN.leucht, 'totalEmissiveRadiance+=em;').replace(EIGEN.licht, '#include <lights_physical_fragment>\nmaterial.specularColor=mix(vec3(gGlanz),diffuseColor.rgb,metalnessFactor);material.specularF90=mix(min(gF90,.06+.94*smoothstep(.9,.35,roughnessFactor)),1.,metalnessFactor);');
 };
 const ACHSEN = 'vec3 N=normalize(vWN),T=abs(N.y)>.998?vec3(1.,0.,0.):normalize(cross(vec3(0.,1.,0.),N)),B=cross(N,T);vec3 V=normalize(cameraPosition-vWelt);float ent=distance(cameraPosition,vWelt);vec3 alb=vec3(.5),em=vec3(0.),nW=N;float ra=.8,me=0.;';
@@ -117,7 +120,9 @@ function bodenMaterial(t1, t2) {
     if(sand>.01)g=mische(g,stoff2(2.,x/2.4,dx/2.4,dy/2.4),sand);
     if(asp>.01){Stoff s=stoff2(4.,x/2.6,dx/2.6,dy/2.6);s.f*=mix(.85,1.3,r2)*mix(.94,1.05,r3);g=mische(g,s,asp);}
     if(pfl>.01){Stoff s=stoffG(8.,x/1.6,dx/1.6,dy/1.6);s.f*=mix(.82,1.12,r3)*mix(.9,1.1,r2);s.f=mix(vec3(dot(s.f,vec3(.35,.5,.15)))*vec3(.80,.81,.83),s.f,smoothstep(.78,.92,a1.g/max(pfl,.01)));g=mische(g,s,pfl);}
-    alb=g.f;float hart=max(asp,pfl);ra=max(g.r,mix(.92,.66,hart));vec2 nt=g.n;
+    if(uJahr.x+uJahr.y+uJahr.z>.01){float gr=(1.-wald)*(1.-ack)*(1.-sand)*(1.-asp)*(1.-pfl),lb=max(uJahr.x,uJahr.y*.75),bl=smoothstep(.62,.80,rausch(vWelt.xz*5.7)*.6+rausch(vWelt.xz*11.3+5.)*.4)*lb;vec3 lf=mix(vec3(.30,.13,.035),vec3(.38,.24,.06),rausch(vWelt.xz*7.1+2.));
+      g.f=mix(g.f,g.f*mix(vec3(1.),vec3(1.10,.92,.80),uJahr.y),gr);g.f=mix(g.f,g.f*vec3(.92,1.12,.80),gr*uJahr.z*.8);g.f=mix(g.f,g.f*mix(vec3(1.6,1.10,.70),vec3(1.15,.95,.78),uJahr.y)+lf*mix(.07,.03,uJahr.y),wald*lb);lf=mix(lf,vec3(dot(lf,vec3(.4,.5,.1)))*vec3(1.05,.86,.66),uJahr.y*.75);g.f=mix(g.f,lf,bl*(wald*.42+gr*.26*smoothstep(.50,.72,r2)));}
+    gSchnee=(1.-smoothstep(.02,.25,was))*mix(1.,.72,max(asp,pfl)*smoothstep(.35,.65,r3));alb=g.f;float hart=max(asp,pfl);ra=max(g.r,mix(.92,.66,hart));vec2 nt=g.n;
     ${nass('-.06-.4*(1.-hart)', '1.')}
     nt*=1.-smoothstep(40.,220.,ent)*.7;
     if(was>.01){float d=max(ent,1.),gl=clamp(11./d,.03,1.);vec2 w=vec2(0.);
@@ -146,6 +151,7 @@ const strassenCode = ACHSEN + `
   else{alb*=mix(.80,1.14,r1)*mix(.93,1.06,r3);if(typ==5&&vArt.z>0.){alb*=1.-.25*smoothstep(.35,.0,vArt.z-aq)*vQ.z;float fl=smoothstep(.62,.66,rausch(vWelt.xz*5.3))*smoothstep(.6,.75,rausch(vWelt.xz*.9+8.));alb*=1.-.13*fl;}}
   ${nass('.02-.10*step(4.5,float(typ))', '1.')}
   nt*=1.-smoothstep(30.,160.,ent)*.8;
+  if(uJahr.w>.01){float q=vArt.z-aq,spur=smoothstep(.62,.12,abs(abs(aq-vArt.z*.5)-.72))*step(2.,vArt.z);gSchnee=typ==4?0.:typ==1||typ==2?clamp(.42-spur*.55+smoothstep(.55,.1,q)*.55+(r3-.5)*.5,.0,.9)*(vArt.z>3.2?.62:1.):typ==5?clamp(.80-smoothstep(.2,.9,q)*.35*r1-(r3-.5)*.3,.25,.9):typ==0?clamp(.52+(r1-.5)*.5+(r3-.5)*.5,.2,.85):.85;alb*=mix(1.,.72,uJahr.w*(1.-gSchnee));}
   gF90=typ==4?1.:mix(mix(.12,.6,uNass),1.,pf);gGlanz=mix(.03,.04,uNass);
   vec3 Lq=vec3(Tq.z,0.,-Tq.x);nW=normalize(N+(typ==5?Tq*nt.x+Lq*-nt.y*-1.:vec3(nt.x,0.,-nt.y))*.85);`;
 const strassenKopf = 'varying vec4 vArt;varying vec2 vU;varying vec3 vQ,vColor;';
@@ -239,6 +245,7 @@ const HAUSCODE = ACHSEN + `
     if(de<=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;alb=vColor;ra=la?.8:.45;me=la?0.:.35;nt*=0.;}
   else{alb*=mix(.82,1.06,fbm(vU*.5+z*9.));if(abs(N.y)<.5)alb*=mix(.7,1.,smoothstep(-.1,.8,vU.y));}
   if(N.y>.95){${nass('.05', '1.')}}else{alb*=1.-uNass*.22;ra=mix(ra,ra*.75,uNass);}
+  if(typ==6)alb*=mix(vec3(1.),vec3(1.05,.80,.72),uJahr.y*.8);gSchnee=typ==9?.55:typ==5?.25:typ==7?.8:1.;
   nt*=1.-smoothstep(25.,140.,ent)*.85;nW=normalize(N+T*nt.x+B*nt.y);`;
 const hausMat = pbr({}, s => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 art,wand;attribute vec3 farbe;attribute vec2 uvm;varying vec4 vArt,vWand;varying vec2 vU;varying vec3 vColor;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvArt=art;vWand=wand;vU=uvm;vColor=farbe;');
@@ -248,7 +255,7 @@ const hausMat = pbr({}, s => {
 // Kleinteile mit Eckenfarbe; rm = (Rauheit, Metall, Leuchten)
 const dingMat = pbr({ vertexColors: true }, s => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 rm;varying vec3 vR;varying float vRi;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=rm;vRi=0.;\n#ifdef USE_INSTANCING\nvRi=instanceMatrix[0].x;\n#endif');
-  s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vR;varying float vRi;\nvoid main() {').replace(EIGEN.rau, 'float roughnessFactor=mix(vR.x,vR.x*.7,uNass);').replace(EIGEN.metall, 'float metalnessFactor=vR.y;').replace(EIGEN.leucht, `float k=vR.z;if(k>1.9&&k<4.1){float ph=mod(uZeit/26.+step(.707,abs(vRi))*.5,1.);float an=k<2.5?step(.5,ph):k<3.5?step(.95,ph)+step(.44,ph)*step(ph,.5):step(ph,.44);totalEmissiveRadiance+=diffuseColor.rgb*an*mix(5.,2.2,uNacht);diffuseColor.rgb*=.12;}else totalEmissiveRadiance+=diffuseColor.rgb*k*smoothstep(.2,.5,uNacht);`);
+  s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vR;varying float vRi;\nvoid main() {').replace(EIGEN.rau, 'float roughnessFactor=mix(vR.x,vR.x*.7,uNass);').replace(EIGEN.metall, 'float metalnessFactor=vR.y;').replace(EIGEN.leucht, `{float w=uJahr.w*smoothstep(.62,.9,normalize(vWN).y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.545,.60,.68),w*(1.-step(.05,vR.z)));}float k=vR.z;if(k>1.9&&k<4.1){float ph=mod(uZeit/26.+step(.707,abs(vRi))*.5,1.);float an=k<2.5?step(.5,ph):k<3.5?step(.95,ph)+step(.44,ph)*step(ph,.5):step(ph,.44);totalEmissiveRadiance+=diffuseColor.rgb*an*mix(5.,2.2,uNacht);diffuseColor.rgb*=.12;}else totalEmissiveRadiance+=diffuseColor.rgb*k*smoothstep(.2,.5,uNacht);`);
 }, 'ding');
 
 // ---------- Himmel und Tageszeiten
@@ -271,14 +278,14 @@ const ZEITEN = [
   { n: 'Regen', b: 'regen', az: 200, hoch: 48, licht: '#dfe7f0', kraft: 1.1, himmel: .95, um: 1.0, bel: .74, nebel: [.44, .49, .55, .0024], hof: [.05, .05, .05], wolken: 0, nacht: .30, nass: 1, boden: [.13, .14, .13], raum: .8, saett: .96 }];
 let zeit = 0, umgebung = null, HI = null; const himmelBilder = {};
 async function tageszeit(n) {
-  const nr = n % ZEITEN.length, z = ZEITEN[nr]; if (!himmelBilder[z.b]) { const t = new THREE.Texture(await foto(`bilder/himmel_${z.b}.jpg`)); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; himmelBilder[z.b] = t; }
+  const nr = n % ZEITEN.length, z = ZEITEN[nr]; let hell = 1; if (!himmelBilder[z.b]) { const t = new THREE.Texture(await foto(`bilder/himmel_${z.b}.jpg`)); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; himmelBilder[z.b] = t; }
   zeit = nr; const h = HI[z.b], ho = (z.hoch || h.sonne_hoch) / 57.29578, a = z.az / 57.29578; U.uSonne.value.set(Math.sin(a) * Math.cos(ho), Math.sin(ho), -Math.cos(a) * Math.cos(ho));
   HIM.uBild.value = himmelBilder[z.b]; for (const m of [himmel.material, umSzene.children[0].material]) { m.uniforms.uBild.value = himmelBilder[z.b]; m.uniforms.uDreh.value = (z.az - h.sonne_az) / 360; m.uniforms.uStaerke.value = z.himmel; }
   umSzene.children[0].material.uniforms.uStaerke.value = z.um; HIM.uBodenfarbe.value.setRGB(...z.boden); if (nr === 2) HIM.uBodenfarbe.value.multiplyScalar(.12); HIM.uScheibe.value.set(z.licht).multiplyScalar(nr === 3 ? 0 : nr === 2 ? .02 : 1);
-  U.uNebel.value.set(...z.nebel); if (FERN || Q.sicht < 500) U.uNebel.value.w *= 1.7; U.uHof.value.setRGB(...z.hof); U.uNacht.value = z.nacht; U.uNass.value = z.nass; regen.visible = !!z.nass; U.uWolken.value = z.wolken; U.uRaumlicht.value = z.raum;
+  U.uNebel.value.set(...z.nebel); if (FERN || Q.sicht < 500) U.uNebel.value.w *= 1.7; U.uHof.value.setRGB(...z.hof); U.uNacht.value = z.nacht; { const w = Jahr.himmel(nr); U.uNass.value = w.nass; regen.visible = w.regen; U.uWolken.value = z.wolken * w.wolken; U.uNebel.value.w *= w.nebel; hell = w.hell; } U.uRaumlicht.value = z.raum;
   csm.lightDirection.copy(U.uSonne.value).negate(); csm.lights.forEach(l => { l.color.set(z.licht); l.intensity = z.kraft; l.shadow.radius = nr === 3 ? 6 : 1.6; });
   const alt = umgebung; umgebung = pmrem.fromScene(umSzene, 0, .1, 200); szene.environment = umgebung.texture; if (alt) alt.dispose();
-  fin.uniforms.uBel.value = z.bel; fin.uniforms.uSaett.value = z.saett; if (rad) rad.licht(z.nacht); const k = document.getElementById('b-licht'); if (k) k.textContent = z.n;
+  fin.uniforms.uBel.value = z.bel * hell; fin.uniforms.uSaett.value = z.saett; if (rad) rad.licht(z.nacht); const k = document.getElementById('b-licht'); if (k) k.textContent = Jahr.wetter ? 'Draußen' : nr === 3 && !regen.visible ? 'Schneefall' : z.n;
 }
 
 // ---------- Regen: fallende Tropfen rund um die Kamera

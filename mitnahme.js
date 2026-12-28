@@ -1,0 +1,75 @@
+'use strict';
+// Mitfahren in Bus, Straßenbahn, S-Bahn und Zug: an jeder Haltestelle einsteigen, solange der Wagen hält, und an jeder anderen wieder aussteigen. Die Fahrzeuge selbst fahren in verkehr.js nach dem Fahrplan; hier wird nur gewartet, angesagt und ein- und ausgestiegen.
+const Mitnahme = (() => {
+  let V = null, L = null, teil = 0, wunsch = false, ansage = -1, steckt = 0, dunkel = null, spiel = {}, melde = () => {}, geladen = 0;
+  const n = () => L.M.bei.length, halt = i => { const h = Fahrplan.halte[L.M.ids[Math.min(i, L.M.ids.length - 1)]]; return h ? { n: h[0], x: h[1] / 10, z: h[2] / 10 } : { n: L.M.ziel }; }, kurz = s => s.replace('Mülheim Hauptbahnhof', 'Hauptbahnhof');
+  const art = M => M.art === 0 ? M.abruf ? 'Taxibus ' : 'Bus ' : M.art === 1 && M.linie[0] !== 'U' ? 'Straßenbahn ' : '';
+  /** Lage eines Wagens: Mitte, Boden, Kurs, Länge, halbe Breite */
+  function lage(v, t = 0) {
+    if (v.F) return { x: v.mx, y: v.m.position.y, z: v.mz, kurs: v.rumpf, l: v.F.LANG, b: v.F.HALB, boden: v.klein ? .3 : .42, tuer: v.klein ? 0 : .66 };
+    let s = v.s; for (let i = 0; i < t; i++) s -= v.teile[i].L; const T = v.teile[t], o = v.linie.weg.ort(Math.max(0, s - T.L / 2)); return { x: T.m.position.x, y: T.m.position.y, z: T.m.position.z, kurs: Math.atan2(o.ux, -o.uz), l: T.L, b: v.tram ? 1.2 : 1.45, boden: v.tram ? .45 : .95, tuer: 0 };
+  }
+  /** Punkt im Wagen: a nach vorn, q nach rechts */
+  const an = (o, a, q) => [o.x + Math.sin(o.kurs) * a + Math.cos(o.kurs) * q, o.z - Math.cos(o.kurs) * a + Math.sin(o.kurs) * q], quer = (o, x, z) => (x - o.x) * Math.cos(o.kurs) + (z - o.z) * Math.sin(o.kurs), laengs = (o, x, z) => (x - o.x) * Math.sin(o.kurs) - (z - o.z) * Math.cos(o.kurs);
+  const wagen = {
+    platz: () => { const o = lage(V, teil), [x, z] = an(o, o.tuer, .1); return [x, o.y + o.boden, z, o.kurs]; }, mitte: () => { const o = lage(V, V.F ? 0 : 0); return [o.x, o.y + .6, o.z, o.kurs]; },
+    get blick() { return V.F ? [[12, 6.4], [23, 13]] : V.tram ? [[17, 7.5], [32, 17]] : [[24, 9], [42, 20]]; }, bug: () => { const o = lage(V, 0), [x, z] = an(o, o.l / 2 + .25, 0); return [x, o.y + (V.F ? V.klein ? 1.4 : 2.1 : V.tram ? 2.2 : 2.7), z]; }, neig: 1.2, auge: 1.2, tempo: () => V.v,
+    titel: () => [art(L.M) + L.M.linie, L.steht ? kurz(halt(L.hi).n) : L.hi < n() ? 'Nächster Halt: ' + kurz(halt(L.hi).n) : L.M.ziel]
+  };
+  const grund = (x, z, y) => { const h = Leben.hoehe(x, z, y); return Math.abs(h - y) < 2.5 ? h : H(x, z); };
+  /** Wo man neben der Tür steht: auf der Seite mit dem Haltestellenmast, etwa so weit vom Wagen wie er */
+  function draussen(o, i) {
+    const h = halt(i); let q = h.x == null ? 0 : quer(o, h.x, h.z); if (Math.abs(q) < o.b || Math.abs(q) > 12) q = o.b + 1.6; const s = Math.sign(q); let best = null;
+    for (const a of [0, -2, 2, -4, 4]) for (const w of [klemme(Math.abs(q) - .5, o.b + 1, o.b + 3.4), o.b + 1.3, o.b + 2.2, o.b + 3.2]) { const [x, z] = an(o, o.tuer + a, s * w), u = untergrund(x, z); const p = (u === 'haus' || u === 'wasser' ? 50 : u === 'strasse' && V.F ? 1.5 : 0) + Math.abs(a) * .4 + Math.abs(w - Math.abs(q) + .5) * .3; if (!best || p < best[0]) best = [p, a, w]; }
+    const [, a, w] = best, tuer = an(o, o.tuer, s * (o.b + .35)), ziel = an(o, o.tuer + a, s * w); return [tuer, ziel].map(([x, z]) => [x, grund(x, z, o.y), z]);
+  }
+  const klemme = (v, a, b) => Math.min(b, Math.max(a, v));
+  function einsteigen(v, t, R) { V = v; L = v.linie; teil = t; L.mit = L.gast = true; wunsch = false; ansage = -1; steckt = 0; const o = lage(v, t), s = Math.sign(quer(o, R.x, R.z)) || 1, [x, z] = an(o, o.tuer, s * (o.b + .5)); Fahrgast.ein(wagen, [[x, grund(x, z, R.y), z]], R); melde(art(L.M) + L.M.linie + ' nach ' + L.M.ziel); }
+  function weg() { if (L) L.mit = L.gast = false; V = L = null; nacht(false); }
+  function aussteigen() {
+    if (!V || !Fahrgast.sitzt) return; const o = lage(V, teil), tief = (V.F ? V.tief ? 20 : 0 : V.tief) || 0; if (tief > 8) { const h = halt(L.hi); weg(); spiel.reisen(h.x ?? o.x, h.z ?? o.z, null); return; } // unter der Erde: oben an der Haltestelle weiter
+    L.gast = true; const p = draussen(o, L.hi), l = L; Fahrgast.aus(p, o.kurs, () => { l.gast = l.mit = false; if (L === l) weg(); });
+  }
+  // ---------- Im Tunnel: Blick des Fahrers auf Röhre, Lampen, Schienen und Bahnsteige, als einfaches Bild über dem Spiel
+  let da = 0, malt = 0;
+  function nacht(an) {
+    if (!dunkel) { if (!an) return; dunkel = document.createElement('canvas'); dunkel.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1s;pointer-events:none;z-index:-1'; document.getElementById('hud').prepend(dunkel); }
+    if (an !== da) { da = an; dunkel.style.opacity = an ? 1 : 0; malt = an ? 1e9 : 1.2; }
+  }
+  function tunnel(dt) {
+    if (!dunkel || malt <= 0) return; malt -= dt; const b = Math.min(960, innerWidth), h = Math.round(b * innerHeight / innerWidth); if (dunkel.width !== b || dunkel.height !== h) { dunkel.width = b; dunkel.height = h; }
+    const g = dunkel.getContext('2d'), s = V ? V.F ? V.sIst || 0 : V.s : 0, mx = b / 2, my = h * .47, f = h * .62, B = 2.5, O = 2.4, U = -2.1; // halbe Breite, Decke und Boden von den Augen aus
+    const p = (x, y, z) => [mx + x / z * f, my - y / z * f], viereck = (farbe, ...e) => { g.fillStyle = farbe; g.beginPath(); e.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...p(...q))); g.fill(); }, NAH = .9, WEIT = 90, licht = z => Math.max(0, 1 - z / 70);
+    g.fillStyle = '#050607'; g.fillRect(0, 0, b, h); const stufen = []; for (let z = WEIT; z > NAH; z *= .84) stufen.push(z); stufen.push(NAH); // von hinten nach vorn
+    const halte = V ? L.M.bei.map((q, i) => [q - s - 14, q - s + 26, i]).filter(q => q[1] > NAH && q[0] < WEIT) : [], steig = z => halte.some(q => z > q[0] && z < q[1]);
+    for (let i = 0; i + 1 < stufen.length; i++) {
+      const a = stufen[i], c = stufen[i + 1], l = licht((a + c) / 2), S = steig((a + c) / 2), t = (r, gr, bl) => `rgb(${r * l | 0},${gr * l | 0},${bl * l | 0})`, R = S ? B + 3.2 : B;
+      viereck(t(58, 62, 64), [-B, U, a], [-B, O, a], [-B, O, c], [-B, U, c]); viereck(t(40, 43, 45), [-B, O, a], [R, O, a], [R, O, c], [-B, O, c]); viereck(t(46, 42, 38), [-B, U, a], [B, U, a], [B, U, c], [-B, U, c]);
+      if (S) { viereck(t(206, 204, 196), [R, U + 1, a], [R, O, a], [R, O, c], [R, U + 1, c]); viereck(t(150, 148, 142), [B - .5, U + 1, a], [R, U + 1, a], [R, U + 1, c], [B - .5, U + 1, c]); viereck(t(90, 90, 88), [B - .5, U, a], [B - .5, U + 1, a], [B - .5, U + 1, c], [B - .5, U, c]); viereck(t(235, 235, 225), [B - .5, U + 1.01, a], [B - .3, U + 1.01, a], [B - .3, U + 1.01, c], [B - .5, U + 1.01, c]); }
+      else viereck(t(64, 68, 70), [B, U, a], [B, O, a], [B, O, c], [B, U, c]);
+      for (const x of [-.72, .72]) viereck(t(150, 154, 158), [x - .05, U + .03, a], [x + .05, U + .03, a], [x + .05, U + .03, c], [x - .05, U + .03, c]);
+    }
+    for (let z = 84 - s % 6; z > NAH; z -= 6) { const l = licht(z); viereck(`rgba(22,24,25,${l})`, [-B, O, z], [-B, O - .12, z], [B, O - .12, z], [B, O, z]); } // Fugen
+    for (let z = 84 - s % 1.2; z > 1.4; z -= 1.2) if (z < 26) viereck(`rgba(92,84,74,${licht(z) * .8})`, [-1.2, U + .01, z], [1.2, U + .01, z], [1.2, U + .01, z - .3], [-1.2, U + .01, z - .3]); // Schwellen
+    for (let z = 96 - s % 12; z > NAH; z -= 12) for (const x of [-B + .1, B - .1]) { if (x > 0 && steig(z)) continue; const [X, Y] = p(x, 1.2, z), r = f * .16 / z, G = g.createRadialGradient(X, Y, 0, X, Y, r * 9); G.addColorStop(0, 'rgba(255,236,190,.75)'); G.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = G; g.fillRect(X - r * 9, Y - r * 9, r * 18, r * 18); g.fillStyle = '#fff4d8'; g.fillRect(X - r * .5, Y - r * 1.4, r, r * 2.8); }
+    for (const [u, o, i] of halte) { for (let z = o; z > Math.max(NAH, u); z -= 5) viereck('rgba(255,250,232,.95)', [B + .6, O - .05, z], [B + 2.2, O - .05, z], [B + 2.2, O - .05, z - 3], [B + .6, O - .05, z - 3].map((v, k) => k === 2 ? Math.max(NAH, v) : v)); const z = Math.max(4.6, o - 14); if (z > 45) continue; const [X, Y] = p(B - .3, 1.75, z), [X2, Y2] = p(B + 2.9, 1.15, z), w = X2 - X, k = Y2 - Y; g.fillStyle = '#0d3b86'; g.fillRect(X, Y, w, k); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = `700 ${k * .52}px Overpass,sans-serif`; g.fillText(kurz(halt(i).n), X + w / 2, Y + k * .54, w * .9); }
+  }
+
+  function mitfahrt(dt) {
+    if (Fahrgast.dabei !== wagen) return weg(); if (!Fahrgast.sitzt) return; if (L.gast) L.gast = false; const letzter = L.hi >= n() - 1, h = kurz(halt(L.hi).n); nacht((V.F ? V.tief ? 20 : 0 : V.tief) > 12); tunnel(dt);
+    if (L.hi >= n()) { aussteigen(); return; } // hinter dem letzten Halt auf der Karte
+    if (!L.steht && ansage !== L.hi) { ansage = L.hi; melde((letzter ? L.M.weiter ? 'Letzter Halt auf der Karte: ' : 'Endstation: ' : 'Nächster Halt: ') + h); if (Klang.gong) Klang.gong(); }
+    if (L.steht) { steckt = 0; if (wunsch || letzter) aussteigen(); else Tun.biete('Aussteigen · ' + h, aussteigen); return; }
+    steckt = V.v < .3 ? steckt + dt : 0; if (steckt > 25) Tun.biete('Hier aussteigen', aussteigen); else Tun.biete(wunsch ? 'Hält: ' + h : 'Halten · ' + h, () => { wunsch = !wunsch; if (wunsch) { melde('Wagen hält: ' + h); if (Klang.gong) Klang.gong(); } });
+  }
+  function bild(dt, R, zeit, faehrt) {
+    if (V) return mitfahrt(dt); tunnel(dt); if (!faehrt || Fahrgast.dabei || Aufzug.fahrt || !Fahrplan.da || Math.abs(R.v) > 5) return; let best = null;
+    for (const v of Verkehr.linien) {
+      const l = v.linie; if (!l.steht || l.hi >= l.M.bei.length - 1 || v.tief > 2) continue; const zahl = v.F ? 1 : v.teile.length, nah = Fahrplan.mast && Fahrplan.mast.includes(l.M.ids[l.hi]) ? 20 : 6.5; // am richtigen Mast reicht es, dass der Wagen in der Nähe hält
+      for (let t = 0; t < zahl; t++) { const o = lage(v, t), q = quer(o, R.x, R.z), a = laengs(o, R.x, R.z), d = Math.hypot(Math.max(0, Math.abs(q) - o.b), Math.max(0, Math.abs(a) - o.l / 2)); if (d < nah && Math.abs(R.y - o.y) < 2.6 && (!best || d < best[0])) best = [d, v, t]; }
+    }
+    if (best) { const [d, v, t] = best, M = v.linie.M; v.linie.lockt = .6; Tun.biete(`Einsteigen · ${M.linie} ${kurz(M.ziel)}`, () => einsteigen(v, t, R), 1 + d * .1); return; }
+    const a = Fahrplan.hier(R); if (a && a.in > 75 && a.in < 5400 && geladen <= 0) Tun.biete(`Vorspulen · ${a.linie} in ${Math.round(a.in / 60)} min`, () => { Fahrplan.vor(a.in - 42); Verkehr.linienNeu(); geladen = 6; const s = Fahrplan.jetzt().sek; melde(`Es ist ${s / 3600 | 0}:${String((s / 60 | 0) % 60).padStart(2, '0')} Uhr. Gleich kommt ${art({ art: a.art, linie: a.linie })}${a.linie}${a.gleis ? ' auf Gleis ' + a.gleis : ''}`); }, 6); geladen -= dt;
+  }
+  return { bild, aussteigen, melder: s => { spiel = s; melde = s.melde; }, get wagen() { return V; } };
+})();

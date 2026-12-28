@@ -66,7 +66,12 @@ class Schwarm {
 const LACKE = ['#c9cdd0', '#1b1d21', '#6f767b', '#5c1216', '#142d54', '#e4e4e1', '#2f3940', '#23402c', '#8a8f92', '#9c1c1c', '#d8d5cc', '#0d1016', '#e6d2b5']; // das letzte nur für Taxis: Hellelfenbein, RAL 1015
 const TAXI = { art: 1, farbe: 12, dach: { 1: [-.25, 1.445], 2: [.35, 1.92] } }; // Kombi; Lage des Dachschilds je Form
 const TOENE = [[1, 1, 1], [1.12, 1.08, .92], [.88, .95, .85], [1.18, 1.10, .80], [.80, .88, .84], [1.05, .98, .8]];
-const WIND = 'vec3 bp=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float wi=sin(uZeit*1.1+bp.x*.13+bp.z*.17)+.5*sin(uZeit*2.3+bp.x*.31);transformed.xz+=vec2(.8,.6)*wi*pow(max(position.y,0.)*.1,1.7)*.14;vWeg=distance(cameraPosition.xz,bp.xz)/uBaumNah;';
+const WIND = 'vec3 bp=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float wi=sin(uZeit*1.1+bp.x*.13+bp.z*.17)+.5*sin(uZeit*2.3+bp.x*.31);transformed.xz+=vec2(.8,.6)*wi*pow(max(position.y,0.)*.1,1.7)*.14;vWeg=distance(cameraPosition.xz,bp.xz)/uBaumNah;vSo=vec3(fract(sin(dot(floor(bp.xz*4.),vec2(12.9898,78.233)))*43758.5453),fract(sin(dot(floor(bp.xz*4.),vec2(39.346,11.135)))*24634.6345),0.);';
+// Laub durchs Jahr: so.x, so.y Zufall je Baum, im = immergrün. Im Herbst verfärbt sich jeder Baum zu seiner Zeit, im Winter bleiben die Zweige, im Frühling blühen einzelne
+const LAUBJAHR = `vec3 laubjahr(vec3 alb,vec3 bl,vec3 so,float im,float fl){float l=dot(bl,vec3(.3,.6,.1));if(im>.5)return alb;
+ if(uJahr.x>.01){vec3 z=so.x<.34?vec3(1.05,.70,.10):so.x<.62?vec3(1.0,.42,.07):so.x<.82?vec3(.62,.30,.10):vec3(.72,.12,.05);z=mix(z,vec3(.95,.72,.16),fl*.45);float st=smoothstep(so.y*.62,so.y*.62+.38,uJahr.x*mix(.80,1.,fl));alb=mix(alb,z*l*1.25,st*(so.y>.93?.35:1.));}
+ if(uJahr.z>.01){alb=mix(alb,alb*vec3(1.22,1.16,.72),uJahr.z);if(so.y>.90)alb=mix(alb,(so.x<.5?vec3(.80,.72,.70):vec3(.78,.50,.56))*(.55+l),uJahr.z*step(.34,fl));}
+ return alb;}`;
 const IGNF = 'float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}';
 
 function autoForm(d, fern, nr) {
@@ -85,18 +90,18 @@ async function naturLaden() {
   BAUM = B; MOD = M; blattTex = zw.map(b => tex(b, true, 4)); const A2C = Q.msaa > 0;
 
   // Nahe Bäume
-  const flug = 'attribute float ao;varying float vAo,vWeg;varying vec2 vTu;uniform float uBaumNah;';
+  const flug = 'attribute float ao;varying float vAo,vWeg;varying vec2 vTu;varying vec3 vSo;uniform float uBaumNah;';
   const weg = 'if(ign(gl_FragCoord.xy)>1.-smoothstep(.84,1.,vWeg))discard;';
   const holz = pbr({}, s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + flug).replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo=ao;vTu=uv;' + WIND);
     einsetzen(s, weg + ACHSEN + 'vec2 u=vTu*vec2(2.,.6);Stoff g=stoffG(17.,u,dFdx(u),dFdy(u));alb=g.f*1.5;ra=.9;gRaum=vAo;nW=normalize(N+T*g.n.x*.8);', IGNF + 'varying float vAo,vWeg;varying vec2 vTu;');
   }, 'holz');
   ARTEN.forEach((a, i) => {
-    const t = blattTex[[0, 1, 2, 3, 0, 0][i]], ton = BLATT.t[a];
+    const t = blattTex[[0, 1, 2, 3, 0, 0][i]], ton = BLATT.t[a], immer = { value: i === 3 ? 1 : 0 };
     const laub = pbr({ side: THREE.DoubleSide, alphaToCoverage: A2C }, s => {
-      s.uniforms.uBl = { value: t }; s.uniforms.uTon = { value: new THREE.Color(...ton) };
+      s.uniforms.uBl = { value: t }; s.uniforms.uTon = { value: new THREE.Color(...ton) }; s.uniforms.uImm = immer;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + flug).replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo=ao;vTu=uv;' + WIND + 'transformed+=normal*sin(uZeit*2.7+dot(position,vec3(3.1,2.3,4.7)))*.03;');
-      einsetzen(s, weg + `vec4 bl=texture2D(uBl,vTu);${A2C ? 'float al=smoothstep(.34,.34+max(fwidth(bl.a),.02),bl.a);if(al<=0.)discard;diffuseColor.a=al;' : 'if(bl.a<.42)discard;'}vec3 N=normalize(vWN),nW=N,em=vec3(0.),alb=bl.rgb*uTon*mix(.45,1.,vAo)*vColor;float ra=.62,me=0.;gRaum=mix(.5,1.,vAo);gSchatten=1.;gGlanz=.03;`, IGNF + 'varying float vAo,vWeg;varying vec2 vTu;uniform sampler2D uBl;uniform vec3 uTon;float gSchatten;');
+      einsetzen(s, weg + `vec4 bl=texture2D(uBl,vTu);float fl=fract(sin(dot(floor(vTu*9.),vec2(12.9898,78.233)))*43758.5453);if(uImm<.5&&(uJahr.y>.5?bl.g>bl.r*1.02:uJahr.x>.75&&fl>1.75-uJahr.x))discard;${A2C ? 'float al=smoothstep(.34,.34+max(fwidth(bl.a),.02),bl.a);if(al<=0.)discard;diffuseColor.a=al;' : 'if(bl.a<.42)discard;'}vec3 N=normalize(vWN),nW=N,em=vec3(0.),alb=laubjahr(bl.rgb*uTon*vColor,bl.rgb,vSo,uImm,fl)*mix(.45,1.,vAo);gSchnee=uImm>.5?1.:.55;float ra=.62,me=0.;gRaum=mix(.5,1.,vAo);gSchatten=1.;gGlanz=.03;`, IGNF + 'varying float vAo,vWeg;varying vec2 vTu;varying vec3 vSo;uniform float uImm;uniform sampler2D uBl;uniform vec3 uTon;float gSchatten;' + LAUBJAHR);
       s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');
     }, 'laub' + A2C, true);
     const G = B.arten[i].teile, max = i === 4 ? 420 : i === 5 ? Math.max(260, NAHE * 1.4 | 0) : 260;
@@ -105,19 +110,19 @@ async function naturLaden() {
 
   // Ferne Bäume als Tafeln mit acht Ansichten
   fernU = { uFf: { value: tex(ff, true, 4) }, uFn: { value: tex(fn, false, 2) }, uBr: { value: B.arten.map(a => new THREE.Vector2(a.br, a.bh || a.br * 2)) }, uTo: { value: ARTEN.map(a => new THREE.Vector3(...BLATT.t[a])) } };
-  const FV = 'attribute vec4 iA,iB;varying vec2 vU1,vU2;varying vec4 vF;varying vec3 vTo;uniform vec2 uBr[6];uniform vec3 uTo[6];';
+  const FV = 'attribute vec4 iA,iB;varying vec2 vU1,vU2;varying vec4 vF;varying vec3 vTo,vSo;uniform vec2 uBr[6];uniform vec3 uTo[6];';
   const FB = zu => `vec3 bp=iA.xyz+modelMatrix[3].xyz;vec2 r=normalize((${zu}).xz);int ar=int(iB.y);vec2 br=uBr[ar]*iA.w;vec3 transformed=iA.xyz+vec3(r.y,0.,-r.x)*position.x*br.x+vec3(0.,position.y*br.y*iB.w,0.);
     float k=(atan(r.x,r.y)-iB.x)/6.2831853*8.,k0=floor(k),lu=position.x*.5+.5;vF=vec4(k-k0,distance(cameraPosition.xz,bp.xz),iB.x,position.y);vec2 lv=vec2(lu*.984+.008,1.-(float(ar)+1.-position.y*.984-.008)/6.);vU1=vec2((mod(k0,8.)+lv.x)/8.,lv.y);vU2=vec2((mod(k0+1.,8.)+lv.x)/8.,lv.y);
-    vec3 f=vec3(fract(iB.z*7.),fract(iB.z*13.),fract(iB.z*29.));vTo=uTo[ar]*mix(vec3(.82,.88,.80),vec3(1.18,1.10,.92),f.x);`;
+    vec3 f=vec3(fract(iB.z*7.),fract(iB.z*13.),fract(iB.z*29.));vTo=uTo[ar]*mix(vec3(.82,.88,.80),vec3(1.18,1.10,.92),f.x);vSo=vec3(fract(sin(dot(floor(bp.xz*4.),vec2(12.9898,78.233)))*43758.5453),fract(sin(dot(floor(bp.xz*4.),vec2(39.346,11.135)))*24634.6345),ar==3?1.:0.);`;
   const fern = pbr({ side: THREE.DoubleSide, alphaToCoverage: A2C }, s => {
     Object.assign(s.uniforms, fernU); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + FV).replace('#include <begin_vertex>', FB('cameraPosition-bp'));
-    einsetzen(s, `float ig=ign(gl_FragCoord.xy);if(ig<=1.-smoothstep(.84,1.,vF.y/uBaumNah))discard;vec2 q=fract(ig*7.31+.13)<smoothstep(.25,.75,vF.x)?vU2:vU1;float lo=clamp(log2(vF.y*.012),0.,4.);vec4 bl=textureLod(uFf,q,lo);
+    einsetzen(s, `float ig=ign(gl_FragCoord.xy);if(ig<=1.-smoothstep(.84,1.,vF.y/uBaumNah))discard;vec2 q=fract(ig*7.31+.13)<smoothstep(.25,.75,vF.x)?vU2:vU1;float lo=clamp(log2(vF.y*.012),0.,4.);vec4 bl=textureLod(uFf,q,lo);float fl=fract(sin(dot(floor(q*vec2(420.,300.)),vec2(12.9898,78.233)))*43758.5453);bool kahl=uJahr.y>.5&&vSo.z<.5&&bl.g>bl.r*1.02;if(kahl){float zw=min(abs(rausch(q*vec2(560.,400.))-.5),abs(rausch(q*vec2(1150.,820.)+7.)-.5)*1.25);bl.a*=mix(smoothstep(.13,.05,zw),.36,smoothstep(.6,2.6,lo))*smoothstep(1.03,.45,vF.w);}
       ${A2C ? 'float al=smoothstep(.30,.62,bl.a*(1.+lo*.25));if(al<=.02)discard;diffuseColor.a=al;' : 'if(bl.a*(1.+lo*.25)<.45)discard;'}
-      vec3 o=normalize(textureLod(uFn,q,lo).rgb*2.-1.);float c=cos(vF.z),si=sin(vF.z);vec3 nW=vec3(o.x*c+o.z*si,o.y,-o.x*si+o.z*c),em=vec3(0.),alb=bl.rgb*vTo;float ra=.75,me=0.;gRaum=mix(.45,1.,smoothstep(.1,.8,vF.w));gGlanz=.02;`, IGNF + 'varying vec2 vU1,vU2;varying vec4 vF;varying vec3 vTo;uniform sampler2D uFf,uFn;uniform float uBaumNah;');
+      vec3 o=normalize(textureLod(uFn,q,lo).rgb*2.-1.);float c=cos(vF.z),si=sin(vF.z);vec3 nW=vec3(o.x*c+o.z*si,o.y,-o.x*si+o.z*c),em=vec3(0.),alb=kahl?vec3(.115,.095,.080)*(.8+.4*fl):laubjahr(bl.rgb*vTo,bl.rgb,vSo,vSo.z,fl);gSchnee=vSo.z>.5?.42:kahl?.45:0.;float ra=.75,me=0.;gRaum=mix(.45,1.,smoothstep(.1,.8,vF.w));gGlanz=.02;`, IGNF + 'varying vec2 vU1,vU2;varying vec4 vF;varying vec3 vTo,vSo;uniform sampler2D uFf,uFn;uniform float uBaumNah;' + LAUBJAHR);
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=vec3(0.,0.,1.);vec3 nonPerturbedNormal=normal;');
   }, 'fern' + A2C, true);
   const fernTiefe = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
-  fernTiefe.onBeforeCompile = s => { Object.assign(s.uniforms, U, fernU); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSonne;' + FV).replace('#include <begin_vertex>', FB('uSonne')); s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec2 vU1,vU2;varying vec4 vF;uniform sampler2D uFf;void main() {if(texture2D(uFf,vF.x>.5?vU2:vU1).a<.45)discard;'); };
+  fernTiefe.onBeforeCompile = s => { Object.assign(s.uniforms, U, fernU); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSonne;' + FV).replace('#include <begin_vertex>', FB('uSonne')); s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec2 vU1,vU2;varying vec4 vF;varying vec3 vSo;uniform vec4 uJahr;uniform sampler2D uFf;void main() {vec4 b=texture2D(uFf,vF.x>.5?vU2:vU1);if(b.a<.45||uJahr.y>.5&&vSo.z<.5&&b.g>b.r*1.02&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>.34)discard;'); };
   const tafel = new THREE.BufferGeometry(); tafel.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); tafel.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); tafel.setIndex([0, 1, 2, 0, 2, 3]);
   Object.assign(fernU, { mat: fern, tiefe: fernTiefe, tafel });
 
@@ -126,7 +131,7 @@ async function naturLaden() {
     s.uniforms.uAt = { value: at }; s.uniforms.uAm = { value: am };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 teil,iRoll;varying vec2 vTeil,vTu;varying vec3 vO,vOn;varying float vLi;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTeil=teil;vTu=uv;vO=position;vOn=normal;vLi=iRoll.y;if(teil.y>.5){float rc=cos(iRoll.x),rs=sin(iRoll.x);vTu=vec2(uv.x*rc-uv.y*rs,uv.x*rs+uv.y*rc);}'); // iRoll: Raddrehung und Licht, nur bei fahrenden Autos gesetzt
     einsetzen(s, `vec3 N=normalize(vWN),nW=N,em=vec3(0.),alb=vColor;float ra=.24,me=.25,ent=distance(cameraPosition,vWelt);gGlanz=.05;
-      if(vTeil.y>.5){float r=length(vTu),a=atan(vTu.y,vTu.x);float sp=smoothstep(.55,.35,abs(fract(a/1.2566+.5)-.5)*2.*(1.+r*.3));bool fe=r<.70;alb=fe?mix(vec3(.02),vec3(.55),max(sp,smoothstep(.60,.64,r))*step(.12,r)+step(r,.12)):vec3(.018);ra=fe?.32:.85;me=fe?.7:0.;gGlanz=.03;}
+      if(vTeil.y>.5){float r=length(vTu),a=atan(vTu.y,vTu.x);float sp=smoothstep(.55,.35,abs(fract(a/1.2566+.5)-.5)*2.*(1.+r*.3));bool fe=r<.70;alb=fe?mix(vec3(.02),vec3(.55),max(sp,smoothstep(.60,.64,r))*step(.12,r)+step(r,.12)):vec3(.018);gSchnee=0.;ra=fe?.32:.85;me=fe?.7:0.;gGlanz=.03;}
       else{vec3 n=normalize(vOn);float y=clamp(vO.y/2.05,0.,1.);vec2 q=vec2(-1.);if(abs(n.z)>.6)q=vec2((vO.x+2.6)/5.2,(1.-y)*.5);else if(n.x>.3)q=vec2((1.1-vO.z)/4.4,.5+(1.-y)*.5);else if(n.x<-.3)q=vec2(.5+(vO.z+1.1)/4.4,.5+(1.-y)*.5);
         if(q.x>=0.){vec2 u=vec2(clamp(q.x,.001,.999),1.-(vTeil.x+clamp(q.y,.001,.999))/3.);float lo=clamp(log2(ent*.22),0.,6.);vec3 c=textureLod(uAt,u,lo).rgb,m=textureLod(uAm,u,lo).rgb;alb=mix(c,vColor*c*4.4,smoothstep(.3,.7,m.r));if(m.g>.5){alb=vec3(.012,.016,.018);ra=.04;me=0.;gGlanz=.10;}else if(m.b>.5){ra=.12;me=0.;gGlanz=.08;bool br=vLi>1.5;float an=br?vLi-2.:vLi;if(n.x>.3)em=vec3(1.,.93,.78)*an*mix(1.2,5.,uNacht);else if(n.x<-.3)em=vec3(1.,.03,.015)*(an*.5+(br?2.2:0.));}else if(m.r<.5){ra=.6;me=0.;}}
         alb*=mix(.55,1.,smoothstep(.15,.75,vO.y))*mix(1.,.93,fbm(vO.xz*3.+vWelt.xz));gRaum=mix(.35,1.,smoothstep(.1,.7,vO.y));}
@@ -156,7 +161,7 @@ function grasBauen() {
       .replace('#include <begin_vertex>', `vec2 gg=iG.xy*uGr,gw=gg+uGr*floor((uGc-gg)/uGr+.5);float dm=texture2D(uGm,(gw-uGo)/${GF}.).r,df=distance(gw,uGc)/(uGr*.5);float gh=(dm<.12||iG.w>dm*1.7+.12)?0.:mix(.05,.30,smoothstep(.45,.95,dm))*(.65+.7*fract(iG.w*17.))*(1.-smoothstep(.72,1.,df));
       float gc=cos(iG.z),gs=sin(iG.z);vec3 lp=position;float br=1.+df*2.2;lp.xz*=mix(1.,br,.5);vec3 transformed=vec3(lp.x*gc-lp.z*gs,lp.y*gh,lp.x*gs+lp.z*gc);float wi=sin(uZeit*1.7+gw.x*.35+gw.y*.22)+.4*sin(uZeit*4.1+gw.x*1.3);transformed.xz+=vec2(.8,.6)*wi*.16*gh*lp.y*lp.y;
       vec2 dr=gw+transformed.xz-uRad.xz;float dl=length(dr);transformed.xz+=dr/max(dl,.01)*smoothstep(.45,.0,dl)*.2*lp.y;transformed.y*=mix(.35,1.,smoothstep(.1,.45,dl));transformed*=step(.001,gh);transformed+=vec3(gw.x,hoch(gw),gw.y);vTu=vec2(uv.x,uv.y);vHo=gh;`);
-    einsetzen(s, `vec3 N=vec3(0.,1.,0.),nW=normalize(mix(vec3(0.,1.,0.),vWN,.45)),em=vec3(0.);float r2=fbm(vWelt.xz*.045),r3=rausch(vWelt.xz*.35);vec3 alb=vec3(.078,.115,.026)*mix(vec3(.74,.66,.80),vec3(1.22,.92,1.05),r2)*mix(.86,1.12,r3)*mix(.55,1.55,vTu.y);float ra=.6,me=0.;gRaum=mix(.6,1.,vTu.y);gGlanz=.02;gF90=.1;`, 'varying vec2 vTu;varying float vHo;');
+    einsetzen(s, `vec3 N=vec3(0.,1.,0.),nW=normalize(mix(vec3(0.,1.,0.),vWN,.45)),em=vec3(0.);float r2=fbm(vWelt.xz*.045),r3=rausch(vWelt.xz*.35);vec3 alb=vec3(.078,.115,.026)*mix(vec3(.74,.66,.80),vec3(1.22,.92,1.05),r2)*mix(.86,1.12,r3)*mix(.55,1.55,vTu.y);float ra=.6,me=0.;alb*=mix(vec3(1.),vec3(1.10,.88,.80),uJahr.y)*mix(vec3(1.),vec3(.92,1.12,.80),uJahr.z*.8);gSchnee=0.;gRaum=mix(.6,1.,vTu.y);gGlanz=.02;gF90=.1;`, 'varying vec2 vTu;varying float vHo;');
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=vec3(0.,0.,1.);vec3 nonPerturbedNormal=normal;');
   }, 'gras', true);
   const M = new THREE.Mesh(g, m); M.frustumCulled = false; M.receiveShadow = true; szene.add(M); vorrat.gras = { m: M };

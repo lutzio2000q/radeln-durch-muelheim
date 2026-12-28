@@ -1,9 +1,11 @@
 'use strict';
 // Luftschiff vom Flughafen: startet tagsüber zu jeder vollen Stunde zu einer Runde über die Stadt und steht dazwischen am Ankermast. Die Uhr des Geräts bestimmt den Ort, deshalb sehen es alle in der Gruppe an derselben Stelle.
+// Am Computer kann man mitfliegen: dann startet es, wann man will, und kehrt danach zur Uhr zurück. Unterwegs lassen sich Luftbilder von heute bis 1926 einblenden (luftbild.js).
 const Luftschiff = (() => {
   const MAST = [880, 3215], HOCH = 325, TEMPO = 15, STEIGEN = 110, LANG = 58, DICK = 8.2, zyl = (a, b, l, x, y, z) => new THREE.CylinderGeometry(a, b, l, 10).rotateX(Math.PI / 2).translate(x, y, z);
   // Runde: Rhein-Ruhr-Zentrum, Heißen, Innenstadt, Styrum, Speldorf, Wasserbahnhof, Saarn, Mintard
   const bahn = new THREE.CatmullRomCurve3([MAST, [1950, 1300], [1900, -350], [100, -150], [-2500, 250], [-4400, -1450], [-5500, 800], [-3351, 1138], [-2900, 3700], [-1400, 5700], [150, 4700]].map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal'); bahn.arcLengthDivisions = 600;
+  const SCHNELL = [1, 3, 8], TUER = [0, -DICK - 1.78, -6]; const $ = id => document.getElementById(id); let spiel = {}, eigen = null, faktor = 0, steht = 0, melde = () => {}, warten = 0, sTempo = 0; const v = new THREE.Vector3(), fremd = new Map(); // eigen: Sekunde der eigenen Runde, null = nach der Uhr
   let g = null, rotoren = [], lichter = [], weg, dauer, boden; const p = new THREE.Vector3(), q = new THREE.Vector3(), weich = f => { f = Math.min(1, Math.max(0, f)); return f * f * (3 - 2 * f); };
 
   function huelle() {
@@ -22,14 +24,43 @@ const Luftschiff = (() => {
     for (const x of [-1, 1]) { dazu(zyl(.55, .4, 2.4, x * 4.6, -DICK + .7, -4), grau); dazu(new THREE.BoxGeometry(3.6, .16, .5).translate(x * 3, -DICK + .7, -4), grau); const r = dazu(new THREE.BoxGeometry(3.4, .22, .06), dunkel); r.position.set(x * 4.6, -DICK + .7, -2.7); rotoren.push(r); }
     for (const [f, x, y, z] of [['#ff2a1a', -DICK, 0, -6], ['#19ff5a', DICK, 0, -6], ['#ffffff', 0, 0, LANG / 2 + .2], ['#ff2a1a', 0, -DICK - 2.1, -7]]) { const l = dazu(new THREE.SphereGeometry(.35, 8, 6), new THREE.MeshBasicMaterial({ color: f })); l.position.set(x, y, z); lichter.push(l); }
     const mast = new THREE.Mesh(new THREE.CylinderGeometry(.18, .5, 11, 8).translate(0, 5.5, 0), grau); weg = bahn.getLength(); dauer = weg / TEMPO; bahn.getTangentAt(0, q); const l = Math.hypot(q.x, q.z); boden = H(...MAST); mast.position.set(MAST[0] + q.x / l * (LANG / 2 + .6), H(MAST[0] + q.x / l * 30, MAST[1] + q.z / l * 30), MAST[1] + q.z / l * (LANG / 2 + .6)); szene.add(g, mast);
+    if (!FERN) { bahn.getPointAt(0, p); g.rotation.set(0, -Math.atan2(q.x, -q.z), 0, 'YXZ'); const c = new THREE.BufferGeometry(), a = [], ix = [], y = boden + DICK + 2.6 + TUER[1]; for (const [u, w] of [[1.2, 0], [4.4, 1]]) for (const z of [-.8, .8]) { v.set(u, 0, TUER[2] + z).applyEuler(g.rotation).add(p); const h = H(v.x, v.z); a.push(v.x, w ? h + .03 : y, v.z, v.x, h - .3, v.z); } ix.push(0, 2, 4, 4, 2, 6, 0, 4, 1, 1, 4, 5, 2, 3, 6, 6, 3, 7, 0, 1, 2, 2, 1, 3); c.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); c.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(16), 2)); c.setIndex(ix); c.computeVertexNormals(); const r = new THREE.Mesh(c, dunkel); r.castShadow = r.receiveShadow = true; szene.add(r); for (const o of [...g.children]) o.layers.enable(1); } // Rampe zur Gondel
   }
   /** Ort zur Sekunde s nach der vollen Stunde; bei Nacht und Regen bleibt es am Mast */
   function stellen(s, zeit, dt = 0) {
-    const fliegt = zeit < 2 && s < dauer, m = fliegt ? s * TEMPO : 0, hoch = fliegt ? Math.min(weich(s / STEIGEN), weich((dauer - s) / STEIGEN)) : 0, f = Math.min(1, m / weg);
+    const fliegt = (zeit < 2 || eigen !== null) && s < dauer && s > 0, m = fliegt ? s * TEMPO : 0, hoch = fliegt ? Math.min(weich(s / STEIGEN), weich((dauer - s) / STEIGEN)) : 0, f = Math.min(1, m / weg);
     bahn.getPointAt(f, p); bahn.getTangentAt(f, q); g.position.set(p.x, boden + DICK + 2.6 + (HOCH - boden) * hoch + (fliegt ? Math.sin(s * .23) * 1.2 * hoch : 0), p.z);
     g.rotation.set(fliegt ? .16 * (weich((s - 4) / 25) * (1 - weich((s - STEIGEN + 25) / 25)) - weich((s - dauer + STEIGEN) / 25) * (1 - weich((s - dauer + 25) / 25))) : 0, -Math.atan2(q.x, -q.z), 0, 'YXZ');
     if (fliegt) for (const r of rotoren) r.rotation.z += dt * 23; for (const l of lichter) l.visible = zeit > 0; if (zeit > 0) lichter[3].visible = s % 1.4 < .2;
   }
-  function bild(dt, zeit) { if (!g) bauen(); stellen(Date.now() / 1000 % 3600, zeit, dt); }
-  return { bild, stellen, get ort() { return g && g.position; }, get dauer() { return dauer; } };
+  const ort = (x, y, z) => { v.set(x, y, z); g.updateMatrixWorld(); g.localToWorld(v); return [v.x, v.y, v.z]; }, kurs = () => -g.rotation.y, tag = () => Date.now() / 1000 % 3600;
+  const wagen = {
+    platz: () => [...ort(...TUER), kurs()], mitte: () => [g.position.x, g.position.y - 3, g.position.z, kurs()], blick: [[72, 16], [135, 40]], bug: () => ort(0, -DICK - 1.1, -13.4), neig: 7, auge: -11, tempo: () => sTempo,
+    titel: () => { const s = spiel.ortsteil(g.position.x, g.position.z); return ['Luftschiff', eigen > 0 ? s ? 'über ' + s : 'Rundflug' : 'Flughafen Essen/Mülheim']; }
+  };
+  const draussen = () => { const [x, , z] = ort(7.5, 0, TUER[2]), [a, , b] = ort(4.4, 0, TUER[2]); return [[x, H(x, z), z], [a, H(a, b) + .05, b]]; };
+  function einsteigen(R) { eigen = 0; faktor = 0; warten = 25; Fahrgast.ein(wagen, draussen(), R); melde('Willkommen an Bord des Luftschiffs'); }
+  function aussteigen() { Luftbild.aus(); steht = 90; Fahrgast.aus(draussen().reverse(), kurs() + Math.PI / 2, null); }
+  /** Unterwegs von Bord: weiter geht es auf der nächsten Straße darunter */
+  function landen() { const { x, z } = g.position; Luftbild.aus(); eigen = null; spiel.reisen(x, z, null); }
+  function bild(dt, zeit, R, faehrt, freunde, gas) {
+    if (!g) bauen(); const mit = !FERN && Fahrgast.dabei === wagen, sitzt = mit && Fahrgast.sitzt;
+    if (eigen !== null) {
+      const vor = eigen; if (sitzt && eigen === 0 && ((warten -= dt) < 0 || gas)) { eigen = .01; warten = 0; melde('Es geht los. Luftbilder: unten oder Taste J'); }
+      if (eigen > 0 && (sitzt || !mit)) eigen += dt * (mit ? SCHNELL[faktor] : 1); if (eigen >= dauer) { eigen = 0; faktor = 0; warten = 60; steht = 120; if (mit) melde('Flughafen Essen/Mülheim'); }
+      if (!mit && eigen === 0 && (steht -= dt) < 0 && (tag() >= dauer || zeit > 1)) eigen = null; if (vor > 0 && eigen === 0) Luftbild.setzen(0);
+    } else if (!mit && Luftbild.an) Luftbild.aus();
+    const x = g.position.x, z = g.position.z; stellen(eigen ?? tag(), zeit, dt); if (eigen === 0) for (const r of rotoren) r.rotation.z += dt * 5; if (dt) sTempo += (Math.min(125, Math.hypot(g.position.x - x, g.position.z - z) / dt) - sTempo) * Math.min(1, dt * 3);
+    if (FERN || !R) return;
+    if (mit) {
+      if (sitzt && eigen > 0) { const hoch = g.position.y - boden; if (hoch > 40) Luftbild.zeigen(dt, g.position.x, g.position.y, g.position.z); else Luftbild.aus(); Tun.biete(['Schneller', 'Noch schneller', 'Normales Tempo'][faktor], () => { faktor = (faktor + 1) % 3; melde(['Normales Tempo', 'Dreimal so schnell', 'Achtmal so schnell'][faktor]); }); }
+      else if (sitzt) { Luftbild.aus(); Tun.biete('Aussteigen · Flughafen', aussteigen); }
+    } else if (faehrt && !Fahrgast.dabei && Math.hypot(R.x - MAST[0], R.z - MAST[1]) < 45 && Math.abs(R.y - H(R.x, R.z)) < 3) {
+      if (!(eigen ?? (zeit < 2 && tag() < dauer ? tag() : 0))) Tun.biete('Mitfliegen · Luftschiff', () => einsteigen(R), 3); else if (eigen === null) Tun.biete('Luftschiff rufen', () => { eigen = Math.max(.01, dauer - 42); steht = 120; melde('Das Luftschiff ist gleich da'); }, 3);
+    }
+    $('b-landen').hidden = !(sitzt && eigen > 0); const da = new Set(); // Freunde, die gerade mitfliegen, sitzen in ihrem eigenen Luftschiff
+    for (const f of freunde || []) { if (f.y < H(f.x, f.z) + 25 || Math.hypot(f.x - g.position.x, f.z - g.position.z) < 40) continue; let F = fremd.get(f.id); if (!F) { F = g.clone(); szene.add(F); fremd.set(f.id, F); } F.rotation.set(0, -f.kurs, 0, 'YXZ'); v.set(...TUER).applyEuler(F.rotation); F.position.set(f.x - v.x, f.y - v.y, f.z - v.z); da.add(f.id); }
+    for (const [id, F] of fremd) F.visible = da.has(id);
+  }
+  return { bild, stellen, landen, melder: s => { spiel = s; melde = s.melde; Luftbild.melder(melde); }, get ort() { return g && g.position; }, get dauer() { return dauer; }, get eigen() { return eigen; }, set eigen(s) { eigen = s; }, get wagen() { return wagen; } };
 })();

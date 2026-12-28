@@ -18,13 +18,14 @@ const Klang = (() => {
     const braun = { b: puffer(5, d => { let v = 0; for (let i = 0; i < d.length; i++) { v = v * .996 + (Math.random() * 2 - 1) * .06; d[i] = v; } ende = nahtlos(d, 20000); }) }; braun.ende = ende;
     // Kies und Laub: viele einzelne Knackser
     const kies = puffer(3, d => { for (let n = 0; n < 1500; n++) { const o = Math.random() * d.length | 0, l = zz(.0006, .006) * sr, a = zz(.05, 1) ** 3, f = zz(900, 5200) / sr * 6.283; for (let i = 0; i < l * 4; i++) d[(o + i) % d.length] += a * Math.exp(-i / l) * Math.sin(i * f + n) * .8; } });
+    const blasen = puffer(4, d => { for (let n = 0; n < 420; n++) { const o = Math.random() * d.length | 0, f = zz(420, 1700), l = zz(.012, .045), a = zz(.1, 1) ** 2.2 * .5; let w = 0; for (let i = 0; i < l * sr * 3; i++) { w += f * (1 + i / (l * sr) * .18) / sr * 6.283; d[(o + i) % d.length] += a * Math.min(1, i / 40) * Math.exp(-i / (l * sr)) * Math.sin(w); } } });
     // Pflasterfugen: ein Meter Fahrt je Durchlauf bei 1 m/s, sechs Meter lang
     const fugen = puffer(6, d => { for (let m = 0; m < 6; m += zz(.10, .15)) { const o = m * sr | 0, a = zz(.35, 1), f = zz(85, 190); for (let i = 0; i < sr * .06; i++) d[(o + i) % d.length] += a * Math.exp(-i / (sr * .011)) * (Math.sin(i / sr * 6.283 * f) + (Math.random() - .5) * .5); } });
     const klacken = (jeM, schaerfe) => puffer(2, d => { const n = Math.round(jeM * 2); for (let k = 0; k < n; k++) { const o = k * d.length / n | 0, a = k % 2 ? 1 : .8; for (let i = 0; i < sr * .01; i++) d[(o + i) % d.length] += a * Math.exp(-i / (sr * schaerfe)) * (Math.random() * 2 - 1); } });
     schleife('wind', braun, filter('bandpass', 420, .5)); schleife('ohr', weiss, filter('bandpass', 900, .6)); schleife('reifen', weiss, filter('bandpass', 700, .9), filter('lowpass', 2600));
     schleife('kies', kies, filter('highpass', 500), filter('lowpass', 6500)); schleife('gras', weiss, filter('bandpass', 2600, .5)); schleife('fugen', fugen, filter('lowpass', 900));
     schleife('freilauf', klacken(11, .0011), filter('bandpass', 3900, 1.6)); schleife('kette', klacken(5, .002), filter('bandpass', 2300, 1.2)); schleife('bremse', weiss, filter('bandpass', 1900, 5));
-    schleife('regen', weiss, filter('highpass', 1400), filter('lowpass', 9000)); schleife('tropfen', kies, filter('highpass', 1800)); schleife('wasser', braun, filter('bandpass', 520, .6)); schleife('auto', braun, filter('bandpass', 240, .6)); schleife('auto2', weiss, filter('bandpass', 900, .5)); schleife('zug', braun, filter('bandpass', 330, .5)); for (const n of ['auto', 'auto2']) if (ac.createStereoPanner) { const L = laeufer[n], p = L.p = ac.createStereoPanner(); L.a.disconnect(); L.a.connect(p).connect(summe); } schleife('ferne', braun, filter('bandpass', 170, .5)); schleife('laub', weiss, filter('bandpass', 3300, .4));
+    schleife('regen', weiss, filter('highpass', 1400), filter('lowpass', 9000)); schleife('tropfen', kies, filter('highpass', 1800)); schleife('wasser', braun, filter('bandpass', 520, .6)); schleife('auto', braun, filter('bandpass', 240, .6)); schleife('auto2', weiss, filter('bandpass', 900, .5)); schleife('zug', braun, filter('bandpass', 330, .5)); for (const n of ['auto', 'auto2']) if (ac.createStereoPanner) { const L = laeufer[n], p = L.p = ac.createStereoPanner(); L.a.disconnect(); L.a.connect(p).connect(summe); } schleife('ferne', braun, filter('bandpass', 170, .5)); schleife('motor', klacken(17, .012), filter('lowpass', 210)); schleife('schraube', braun, filter('bandpass', 380, .7)); schleife('wehr', weiss, filter('bandpass', 620, .35), filter('lowpass', 2600)); schleife('bach', blasen, filter('highpass', 380), filter('lowpass', 3200)); schleife('laub', weiss, filter('bandpass', 3300, .4));
     schleife('grillen', puffer(2, d => { for (let k = 0; k < 6; k++) for (let j = 0; j < 4; j++) { const o = (k / 3 + j * .034 + (k & 1) * .02) * sr | 0; for (let i = 0; i < sr * .022; i++) d[(o + i) % d.length] += Math.sin(i / (sr * .022) * Math.PI) * Math.sin(i / sr * 6.283 * 4350) * .6; } }));
     hall = ac.createConvolver(); { const n = 1.1 * sr | 0, b = ac.createBuffer(2, n, sr); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sr * .16)); } hall.buffer = b; } const hg = ac.createGain(); hg.gain.value = .22; hall.connect(hg).connect(summe);
   }
@@ -113,6 +114,13 @@ const Klang = (() => {
   }
   /** Vorbeifahrende Autos (Stärke, Seite -1 bis 1) und Bahnen */
   function verkehr(l, seite, zug) { if (!ac || ac.state !== 'running') return; const n = Math.min(1, l); stell('auto', n * .30); stell('auto2', n * n * .10); stell('zug', Math.min(1, zug) * .32); for (const k of ['auto', 'auto2']) if (laeufer[k].p) dreh1(laeufer[k].p.pan, seite * .8); }
+  /** Schiffsdiesel und Schraubenwasser, l = 0 bis 1 */
+  function schiff(l) { if (!ac || ac.state !== 'running') return; stell('motor', l * .5, .3); stell('schraube', l * .22, .3); }
+  /** Rauschen eines Wehrs */
+  function rauschen(l) { if (!ac || ac.state !== 'running') return; stell('wehr', l * .3, .4); }
+  function plaetschern(l) { if (!ac || ac.state !== 'running') return; stell('bach', l * .2, .4); }
+  /** Schiffshorn */
+  function horn(weit) { if (!ac || aus || ac.state !== 'running') return; const z = platz(weit, 0), t = ac.currentTime + .05; for (const [f, a] of [[147, .13], [185, .10], [294, .04]]) laut(z, t, [[0, f * .97], [.12, f], [1.5, f]], 1.7, a, 'sawtooth', .07); }
   /** Ein wartendes Auto hupt kurz */
   function hupe(weit) { if (!ac || aus || ac.state !== 'running') return; const z = platz(weit, 0), t = ac.currentTime + .02; for (const s of [0, .26]) for (const f of [405, 510]) laut(z, t + s, [[0, f], [.16, f]], .2, .10, 'sawtooth', .01); }
   /** Mülltonne klappert: Deckel und Rollen */
@@ -133,5 +141,5 @@ const Klang = (() => {
   /** Aufzug: Gong an der Tür (0 gerufen, 1 angekommen) und leises Summen des Antriebs */
   function gong(art) { if (!wecken()) return; const t = ac.currentTime; (art ? [[0, 660], [.28, 523]] : [[0, 880]]).forEach(([d, f]) => laut(summe, t + d, [[0, f]], .7, .05)); }
   function summen(dauer) { if (!wecken()) return; for (const [f, a] of [[96, .035], [192, .014]]) laut(summe, ac.currentTime, [[0, f * .8], [.8, f], [Math.max(1, dauer - .7), f], [dauer, f * .75]], dauer, a, 'triangle', .4); }
-  return { gong, summen, wecken, staerke, klingel, bild, verkehr, bimmel, hupe, klappern, tuerklingel, boden, umschalten, rufen, schnurren, LAUTE, get an() { return !aus; }, get ac() { return ac; }, get summe() { return summe; }, get umwelt() { return umwelt; } };
+  return { schiff, rauschen, plaetschern, horn, gong, summen, wecken, staerke, klingel, bild, verkehr, bimmel, hupe, klappern, tuerklingel, boden, umschalten, rufen, schnurren, LAUTE, get an() { return !aus; }, get ac() { return ac; }, get summe() { return summe; }, get umwelt() { return umwelt; } };
 })();

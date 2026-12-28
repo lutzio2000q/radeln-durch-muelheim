@@ -16,7 +16,7 @@ const Tiere = (() => {
     else if(gk>2.5&&gk<3.5){dr(p_,objectNormal,C.xy,-w*iP.z);if(a>2)p_.yz=C.xy+(p_.yz-C.xy)*(1.+max(iP.z-.6,0.)*.62*w);float y=iQ.x*w,c=cos(y),s=sin(y);vec2 q=vec2(p_.x,p_.z-C.y);p_.xz=vec2(q.x*c-q.y*s,q.x*s+q.y*c+C.y);objectNormal.xz=vec2(objectNormal.x*c-objectNormal.z*s,objectNormal.x*s+objectNormal.z*c);}
     else if(gk>3.5){float e=length(vec3(p_.x,p_.yz-C.zw));dr(p_,objectNormal,C.zw,-w*iQ.y*(.55+e*1.6));if(a<3||a==5)p_.x+=sin(uZeit*2.1+iP.w*40.+e*7.)*e*.2*w;}
     if(a==6){if(gk>.5)p_=mix(p_,vec3(p_.x*.5,.05,p_.z*.3),iQ.w*w);p_.z*=1.-.2*iQ.w;}}`;
-  const FELL = `int q=int(vT.x+.5),a=q/8,t=q-a*8;float z=vT.y,u=vT.z,v=vT.w,fl=fbm(vO.xy*46.+vO.z*31.),f2=fbm(vO.zy*17.+z*37.);vec3 N=normalize(vWN),nW=N,em=vec3(0.),alb=vec3(.4);float ra=.9,me=0.;
+  const FELL = `int q=int(vT.x+.5),a=q/8,t=q-a*8;float z=vT.y,u=vT.z,v=vT.w,fl=fbm(vO.xy*46.+vO.z*31.),f2=fbm(vO.zy*17.+z*37.);gSchnee=0.;vec3 N=normalize(vWN),nW=N,em=vec3(0.),alb=vec3(.4);float ra=.9,me=0.;
     if(a<3){bool tux=z<.45,ge=z>=.45&&z<.62,ro=z>=.62&&z<.76,gr=z>=.76&&z<.84,dr=z>=.84&&z<.92;float str=smoothstep(.42,.62,abs(fract(v*13.+f2*.55)-.5)*2.);
       alb=tux||z>=.92?vec3(.0105,.0098,.0105):ge?mix(vec3(.030,.021,.014),vec3(.150,.105,.063),str):ro?mix(vec3(.235,.085,.022),vec3(.43,.20,.062),str):gr?vec3(.085,.092,.108):mix(vec3(.012),vec3(.34,.13,.03),step(.52,f2));
       float we=tux||dr?1.:ge||ro?step(.5,fract(floor(z*200.+.5)*.37)):0.;alb=mix(alb,vec3(.66,.645,.61),smoothstep(.34,.66,u+(fl-.5)*.22)*we);

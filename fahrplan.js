@@ -5,14 +5,17 @@ const Fahrplan = (() => {
   let D = null, muster = [], anHalt = new Map(), busfelder = new Set(), T0 = 0, listen = new Map();
 
   // ---------- Uhr: immer die Zeit in Deutschland, gleich wo das Gerät steht
-  let probe = null, diff = 0, gilt = 0; const amt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' });
+  let probe = null, diff = 0, gilt = 0, versatz = 0; const amt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' });
   /** { tag: Tage seit 1970, sek: Sekunden seit Mitternacht } */
   function jetzt() {
-    const ms = probe ?? Date.now(); if (ms >= gilt || ms < gilt - 6e4) { const p = {}; for (const e of amt.formatToParts(ms)) p[e.type] = +e.value; diff = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000; gilt = (Math.floor(ms / 6e4) + 1) * 6e4; }
+    const ms = (probe ?? Date.now()) + versatz; if (ms >= gilt || ms < gilt - 6e4) { const p = {}; for (const e of amt.formatToParts(ms)) p[e.type] = +e.value; diff = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000; gilt = (Math.floor(ms / 6e4) + 1) * 6e4; }
     const l = ms + diff, tag = Math.floor(l / TAG); return { tag, sek: (l - tag * TAG) / 1000 };
   }
   /** Nur für Prüfungen: feste Zeit, die mit dem Spiel weiterläuft */
   const uhr = ms => { probe = ms; gilt = 0; listen.clear(); }, takt = dt => { if (probe != null) probe += dt * 1000; };
+
+  /** Vorspulen an der Haltestelle, nur für Busse, Bahnen und Schiffe auf diesem Gerät */
+  const vor = sek => { versatz += sek * 1000; gilt = 0; naechstes = 0; };
 
   // ---------- Kalender: gilt ein Tagessatz an diesem Tag? Außerhalb der Daten zählt der Regeltag des Wochentags, Feiertage wie Sonntage
   function feiertag(tag) {
@@ -30,6 +33,10 @@ const Fahrplan = (() => {
   // ---------- Laden: Wegstücke zusammensetzen, Zeiten glätten
   async function laden() {
     try { D = await zaehlen(holen('fahrplan.json')); } catch (e) { console.warn('Ohne Fahrplan:', e.message); return; }
+    try { // Züge ohne Halt in Mülheim stehen in einer eigenen Datei und kommen hier dazu
+      const E = await holen('fernzuege.json'), v = [D.linien.length, D.ziele.length, D.tage.length, D.wege.length]; if (E.von !== D.von || E.bis !== D.bis) throw Error('gilt für andere Tage'); for (const k of ['linien', 'ziele', 'tage', 'wege']) D[k].push(...E[k]);
+      for (const [li, ziel, fahne, ids, teile, fahrten] of E.muster) D.muster.push([li + v[0], ziel + v[1], fahne, ids, teile.map(i => i + v[3]), fahrten.map(([d, g]) => [d, g.map(([s, ...a]) => [s + v[2], ...a])])]);
+    } catch (e) { console.warn('Ohne Fernzüge:', e.message); }
     T0 = Date.parse(D.von + 'T00:00Z') / TAG; D.dauer = Date.parse(D.bis + 'T00:00Z') / TAG - T0 + 1;
     const stuecke = D.wege.map(([f, tief]) => { let x = f[0], z = f[1]; const p = [[x / 10, z / 10]]; for (let i = 2; i < f.length; i += 2) p.push([(x += f[i]) / 10, (z += f[i + 1]) / 10]); return { p, tief }; });
     muster = D.muster.map(([li, ziel, fahne, ids, teile, fahrten], nr) => {
@@ -64,7 +71,7 @@ const Fahrplan = (() => {
   // ---------- Abfahrten
   /** Nächste Abfahrten an den Steigen ids: [{ linie, art, ziel, abruf, in: Sekunden, um: 'h:mm', tag }] */
   function abfahrten(ids, wieviele = 5, weit = 7200) {
-    if (!D) return []; const { tag, sek } = jetzt(), out = []; for (const g of [tag - 1, tag, tag + 1]) { liste(g); const v = (g - tag) * 86400; for (const h of ids) for (const [M, i] of anHalt.get(h) || []) { const letzte = i === M.ids.length - 1 && !M.weiter; if (letzte) continue; const k = i + (M.rein ? 1 : 0); for (const F of M.heute.get(g)) { const m = F.P.min[k] * 60 + F.t0 + v, ab = F.t0 + F.P.soll[k] + v - sek; if (ab < -5 || ab > weit) continue; out.push({ linie: M.linie, art: M.art, ziel: M.ziel, abruf: M.abruf, in: ab, um: (Math.floor(m / 3600) + 24) % 24 + ':' + String(m / 60 % 60).padStart(2, '0'), tag: Math.floor(m / 86400) }); } } }
+    if (!D) return []; const { tag, sek } = jetzt(), out = []; for (const g of [tag - 1, tag, tag + 1]) { liste(g); const v = (g - tag) * 86400; for (const h of ids) for (const [M, i] of anHalt.get(h) || []) { const letzte = i === M.ids.length - 1 && !M.weiter; if (letzte) continue; const k = i + (M.rein ? 1 : 0); for (const F of M.heute.get(g)) { const m = F.P.min[k] * 60 + F.t0 + v, ab = F.t0 + F.P.soll[k] + v - sek; if (ab < -5 || ab > weit) continue; out.push({ linie: M.linie, art: M.art, gleis: M.art === 2 ? D.halte[h][6] : '', tief: M.tief.some(([a, b]) => M.bei[i] > a && M.bei[i] < b), ziel: M.ziel, abruf: M.abruf, in: ab, um: (Math.floor(m / 3600) + 24) % 24 + ':' + String(m / 60 % 60).padStart(2, '0'), tag: Math.floor(m / 86400) }); } } }
     out.sort((a, b) => a.in - b.in); const da = new Set(); return out.filter(a => { const s = a.linie + a.ziel + a.um + a.tag; return !da.has(s) && da.add(s); }).slice(0, wieviele);
   }
   const linienAn = ids => { const m = new Map(); for (const h of ids) for (const [M, i] of anHalt.get(h) || []) if (i < M.ids.length - 1 || M.weiter) m.set(M.linie, M.art * -1000 + (parseInt(M.linie) || 5000 + (parseInt(M.linie.replace(/\D/g, '')) || 0)) + (M.abruf ? 5000 : 0)); return [...m].sort((a, b) => a[1] - b[1]).map(e => e[0]); };
@@ -100,7 +107,7 @@ const Fahrplan = (() => {
   const rein = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   function zeile(a) { const m = Math.floor(a.in / 60); return `<i style="background:${FARBE[a.art]}">${rein(a.linie)}</i><u>${rein(a.ziel.replace('Mülheim Hauptb', 'Hauptb'))}</u><em>${a.abruf ? 'Anruf ' + a.um : a.in < 40 ? 'jetzt' : m < 1 ? '1 min' : m < 30 ? m + ' min' : a.um}</em>`; }
   function anzeigen(R, t) {
-    if (!D || !box) return; const [d, h] = masten(R.x, R.z, 24)[0] || [99], nah = h && d < (feldAn === h ? 24 : 15) && Math.abs(h[2] - R.y) < 4 && Math.abs(R.v) < 9 ? h : null;
+    if (!D || !box) return; const [d, h] = masten(R.x, R.z, 24)[0] || [99], nah = h && !Fahrgast.dabei && d < (feldAn === h ? 24 : 15) && Math.abs(h[2] - R.y) < 4 && Math.abs(R.v) < 9 ? h : null;
     if (nah !== feldAn) { feldAn = nah; naechstes = 0; if (!nah) box.classList.remove('da'); } if (!nah) return; const her = document.getElementById('herkunft'), voll = her && !her.hidden && +her.style.opacity > 0; box.style.top = document.getElementById('schild').offsetHeight + 28 + (voll ? her.offsetHeight + 8 : 0) + 'px'; if (t < naechstes) return; naechstes = t + 5;
     const ids = nachbarn(nah[0]), hoch = innerHeight < 520, l = abfahrten(ids, hoch ? 3 : innerWidth < 520 ? 4 : 5, 5400), name = `<b>${rein(D.halte[nah[0][0]][0])}</b>`; let s;
     if (l.length) s = `${l[0].in > 2700 ? '<p>Gerade fährt hier wenig.</p>' : ''}<div>${l.map(zeile).join('')}</div>`; else { const [a] = abfahrten(ids, 1, 172800), { tag } = jetzt(); s = a ? `<p>${jetzt().sek < 18000 || jetzt().sek > 79200 ? 'Betriebsruhe in der Nacht.' : 'Zurzeit fährt hier nichts.'} Nächste Fahrt ${a.tag > 0 ? a.tag > 1 ? 'übermorgen' : 'morgen' : 'heute'} um ${a.um} Uhr:</p><div>${zeile({ ...a, in: 1e5 })}</div>` : anHalt.size && ids.some(i => anHalt.has(i)) ? '<p>In den nächsten Tagen fährt hier nichts.</p>' : '<p>Bürgerbus oder Schulbus: keine Zeiten im Fahrplan des Verkehrsverbunds.</p>'; }
@@ -109,5 +116,8 @@ const Fahrplan = (() => {
   /** Aufruf aus der Spielschleife */
   let schildTakt = 0; function bild(R, t) { if (!D) return; if (t > schildTakt || t < schildTakt - 9) { schildTakt = t + .4; schilder(R); anzeigen(R, t); } }
 
-  return { laden, bild, takt, uhr, jetzt, nahe, zeitAm, abfahrten, linienAn, busweg, punktBei, FARBE, get da() { return !!D; }, get halte() { return D ? D.halte : []; }, get muster() { return muster; }, get stand() { return D && D.stand; } };
+  /** Nächste oberirdische Abfahrt an dem Mast, an dem man gerade steht */
+  const hier = R => { let ids = feldAn && feldAn[0]; if (!ids && D) { const b = nehmen(D.halte.map((h, i) => [i, h[4] === 2 ? Math.hypot(h[1] / 10 - R.x, h[2] / 10 - R.z) : 1e9]), e => e[1]); if (b && b[1] < 110) { ids = nachbarn([b[0]]); const steig = ids.filter(i => { const h = D.halte[i], dx = R.x - h[1] / 10, dz = R.z - h[2] / 10, c = Math.cos(h[3] / 100), s = Math.sin(h[3] / 100); return Math.abs(dx * s - dz * c) < 9 && Math.abs(dx * c + dz * s) < 110; }), l = steig.length && abfahrten(steig, 1, 5400); if (l && l[0]) return l[0]; } } /* zuerst die Züge an diesem Bahnsteig */ return ids ? abfahrten(ids, 9, 5400).find(a => !a.abruf && !a.tief) || null : null; }; // am Bahnsteig steht kein Mast
+
+  return { laden, bild, takt, uhr, vor, hier, jetzt, feiertag, nahe, zeitAm, abfahrten, linienAn, busweg, punktBei, FARBE, /** Steige des Mastes, an dem man steht */ get mast() { return feldAn && feldAn[0]; }, get da() { return !!D; }, get halte() { return D ? D.halte : []; }, get muster() { return muster; }, get stand() { return D && D.stand; } };
 })();

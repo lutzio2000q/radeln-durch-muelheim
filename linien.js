@@ -35,10 +35,10 @@ const Linien = (() => {
 
   // ---------- Linienweg: jeder Meter mit Lage, Höhe und der Straße oder dem Gleis dort
   function stuecke(T) {
-    if (T.linienwege) return T.linienwege; const s = [], g = []; for (const w of T.wege) { const l = w.k >= BAHN ? g : w.k <= ZUFAHRT || w.k === FUSSZONE || w.k === RADWEG ? s : null; if (l) for (let i = 1; i < w.p.length; i++) { const [ax, az] = w.p[i - 1], dx = w.p[i][0] - ax, dz = w.p[i][1] - az, L = Math.hypot(dx, dz); if (L > .05) l.push([ax, az, dx / L, dz / L, L, w.h ? w.h[i - 1] : null, w.h ? w.h[i] : null, w]); } } return T.linienwege = { s, g };
+    if (T.linienwege) return T.linienwege; const s = [], g = []; for (const w of [...T.wege, ...(T.trogGleise || [])]) { const l = w.k >= BAHN ? g : w.k <= ZUFAHRT || w.k === FUSSZONE || w.k === RADWEG ? s : null; if (l) for (let i = 1; i < w.p.length; i++) { const [ax, az] = w.p[i - 1], dx = w.p[i][0] - ax, dz = w.p[i][1] - az, L = Math.hypot(dx, dz); if (L > .05) l.push([ax, az, dx / L, dz / L, L, w.h ? w.h[i - 1] : null, w.h ? w.h[i] : null, w]); } } return T.linienwege = { s, g };
   }
-  function finden(T, art, x, z, ux, uz, weit) { // nächstes Stück, das etwa in dieselbe Richtung läuft
-    let best = null, bd = weit; for (const e of stuecke(T)[art ? 'g' : 's']) { const vx = x - e[0], vz = z - e[1], f = Math.max(0, Math.min(e[4], vx * e[2] + vz * e[3])), d = Math.hypot(vx - e[2] * f, vz - e[3] * f); if (d > bd) continue; const c = Math.abs(ux * e[2] + uz * e[3]); if (c < .75) continue; const m = d + (1 - c) * 4 + (e[7].k === FUSSZONE || e[7].k === RADWEG ? 1 : 0); if (m < bd) { bd = m; best = [e, f]; } } return best;
+  function finden(T, art, x, z, ux, uz, weit, trog) { // nächstes Stück, das etwa in dieselbe Richtung läuft
+    let best = null, bd = weit; for (const e of stuecke(T)[art ? 'g' : 's']) { if (trog && e[7].innen == null) continue; const vx = x - e[0], vz = z - e[1], f = Math.max(0, Math.min(e[4], vx * e[2] + vz * e[3])), d = Math.hypot(vx - e[2] * f, vz - e[3] * f); if (d > bd + .4) continue; const c = Math.abs(ux * e[2] + uz * e[3]); if (c < .75) continue; const m = d + (1 - c) * 4 + (e[7].k === FUSSZONE || e[7].k === RADWEG ? 1 : 0) - (e[7].innen != null ? .4 : 0); if (m < bd) { bd = m; best = [e, f]; } } return best;
   }
   class Weg {
     constructor(M) { this.M = M; this.t = new Map(); this.alt = null; }
@@ -46,11 +46,13 @@ const Linien = (() => {
     m(i) {
       const da = this.t.get(i); if (da) return da; const M = this.M, s = Math.max(0, Math.min(M.lang, i)); let [x, z, ux, uz] = Fahrplan.punktBei(M, s), tief = 0; for (const [a, b] of M.tief) if (s > a && s < b) tief = Math.max(tief, Math.min(s - a < 1 && a < 1 ? 99 : s - a, b > M.lang - 1 ? 99 : b - s));
       if (M.art === 0) { let sx = 0, sz = 0; for (const e of [-3, -1.5, 0, 1.5, 3]) { const p = Fahrplan.punktBei(M, Math.max(0, Math.min(M.lang, s + e))); sx += p[0]; sz += p[1]; } const a = Fahrplan.punktBei(M, Math.max(0, s - 3)), b = Fahrplan.punktBei(M, Math.min(M.lang, s + 3)), l = Math.hypot(b[0] - a[0], b[1] - a[1]); x = sx / 5; z = sz / 5; if (l > .5) { ux = (b[0] - a[0]) / l; uz = (b[1] - a[1]) / l; } }
-      const T = kachelBei(x, z), fertig = T && T.fertig && T.wege, g = fertig && !(tief && M.art) ? finden(T, M.art, x, z, ux, uz, M.art ? 1.6 : tief ? 1.5 : 4) : null; if (g && !M.art) tief = 0; // Unterführungen gibt es im Spiel, lange Tunnel nicht
+      const T = kachelBei(x, z), fertig = T && T.fertig && T.wege, g = fertig && !(tief > 24 && M.art) ? finden(T, M.art, x, z, ux, uz, M.art ? 1.6 : tief ? 1.5 : 4, tief && M.art) : null; if (g && !M.art) tief = 0; // Unterführungen gibt es im Spiel, lange Tunnel nicht
       const r = { x, z, ux, uz, h: null, k: WOHN, b: 6, einbahn: 0, T, tief, treffer: !!g };
-      if (g) { const [e, f] = g; r.h = e[5] != null ? e[5] + (e[6] - e[5]) * f / e[4] : null; r.k = e[7].k; r.b = e[7].b; r.einbahn = e[7].einbahn; if (M.art) { r.x = e[0] + e[2] * f; r.z = e[1] + e[3] * f; } } else if (this.alt && M.art === 0) { r.k = this.alt.k; r.b = this.alt.b; r.einbahn = this.alt.einbahn; r.h = this.alt.h; }
+      if (g) { const [e, f] = g; r.h = e[5] != null ? e[5] + (e[6] - e[5]) * f / e[4] : null; r.k = e[7].k; r.b = e[7].b; r.innen = e[7].innen; r.einbahn = e[7].einbahn; if (M.art) { r.x = e[0] + e[2] * f; r.z = e[1] + e[3] * f; } } else if (this.alt && M.art === 0) { r.k = this.alt.k; r.b = this.alt.b; r.einbahn = this.alt.einbahn; r.h = this.alt.h; }
       if (M.art === 0 && fertig) r.gleise = this.gleise(T, r);
-      if (M.art) r.y = (r.h ?? H(r.x, r.z)) + (M.art === 1 ? .13 : .3) - Math.min(7, tief * .13); if (g) this.alt = r; if (fertig) { this.t.set(i, r); if (this.t.size > 420) for (const k of this.t.keys()) if (Math.abs(k - i) > 200) this.t.delete(k); } return r;
+      if (M.art) r.y = r.h != null ? r.h + (M.art === 1 ? .13 : .3) : H(r.x, r.z) - Math.min(7, tief * .13) + (M.art === 1 ? .13 : .3);
+      let sicher = fertig; if (M.art && tief > 0 && tief < 60 && !g) { const [a, b] = M.tief.find(([a, b]) => s > a && s < b); for (let q = Math.floor(Math.min(16, tief - 1, (b - a) / 2)); q > -4; q--) { const e = this.m(Math.round(s - a <= b - s ? a + q : b - q)); if (!e.T?.fertig) sicher = false; if (e.treffer) { if (e.innen != null) r.y = e.y; break; } } } // weiter drinnen bleibt es auf der Höhe des Tunnelanfangs
+      if (g) this.alt = r; if (sicher) { this.t.set(i, r); if (this.t.size > 420) for (const k of this.t.keys()) if (Math.abs(k - i) > 200) this.t.delete(k); } return r;
     }
     /** Straßenbahngleise längs der Straße: [eigenes Gleis, Gegengleis] als Abstand nach rechts von der Straßenmitte, sonst null */
     gleise(T, r) {

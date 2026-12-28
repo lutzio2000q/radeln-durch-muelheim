@@ -122,7 +122,7 @@ const Sport = (() => {
   const tornetz = (b, h, t) => netz([[[t * .42, h, -b], [t * .42, h, b], [t, .03, b], [t, .03, -b]], [[0, h, -b], [0, h, b], [t * .42, h, b], [t * .42, h, -b]], ...[-b, b].map(z => [[0, 0, z], [t, 0, z], [t * .42, h, z], [0, h, z]])]);
   const maschen = (name, weite, faden, farbe) => pbr({ side: THREE.DoubleSide }, s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vTu;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTu=uv;');
-    einsetzen(s, `vec2 q=vTu/${weite},w=max(fwidth(q),vec2(1e-4)),d=abs(fract(q)-.5),b=vec2(${faden}/${weite}*.5);vec2 k=clamp((b-(.5-d))/w+.5,0.,1.)*min(vec2(1.),2.*b/w);float de=1.-(1.-k.x)*(1.-k.y);if(de<=ign(gl_FragCoord.xy)*.98+.01)discard;vec3 N=normalize(vWN),nW=N,em=vec3(0.),alb=vec3(${farbe});float ra=.8,me=0.;gGlanz=.02;`, IGNF + 'varying vec2 vTu;');
+    einsetzen(s, `gSchnee=0.;vec2 q=vTu/${weite},w=max(fwidth(q),vec2(1e-4)),d=abs(fract(q)-.5),b=vec2(${faden}/${weite}*.5);vec2 k=clamp((b-(.5-d))/w+.5,0.,1.)*min(vec2(1.),2.*b/w);float de=1.-(1.-k.x)*(1.-k.y);if(de<=ign(gl_FragCoord.xy)*.98+.01)discard;vec3 N=normalize(vWN),nW=N,em=vec3(0.),alb=vec3(${farbe});float ra=.8,me=0.;gGlanz=.02;`, IGNF + 'varying vec2 vTu;');
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');
   }, name);
   const SCHAUKEL = [...[-1.9, 1.9].flatMap(x => [stab([x, 0, -.95], [x, 2.35, 0], .045, HO, HOLZ), stab([x, 0, .95], [x, 2.35, 0], .045, HO, HOLZ)]), stab([-2.05, 2.35, 0], [2.05, 2.35, 0], .05, HO, HOLZ)];

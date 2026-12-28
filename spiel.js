@@ -23,6 +23,7 @@ function planMalen(ueb) {
 function ferne(ueb) {
   const f = Math.round(100 / HR), n = Math.ceil((HN - 1) / f), m = Math.ceil((HM - 1) / f), p = [], u = [], ix = [], b = (HN - 1) * HR, h = (HM - 1) * HR;
   for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const x = HX + Math.min(i * f, HN - 1) * HR, z = HZ + Math.min(j * f, HM - 1) * HR; p.push(x, H(x, z) - 3, z); u.push((x - HX) / b, 1 - (z - HZ) / h); if (i && j) { const D = j * (n + 1) + i, C = D - 1, B = D - n - 1, A = B - 1; ix.push(A, C, B, B, C, D); } }
+  const tr = ueb.find(e => e[0] === 'troege')?.[1] || [], w = f * HR; for (let t = 0; t < tr.length; t += 4) for (let j = Math.floor((tr[t + 1] - HZ) / w); j <= Math.ceil((tr[t + 3] - HZ) / w); j++) for (let i = Math.floor((tr[t] - HX) / w); i <= Math.ceil((tr[t + 2] - HX) / w); i++) { const k = (j * (n + 1) + i) * 3; if (p[k + 1] != null) p[k + 1] = H(p[k], p[k + 2]) - 11; } // unter den Gleiströgen tiefer, sonst schaute es darin heraus
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals();
   const c = leinwand(2048, 2048, k => {
     const N = 2048, zug = p => { k.beginPath(); for (let i = 0; i < p.length; i += 2) k[i ? 'lineTo' : 'moveTo']((p[i] - HX) / b * N, (p[i + 1] - HZ) / h * N); }; k.lineCap = k.lineJoin = 'round';
@@ -31,8 +32,8 @@ function ferne(ueb) {
     strich('wohn', '#7d705f', 9); strich('wohn', '#53632f', 4); mal('wald', '#2f4319'); mal('wasser', '#2b3a33'); strich('strasse', '#4d4f50', 2.5); strich('autobahn', '#55585a', 4);
   });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  const mat = pbr({ map: t, roughness: .95 }, s => { s.uniforms.uSicht = { value: SICHT * .8 }; s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uSicht;void main() {').replace('#include <map_fragment>', 'if(distance(vWelt.xz,uRad.xz)<uSicht)discard;\n#include <map_fragment>\ndiffuseColor.rgb*=mix(.75,1.2,fbm(vWelt.xz*.02));'); }, 'ferne');
-  const M = new THREE.Mesh(g, mat); M.frustumCulled = false; szene.add(M);
+  const nah = { value: SICHT * .8 }, mat = pbr({ map: t, roughness: .95 }, s => { s.uniforms.uSicht = nah; s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uSicht;void main() {').replace('#include <map_fragment>', 'if(distance(vWelt.xz,uRad.xz)<uSicht)discard;\n#include <map_fragment>\ndiffuseColor.rgb*=mix(.75,1.2,fbm(vWelt.xz*.02));\n{float gr=smoothstep(.0,.05,diffuseColor.g-max(diffuseColor.r,diffuseColor.b)),wa=smoothstep(.0,.06,diffuseColor.b-diffuseColor.g);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*mix(vec3(1.),vec3(1.5,.95,.65),max(uJahr.x,uJahr.y*.7)),gr);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.545,.60,.68)*mix(1.,.55,gr*fbm(vWelt.xz*.05)),uJahr.w*.9*(1.-wa));}'); }, 'ferne');
+  const M = new THREE.Mesh(g, mat); M.frustumCulled = false; M.name = 'ferne'; M.userData.sicht = nah; szene.add(M);
 }
 const imVieleck = (p, x, z) => { let d = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if (p[i + 1] > z !== p[j + 1] > z && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) d = !d; return d; };
 const RANDSTREIFEN = 460; // so weit reicht die Karte über die Stadtgrenze hinaus (450 m in 1_auslesen.py), die Brücken dort sollen ganz befahrbar sein
@@ -95,7 +96,7 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (!faehrt) return Menue.taste(e); if (e.key === 'Escape') return anhalten();
   if (TASTE[e.code]) { tasten.add(TASTE[e.code]); e.preventDefault(); if (document.activeElement !== document.body) document.activeElement.blur(); return; }
-  if (e.repeat) return; if (e.code === 'KeyM') e.preventDefault(); ({ KeyM: planAuf, KeyC: kameraWechsel, KeyG: grafikWechsel, KeyL: zeitWechsel, KeyB: klingeln, KeyN: tonWechsel, KeyR: zurueck, KeyT: Mit.auf, KeyE: Tun.los }[e.code] || (() => {}))();
+  if (e.repeat) return; if (e.code === 'KeyM') e.preventDefault(); ({ KeyM: planAuf, KeyC: kameraWechsel, KeyG: grafikWechsel, KeyL: zeitWechsel, KeyB: klingeln, KeyN: tonWechsel, KeyR: zurueck, KeyT: Mit.auf, KeyE: Tun.los, KeyJ: Luftbild.weiter }[e.code] || (() => {}))();
 });
 addEventListener('keyup', e => tasten.delete(TASTE[e.code])); addEventListener('blur', () => { tasten.clear(); tipp.gas = tipp.bremse = false; tipp.lenk = 0; });
 if (FERN) document.body.classList.add('tippen');
@@ -108,13 +109,13 @@ function zeitWechsel() { const z = (zeit + 1) % ZEITEN.length; tageszeit(z).then
 function klingeln() { laeuten(1); Leben.klingeln(); Tiere.klingeln(); Mit.ruf({ a: 'klingel' }); }
 const laeuten = Klang.klingel;
 function tonWechsel() { const an = Klang.umschalten(); melde(an ? 'Ton eingeschaltet' : 'Ton ausgeschaltet'); }
-function kameraWechsel() { kameraArt = (kameraArt + 1) % 3; merk.setz('radkamera', kameraArt); melde(['Kamera hinter dem Rad', 'Kamera weiter weg', 'Blick über den Lenker'][kameraArt]); }
+function kameraWechsel() { kameraArt = (kameraArt + 1) % 3; merk.setz('radkamera', kameraArt); melde(Fahrgast.dabei ? ['Kamera hinter dem Fahrzeug', 'Kamera weiter weg', 'Blick nach vorn'][kameraArt] : ['Kamera hinter dem Rad', 'Kamera weiter weg', 'Blick über den Lenker'][kameraArt]); }
 
 // ---------- Fahren
 const R = { x: 0, z: 0, y: 0, hub: 0, kurs: Math.PI / 2, v: 0, lenk: 0, neig: 0, nick: 0, weg: 0, wo: 0, stoesse: 0, gleitet: 0, klemmt: 0 };
-function stellen(x, z, kurs, h) { Aufzug.abbrechen(); R.x = x; R.z = z; R.v = 0; R.lenk = R.neig = 0; if (kurs != null) R.kurs = kurs; R.y = h ?? H(x, z); R.hub = 0; kamKurs = R.kurs; kamPos = null; }
+function stellen(x, z, kurs, h) { Aufzug.abbrechen(); Fahrgast.abbrechen(); R.x = x; R.z = z; R.v = 0; R.lenk = R.neig = 0; if (kurs != null) R.kurs = kurs; R.y = h ?? H(x, z); R.hub = 0; kamKurs = R.kurs; kamPos = null; }
 function zurueck() { const w = naechsterWeg(R.x, R.z, w => w.k > AUTOBAHN && w.k < BAHN && w.k !== TREPPE); if (w) stellen(w.x, w.z, Math.abs(dreh(w.kurs - R.kurs)) > Math.PI / 2 ? w.kurs + Math.PI : w.kurs, w.h); }
-const frei = (x, z) => { if (Verkehr.blockt(x, z, R.y) || Aufzug.blockt(x, z) || Buedchen.blockt(x, z, R.y) || Promenade.blockt(x, z, R.y)) return false; const u = untergrund(x, z), f = fahrflaeche(x, z, R.y); if (R.deck && R.y > H(x, z) + .85 && (!f.deck && !(R.y < f.y + .95 && wegHier(x, z) && wegHier(R.x, R.z)) || f.y < R.y - .9 && !(f.treppe != null && f.y > R.y - 2.6 && Math.cos(f.treppe - R.kurs) > .4))) return false; /* Geländer, auch über der Treppe nebenan; vom Rand auf den Weg, auf dem man ohnehin fährt, geht es hinunter, nur in Treppenrichtung geht es hinunter */ if (f.deck && f.y > H(x, z) + 2.5) return true; if (u === 'wasser' && !f.deck) { if (Math.abs(R.v) > 1) melde('Da geht es ins Wasser'); return false; } return u !== 'haus' && ((f.deck ? f.mitte : wegHier(x, z)) || !imDamm(x, z, f.y)); };
+const frei = (x, z) => { if (Verkehr.blockt(x, z, R.y) || Aufzug.blockt(x, z) || Buedchen.blockt(x, z, R.y) || Promenade.blockt(x, z, R.y)) return false; const u = untergrund(x, z), f = fahrflaeche(x, z, R.y); if (f.trog ? Math.abs(f.y - R.y) > .9 : R.trog && f.y > R.y + .9) return false; /* Wand eines Gleistrogs */ if (R.deck && R.y > H(x, z) + .85 && (!f.deck && !(R.y < f.y + .95 && wegHier(x, z) && wegHier(R.x, R.z)) || f.y < R.y - .9 && !(f.treppe != null && f.y > R.y - 2.6 && Math.cos(f.treppe - R.kurs) > .4))) return false; /* Geländer, auch über der Treppe nebenan; vom Rand auf den Weg, auf dem man ohnehin fährt, geht es hinunter, nur in Treppenrichtung geht es hinunter */ if (f.deck && f.y > H(x, z) + 2.5) return true; if (u === 'wasser' && !f.deck) { if (Math.abs(R.v) > 1) melde('Da geht es ins Wasser'); return false; } return u !== 'haus' && ((f.deck ? f.mitte : wegHier(x, z)) || !imDamm(x, z, f.y)); };
 let warnung = 0;
 /** Wer am Geländer oder an einer Wand entlangrutscht und trotzdem eine Sekunde lang voll dagegen lenkt, will umdrehen: abbremsen und das Rad auf der Stelle herumheben, bis der Weg frei ist. */
 const U0 = { seite: 0, t: 0, kurs: 0, streift: false, dreht: 0 };
@@ -126,6 +127,7 @@ function umsetzen(dt, gas) {
 }
 function fahren(dt) {
   if (Aufzug.schritt(dt, R)) return;
+  if (Fahrgast.schritt(dt, R, klemm((tasten.has('rechts') ? 1 : 0) - (tasten.has('links') ? 1 : 0) + tipp.lenk, -1, 1))) return;
   const t = tasten, gas = t.has('vor') || tipp.gas, kraft = t.has('kraft'), brems = t.has('bremse') || tipp.bremse || t.has('rueck');
   const ziel = klemm((t.has('rechts') ? 1 : 0) - (t.has('links') ? 1 : 0) + tipp.lenk, -1, 1); R.lenk += (ziel - R.lenk) * Math.min(1, dt * 5);
   const fx = Math.sin(R.kurs), fz = -Math.cos(R.kurs), belag = R.deck ? 'strasse' : untergrund(R.x, R.z);
@@ -149,7 +151,7 @@ function fahren(dt) {
   if ((R.klemmt -= dt) > 0 && (gas || t.has('rueck') || tipp.bremse)) R.kurs = dreh(R.kurs + R.lenk * 1.5 * dt); // vor der Wand das Rad umsetzen
   if (vonGrenze(x, z) > RANDSTREIFEN && vonGrenze(x, z) > vonGrenze(R.x, R.z)) { x = R.x; z = R.z; R.v *= .5; R.klemmt = .5; if (performance.now() > warnung) { warnung = performance.now() + 3000; melde('Hier hört Mülheim auf'); } }
   const s = Math.hypot(x - R.x, z - R.z); R.weg += s; R.x = x; R.z = z;
-  const f = fahrflaeche(x, z, R.y); R.deck = f.deck; const soll = f.y + (belag === 'strasse' ? .11 : .02); R.y += (soll - R.y) * Math.min(1, dt * (Math.abs(soll - R.y) > .5 ? 9 : 22)); R.hub += (platteUeber(x, z, f.y) - R.hub) * Math.min(1, dt * 9); if (R.hub < .005) R.hub = 0;
+  const f = fahrflaeche(x, z, R.y); R.deck = f.deck; R.trog = f.trog; const soll = f.y + (belag === 'strasse' ? .11 : .02); R.y += (soll - R.y) * Math.min(1, dt * (Math.abs(soll - R.y) > .5 ? 9 : 22)); R.hub += (platteUeber(x, z, f.y) - R.hub) * Math.min(1, dt * 9); if (R.hub < .005) R.hub = 0;
   R.neig += (klemm(-Math.atan(R.v * rate / 9.81), -.6, .6) - R.neig) * Math.min(1, dt * 7); R.nick += (Math.atan(steig) - R.nick) * Math.min(1, dt * 9); R.steht = Math.abs(R.v) < .3;
   R.brems = brems; R.tritt = gas ? (kraft ? 1.35 : 1.15) : 0; rad.treten(gas ? Math.max(R.v, 1) * dt * (kraft ? 1.35 : 1.15) : 0, R.v * dt / .345, -R.lenk * .5 / (1 + Math.abs(R.v) * .25)); if (belag !== 'strasse') rad.koerper.position.y = Math.sin(R.weg * 9) * .008 * Math.min(1, w / 3); else rad.koerper.position.y = 0;
 }
@@ -161,6 +163,7 @@ function kamera(dt, t) {
     kam.up.set(0, 1, 0); kam.position.set(R.x + c * kreis, 0, R.z + s * kreis); kam.position.y = Math.max(H(kam.position.x, kam.position.z), R.y) + 1.4 + kreis * .25; kam.lookAt(R.x, R.y + 1.6, R.z); kam.setViewOffset(innerWidth, innerHeight, hoch ? 0 : -innerWidth * .19, hoch ? innerHeight * .31 : 0, innerWidth, innerHeight); return;
   }
   if (kam.view && kam.view.enabled) kam.clearViewOffset();
+  { const a = Fahrgast.kamera(dt, kameraArt, kam.position.toArray()); if (a) { rad.koerper.visible = true; kam.up.set(0, 1, 0); kam.position.set(a.x, a.y, a.z); kam.lookAt(blick.set(a.bx, a.by, a.bz)); kamKurs = R.kurs; kamPos = null; return; } }
   if (kameraArt === 2) { const s = Math.sin(R.kurs), c = -Math.cos(R.kurs); kam.position.set(R.x - s * .2, R.y + R.hub + 1.55, R.z - c * .2); kam.up.set(0, 1, 0); kam.lookAt(R.x + s * 10, R.y + R.hub - 1.2 + Math.tan(R.nick) * 10, R.z + c * 10); kam.rotateZ(R.neig * .5); return; }
   { const a = Aufzug.kamera(); if (a) { soll.set(a.x, R.y + a.y, a.z); if (!kamPos) kamPos = soll.clone(); kamPos.lerp(soll, Math.min(1, dt * 2.6)); kamPos.y = Math.max(kamPos.y, H(kamPos.x, kamPos.z) + 1); kam.up.set(0, 1, 0); kam.position.copy(kamPos); kam.lookAt(blick.set(R.x, R.y + 1.2, R.z)); kamKurs = R.kurs; return; } }
   kamKurs += dreh(R.kurs - kamKurs) * Math.min(1, dt * 3.2); let l = kameraArt ? 11 : 4.6 + Math.abs(R.v) * .09; const s = Math.sin(kamKurs), c = -Math.cos(kamKurs);
@@ -179,6 +182,7 @@ function kamera(dt, t) {
 const adressen = new Map(); // Straße -> [[Nummer, x, z], …], kommt nach dem Start
 const gezeigt = new Set(); let strasse = '', hTimer;
 function ortAnzeigen() {
+  if (Fahrgast.dabei) { const [n, u] = Fahrgast.dabei.titel(); strasse = n; $('strasse').textContent = n; $('teil').textContent = u; $('herkunft').style.opacity = 0; return; }
   const w = naechsterWeg(R.x, R.z, w => w.n && w.k < BAHN && (R.deck ? !!w.h : !w.h || w.h[0] < R.y + 3), 28); let n = w ? w.w.n : 'Abseits der Straßen'; if (Math.hypot(R.x, R.z) < 28) n = 'Heißener Marktplatz';
   let nr = '', bd = 1600; if (n !== 'Heißener Marktplatz' && w && w.w.k <= ZUFAHRT) for (const q of adressen.get(n) || []) { const d = (q[1] - R.x) ** 2 + (q[2] - R.z) ** 2; if (d < bd) { bd = d; nr = q[0]; } } // nur Häuser dieser Straße
   const teil = teile.find(t => imVieleck(t.p, R.x, R.z)); $('teil').textContent = (teil ? teil.n : 'Hinter der Stadtgrenze') + (nr ? ` · nahe Hausnummer ${nr}` : '');
@@ -201,14 +205,15 @@ function minikarte() {
 const plan = { x: 0, z: 0, s: .2 }, G = $('gross'), gg = G.getContext('2d');
 function planZeichnen() {
   const d = Math.min(devicePixelRatio, 2), W = G.clientWidth, Hh = G.clientHeight; if (!W) return; G.width = W * d; G.height = Hh * d; const g = gg; g.setTransform(d, 0, 0, d, 0, 0);
-  const k = (x, z) => [W / 2 + (x - plan.x) * plan.s, Hh / 2 + (z - plan.z) * plan.s]; g.fillStyle = '#cdd5bd'; g.fillRect(0, 0, W, Hh); g.imageSmoothingQuality = 'high'; const [a, b] = k(...P0); g.drawImage(planBild, a, b, planBild.width / PS * plan.s, planBild.height / PS * plan.s); Radnetz.stadtplan(g, k, plan.s, W, Hh);
+  const k = (x, z) => [W / 2 + (x - plan.x) * plan.s, Hh / 2 + (z - plan.z) * plan.s]; g.fillStyle = '#cdd5bd'; g.fillRect(0, 0, W, Hh); g.imageSmoothingQuality = 'high'; const [a, b] = k(...P0); if (!Planbild.malen(g, plan, W, Hh, d)) g.drawImage(planBild, a, b, planBild.width / PS * plan.s, planBild.height / PS * plan.s); const heute = !Planbild.frueher; if (heute) Radnetz.stadtplan(g, k, plan.s, W, Hh);
   g.textAlign = 'center'; g.lineJoin = 'round'; const text = (n, x, z, f, c) => { const [u, v] = k(x, z); if (u < -80 || v < -20 || u > W + 80 || v > Hh + 20) return; g.font = f; g.strokeStyle = '#ffffffe0'; g.lineWidth = 4; g.strokeText(n, u, v); g.fillStyle = c; g.fillText(n, u, v); };
   if (plan.s > .16) for (const o of ziele) if (o.ort) { const [u, v] = k(o.x, o.z); g.fillStyle = '#d8232a'; g.beginPath(); g.arc(u, v, 4, 0, 7); g.fill(); if (plan.s > .3) text(o.n, o.x, o.z - 9 / plan.s, '600 13px Overpass,sans-serif', '#7c1418'); }
   for (const t of teile) text(t.n, t.x, t.z, '800 17px Overpass,sans-serif', '#4a2f66'); if (plan.s > .7) for (const o of ziele) if (!o.ort && !o.bude) text(o.n, o.x, o.z, '400 13px Overpass,sans-serif', '#12202f');
-  if (plan.s > .16) for (const o of ziele) if (o.bude) { const [u, v] = k(o.x, o.z); if (u < -20 || v < -20 || u > W + 20 || v > Hh + 20) continue; Buedchen.zeichen(g, u, v, o.bude, plan.s > .45 ? 11 : 7); if (plan.s > .9) text(o.n, o.x, o.z - 17 / plan.s, '600 13px Overpass,sans-serif', '#7a1420'); }
+  if (heute && plan.s > .16) for (const o of ziele) if (o.bude) { const [u, v] = k(o.x, o.z); if (u < -20 || v < -20 || u > W + 20 || v > Hh + 20) continue; Buedchen.zeichen(g, u, v, o.bude, plan.s > .45 ? 11 : 7); if (plan.s > .9) text(o.n, o.x, o.z - 17 / plan.s, '600 13px Overpass,sans-serif', '#7a1420'); }
   for (const p of Mit.punkte()) { const [u, v] = k(p.x, p.z); g.save(); g.translate(u, v); g.rotate(p.kurs); g.fillStyle = p.farbe; g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.stroke(); g.fill(); g.restore(); text(p.name, p.x, p.z - 18 / plan.s, '800 14px Overpass,sans-serif', '#12202f'); }
-  Radnetz.stadtplan(g, k, plan.s, W, Hh, true); const [u, v] = k(R.x, R.z); g.save(); g.translate(u, v); g.rotate(R.kurs); g.fillStyle = '#0b4a9c'; g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 11); g.lineTo(0, 5); g.lineTo(-10, 11); g.closePath(); g.stroke(); g.fill(); g.restore();
+  if (heute) Radnetz.stadtplan(g, k, plan.s, W, Hh, true); const [u, v] = k(R.x, R.z); g.save(); g.translate(u, v); g.rotate(R.kurs); g.fillStyle = '#0b4a9c'; g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 11); g.lineTo(0, 5); g.lineTo(-10, 11); g.closePath(); g.stroke(); g.fill(); g.restore();
 }
+Planbild.bereit(planZeichnen);
 function planAuf() { $('plan').hidden = false; tasten.clear(); $('suche').value = ''; $('treffer').hidden = true; plan.x = R.x; plan.z = R.z; plan.s = Math.max(.13, Math.min(G.clientWidth, G.clientHeight) / 4500); planZeichnen(); if (!FERN) $('suche').focus(); }
 function planZu() { $('plan').hidden = true; $('suche').blur(); letzte = performance.now(); }
 function zoomen(f, u = G.clientWidth / 2, v = G.clientHeight / 2) { const n = klemm(plan.s * f, .04, 1.6), du = u - G.clientWidth / 2, dv = v - G.clientHeight / 2; plan.x += du / plan.s - du / n; plan.z += dv / plan.s - dv / n; plan.s = n; planZeichnen(); }
@@ -240,12 +245,12 @@ function ankommen() {
   if (!fertigUm(R.x, R.z, 130)) return; if (reise.genau) return angekommen(); if (reise.bude && frei(R.x, R.z)) { stellen(R.x, R.z, reise.kurs); return angekommen(); } const ok = w => w.k > AUTOBAHN && w.k < BAHN && w.k !== TREPPE; const w = reise.name && naechsterWeg(R.x, R.z, w => ok(w) && w.n === reise.name, 400) || naechsterWeg(R.x, R.z, ok); if (w) stellen(w.x, w.z, reise.kurs != null && Math.cos(w.kurs - reise.kurs) < 0 ? w.kurs + Math.PI : w.kurs, w.h); angekommen();
 }
 function angekommen() { const f = reise.los; reise = null; $('meldung').style.opacity = 0; strasse = ''; kreis = 11; ortAnzeigen(); if (f) los(); else if (!faehrt) Menue.beschriften(); }
-$('b-plan').onclick = $('karte').onclick = planAuf; $('zu').onclick = planZu; $('b-licht').onclick = zeitWechsel; $('b-kamera').onclick = kameraWechsel; $('b-klingel').onclick = klingeln; $('tun').onclick = Tun.los; Aufzug.melder(melde); Buedchen.melder(melde); Gaerten.melder(melde); $('b-menue').onclick = anhalten;
+$('b-plan').onclick = $('karte').onclick = planAuf; $('zu').onclick = planZu; $('b-licht').onclick = zeitWechsel; $('b-kamera').onclick = kameraWechsel; $('b-klingel').onclick = klingeln; $('tun').onclick = Tun.los; Aufzug.melder(melde); Flotte.melder(melde); Mitnahme.melder({ melde, reisen }); Luftschiff.melder({ melde, reisen, ortsteil: (x, z) => teile.find(t => imVieleck(t.p, x, z))?.n }); $('b-landen').onclick = Luftschiff.landen; Buedchen.melder(melde); Gaerten.melder(melde); $('b-menue').onclick = anhalten;
 addEventListener('resize', () => !$('plan').hidden && planZeichnen());
 
 // ---------- Ablauf
 const stand = () => ({ x: +R.x.toFixed(1), z: +R.z.toFixed(1), kurs: +R.kurs.toFixed(3), weg: Math.round(R.weg), zeit, h: R.deck ? +R.y.toFixed(1) : null });
-const merken = () => { if (Aufzug.fahrt) return; try { localStorage.setItem('radmuelheim', JSON.stringify({ ...stand(), s: strasse })); } catch {} };
+const merken = () => { if (Aufzug.fahrt || Fahrgast.dabei) return; try { localStorage.setItem('radmuelheim', JSON.stringify({ ...stand(), s: strasse })); } catch {} };
 function los() { faehrt = true; Klang.wecken(); Menue.zu(); $('hud').hidden = false; kamPos = null; kamKurs = R.kurs; }
 /** Fahrt unterbrechen und das Menü zeigen */
 function anhalten() { if (!faehrt) return; merken(); faehrt = false; R.v = 0; tasten.clear(); tipp.gas = tipp.bremse = false; tipp.lenk = 0; $('hud').hidden = true; Menue.auf(); }
@@ -257,10 +262,10 @@ function runde(t) {
   if (!bereit) { const l = [...kacheln.values()].filter(T => abstand(T, R.x, R.z) < 300), f = l.filter(T => T.fertig).length; Menue.laden(Math.round(80 + 20 * f / Math.max(1, l.length))); if (!fertigUm(R.x, R.z, 300)) return; bereit = true; if (untergrund(R.x, R.z) === 'haus') zurueck(); ortAnzeigen(); Menue.bereit(); if (weiter) los(); Mit.fortsetzen(); }
   if (reise) ankommen(); else if (faehrt && fertigUm(R.x, R.z, 5)) for (let i = 0, n = Math.max(1, Math.ceil(dt / .017)); i < n; i++) fahren(dt / n);
   if (faehrt && !reise) { if (takt % 12 === 0) unterRad = Klang.boden(R.x, R.z, R.deck); Klang.bild({ x: R.x, z: R.z, v: R.v, gas: R.tritt > 0, kraft: R.tritt > 1.2, brems: R.brems, boden: unterRad, zeit }); } else if (!faehrt) Klang.bild({ x: R.x, z: R.z, v: 0, gas: false, kraft: false, brems: 0, boden: unterRad, zeit });
-  if (bereit && !reise) { Verkehr.bild(dt, R, zeit); Sport.bild(dt, R, zeit); Buedchen.bild(dt, R, zeit, faehrt); Gaerten.bild(dt, R, zeit); Strassenbild.bild(dt, R, zeit); Leben.bild(dt, R, zeit); Dienste.bild(dt, R, zeit); Tiere.bild(dt, R, zeit); Autobahn.bild(R); Luftschiff.bild(dt, zeit); Aufzug.bild(dt, R, faehrt, Mit.punkte()); Promenade.bild(R); Tun.bild(faehrt && !Aufzug.fahrt); Fahrplan.bild(R, t / 1000); }
+  if (bereit && !reise) { Oberleitung.bild(dt, R); Verkehr.bild(dt, R, zeit); Sport.bild(dt, R, zeit); Buedchen.bild(dt, R, zeit, faehrt); Gaerten.bild(dt, R, zeit); Strassenbild.bild(dt, R, zeit); Leben.bild(dt, R, zeit); Dienste.bild(dt, R, zeit); Tiere.bild(dt, R, zeit); Jahr.bild(dt, R); Mitnahme.bild(dt, R, zeit, faehrt); Autobahn.bild(R); Flughafen.bild(dt, R, zeit); Luftschiff.bild(dt, zeit, R, faehrt, Mit.punkte(), tasten.has('vor') || tipp.gas); Aufzug.bild(dt, R, faehrt, Mit.punkte()); Promenade.bild(R); Wehre.bild(dt, R, zeit); Klang.plaetschern(Baeche.bild(dt, R, zeit, kacheln.values())); Flotte.bild(dt, R, zeit, faehrt, Mit.punkte(), t / 1000, tasten.has('vor') || tipp.gas); Tun.bild(faehrt && !Aufzug.fahrt); Fahrplan.bild(R, t / 1000); }
   kamera(dt, t / 1000); Mit.bild(roh / 1000); himmel.position.copy(kam.position); U.uRad.value.set(R.x, R.y, R.z);
   const s = Math.sin(R.kurs), c = -Math.cos(R.kurs); U.uSchein.value.set(R.x + s * .5, R.y + .95, R.z + c * .5, zeit ? (zeit === 2 ? 9 : 5) : 0); U.uScheinR.value.set(s, -.13, c).normalize();
-  if (faehrt && ++takt % 5 === 0) { $('kmh').textContent = Math.round(Math.abs(R.v) * 3.6); minikarte(); Radnetz.fuehren(); if (takt % 15 === 0) { ortAnzeigen(); $('weg').textContent = (R.weg / 1000).toFixed(1).replace('.', ',') + ' km'; $('hoehe').textContent = Math.round(R.y) + ' m ü. NHN'; } if (takt % 180 === 0) merken(); } if (takt % 20 === 0 || reise) { schilderSetzen(); laedenSetzen(); nummernSetzen(); Radnetz.schilderSetzen(R.x, R.z); lampenSetzen(R.x, R.z); } umgebungFuellen(R.x, R.z, R.kurs);
+  if (faehrt && ++takt % 5 === 0) { $('kmh').textContent = Math.round(Math.abs(Fahrgast.tempo ?? R.v) * 3.6); minikarte(); Radnetz.fuehren(); if (takt % 15 === 0) { ortAnzeigen(); $('weg').textContent = (R.weg / 1000).toFixed(1).replace('.', ',') + ' km'; $('hoehe').textContent = Math.round(R.y) + ' m ü. NHN'; } if (takt % 180 === 0) merken(); } if (takt % 20 === 0 || reise) { schilderSetzen(); laedenSetzen(); nummernSetzen(); Radnetz.schilderSetzen(R.x, R.z); lampenSetzen(R.x, R.z); } umgebungFuellen(R.x, R.z, R.kurs);
   if (document.visibilityState === 'visible' && bereit && !reise) { if (roh > 29 && roh < 250) langsam += roh > 45 ? 2 : 1; else langsam = Math.max(0, langsam - .6); if (langsam > 90 && !window.festeGrafik) { langsam = 0; sparen(); } }
   zeichnen(faehrt && kameraArt < 3 ? Math.max(0, Math.abs(R.v) - 6.5) / 7 : 0);
 }
@@ -280,7 +285,7 @@ async function start(heiss) {
    
     await Promise.all([naturLaden(), Leben.laden(), Sport.laden(), Tiere.laden(), Fahrplan.laden(), Verkehr.laden(), Autobahn.laden()]); holen('adressen.json').then(a => { for (const [s, l] of Object.entries(a)) adressen.set(s, Array.from({ length: l.length / 3 }, (_, i) => l.slice(i * 3, i * 3 + 3))); }, () => {}); rad = radBauen(); planBild = planMalen(ueb); Radnetz.karte = [planBild, P0, PS]; ferne(ueb);
     fortschritt.fertig = true; clearInterval(zeige); let alt = heiss && heiss.x != null ? heiss : null; if (!alt) try { alt = JSON.parse(sessionStorage.getItem('radweiter')); sessionStorage.removeItem('radweiter'); } catch { }
-    stellen(0, 0, Math.PI / 2); if (alt) { stellen(alt.x, alt.z, alt.kurs, alt.h ?? undefined); R.weg = alt.weg; } else { try { R.weg = JSON.parse(localStorage.getItem('radmuelheim')).weg || 0; } catch {} } await tageszeit(alt ? alt.zeit : Menue.startzeit); weiter = alt && alt.faehrt; letzte = performance.now();
+    stellen(0, 0, Math.PI / 2); if (alt) { stellen(alt.x, alt.z, alt.kurs, alt.h ?? undefined); R.weg = alt.weg; } else { try { R.weg = JSON.parse(localStorage.getItem('radmuelheim')).weg || 0; } catch {} } await tageszeit(alt ? alt.zeit : Menue.startzeit); Menue.wetter(); weiter = alt && alt.faehrt; letzte = performance.now();
     requestAnimationFrame(runde);
   } catch (e) { console.error(e); $('los').textContent = 'Laden fehlgeschlagen'; }
 }
@@ -289,5 +294,5 @@ Radnetz.anbinden({ R, plan, melde, reisen, stellen, los, planZu, planZeichnen, v
 Menue.anbinden({ R, los, bereit: () => bereit, ort: () => strasse, plan: planAuf, kamera: () => kameraArt, kameraSetzen: n => { kameraArt = n; merk.setz('radkamera', n); }, grafik: grafikSetzen,
   zeit: (z, senden) => { tageszeit(z); if (senden) Mit.ruf({ a: 'zeit', z }); }, hin: (x, z, kurs) => { stellen(x, z, kurs); reise = { kurs }; }, fortsetzen: a => { stellen(a.x, a.z, a.kurs, a.h ?? undefined); reise = { genau: true, los: true }; Klang.wecken(); } });
 const heiss = window.claude?.hot; heiss?.snapshot?.(stand); if (heiss?.ready) heiss.ready(start); else start(heiss?.data);
-window.spiel = { frei, imVieleck, get teile() { return teile; }, vonGrenze, umfeld: () => { schilderSetzen(); laedenSetzen(); nummernSetzen(); while (Radnetz.schilderSetzen(R.x, R.z)); lampenSetzen(R.x, R.z); ortAnzeigen(); }, R, fahren, tasten, stellen, reisen, zumZiel, los, tageszeit, planAuf, anhalten, kamera: n => kameraArt = n, bereit: () => bereit && !reise && !bauliste.length, bild };
+window.spiel = { frei, imVieleck, get teile() { return teile; }, vonGrenze, umfeld: () => { schilderSetzen(); laedenSetzen(); nummernSetzen(); while (Radnetz.schilderSetzen(R.x, R.z)); lampenSetzen(R.x, R.z); ortAnzeigen(); }, R, fahren, tasten, stellen, reisen, zumZiel, los, tageszeit, planAuf, plan, anhalten, kamera: n => kameraArt = n, bereit: () => bereit && !reise && !bauliste.length, bild };
 }

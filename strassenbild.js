@@ -50,7 +50,7 @@ const Strassenbild = (() => {
   const bilder = () => { if (!bild_) tafel(); return bildStoff ||= pbr({ map: bild_, roughness: .5, side: THREE.DoubleSide }, s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance=diffuseColor.rgb*uNacht*.035;'); }, 'strassenbild'); };
   /** Wasser in Becken und Brunnen: Kacheln schimmern durch, kleine Wellen glitzern */
   const wasser = () => wasserStoff ||= pbr({ vertexColors: true, roughness: .08, metalness: 0 }, s => {
-    einsetzen(s, ACHSEN + `vec2 p=vWelt.xz;float t=uZeit;vec2 q=p+vec2(sin(p.y*2.1+t*.9),cos(p.x*2.3-t*.8))*.09;float nah=1.-smoothstep(15.,55.,ent);
+    einsetzen(s, ACHSEN + `gSchnee=0.;vec2 p=vWelt.xz;float t=uZeit;vec2 q=p+vec2(sin(p.y*2.1+t*.9),cos(p.x*2.3-t*.8))*.09;float nah=1.-smoothstep(15.,55.,ent);
       vec2 k=abs(fract(q*3.)-.5);float fuge=smoothstep(.44,.49,max(k.x,k.y))*nah;float w1=sin(p.x*3.1+p.y*1.7+t*1.6)+sin(p.y*4.3-p.x*2.2-t*1.3)+sin((p.x+p.y)*6.1+t*2.3)*.5;float netz=pow(1.-abs(sin(w1*1.4)),5.)*nah;
       float kl=smoothstep(.02,.2,vColor.b-vColor.g);alb=vColor.rgb*(1.-.16*fuge*kl+mix(.05,.30,kl)*netz);ra=.09;vec2 r=vec2(rausch(p*1.3+t*.35)-.5,rausch(p*1.3+7.-t*.3)-.5)*.10+vec2(rausch(p*3.7-t*.6)-.5,rausch(p*3.7+3.+t*.5)-.5)*.08*nah;nW=normalize(vec3(r.x,1.,r.y));`);
   }, 'becken');

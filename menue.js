@@ -12,10 +12,12 @@ const Menue = (() => {
   function draussen(d = new Date()) {
     const tag = d / 864e5 - 10957.5, g = (357.529 + .98560028 * tag) / 57.29578, l = (280.459 + .98564736 * tag + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) / 57.29578, sd = .39777 * Math.sin(l);
     const stern = (18.697374558 + 24.06570982441908 * tag) * 15 + 6.93, ra = Math.atan2(.91748 * Math.sin(l), Math.cos(l)) * 57.29578, h = Math.asin(.78180 * sd + .62354 * Math.sqrt(1 - sd * sd) * Math.cos((stern - ra) / 57.29578)) * 57.29578;
-    return h > 7 ? 0 : h > -6 ? 1 : 2;
+    const w = Jahr.wetter; return w && w.trueb && h > -3 ? 3 : h > 7 ? 0 : h > -6 ? 1 : 2; // bedeckter Himmel und Regen sehen gleich aus, Tropfen gibt es nur bei Regen
   }
-  function zeitStellen(w, senden = true) { stellung = String(w); merk.setz('radzeit', stellung); gestellt = w === 'echt' ? draussen() : +w; if (gestellt !== zeit) S.zeit(gestellt, senden); }
-  setInterval(() => { if (stellung !== 'echt' || !S || document.hidden) return; if (zeit !== gestellt) { stellung = String(zeit); merk.setz('radzeit', stellung); return; } const n = draussen(); if (n !== zeit) { gestellt = n; S.zeit(n, false); } }, 60000);
+  function zeitStellen(w, senden = true) { stellung = String(w); merk.setz('radzeit', stellung); gestellt = w === 'echt' ? draussen() : +w; if (gestellt !== zeit) S.zeit(gestellt, senden); wetter(); }
+  /** Bei „Wie draußen“ das echte Wetter holen, sonst vergessen; nur bei einer Änderung neu einstellen */
+  const wetter = () => Jahr.echt(stellung === 'echt').then(neues => { if (!neues || !S) return; if (stellung === 'echt') gestellt = draussen(); S.zeit(stellung === 'echt' ? gestellt : zeit, false); const p = $('m-draussen'); if (p) p.textContent = Jahr.satz; });
+  setInterval(() => { if (stellung !== 'echt' || !S || document.hidden) return; if (zeit !== gestellt) { stellung = String(zeit); merk.setz('radzeit', stellung); wetter(); return; } wetter(); const n = draussen(); if (n !== zeit) { gestellt = n; S.zeit(n, false); } }, 60000);
 
   // ---------- Seiten
   function wahlreihe(titel, l, jetzt, tun, dazu) {
@@ -23,7 +25,8 @@ const Menue = (() => {
     for (const [w, n] of l) r.append(neu('button', { textContent: n, onclick: () => { tun(w); malen(); } })); malen(); const f = neu('section', {}, neu('h3', { textContent: titel }), r); if (dazu) f.append(neu('p', { textContent: dazu })); return f;
   }
   function einstellungen(e) {
-    e.append(wahlreihe('Tageszeit und Wetter', [...ZEITEN.map((z, i) => [String(i), z.n]), ['echt', 'Wie draußen']], () => stellung === 'echt' && zeit === gestellt ? 'echt' : String(zeit), zeitStellen, '„Wie draußen“ richtet sich nach der echten Uhrzeit und dem Sonnenstand über Mülheim.'));
+    e.append(wahlreihe('Tageszeit und Wetter', [...ZEITEN.map((z, i) => [String(i), z.n]), ['echt', 'Wie draußen']], () => stellung === 'echt' && zeit === gestellt ? 'echt' : String(zeit), zeitStellen, '„Wie draußen“ richtet sich nach der echten Uhrzeit, dem Sonnenstand und dem echten Wetter in Mülheim (Deutscher Wetterdienst).'), neu('p', { id: 'm-draussen', textContent: Jahr.satz }));
+    e.append(wahlreihe('Jahreszeit', Object.entries(Jahr.NAMEN), () => Jahr.wahl, w => { Jahr.stellen(w); S.zeit(zeit, false); }, 'Bei „Schnee“ wird aus „Regen“ Schneefall.'));
     e.append(wahlreihe('Kamera', [[0, 'Hinter dem Rad'], [1, 'Weiter weg'], [2, 'Über den Lenker']], S.kamera, S.kameraSetzen));
     const r = neu('input', { type: 'range', min: 0, max: 100, step: 5, id: 'm-ton', value: Klang.an ? Math.round(Klang.staerke() * 100) : 0 }), z = neu('output'), zeigen = () => { z.textContent = +r.value ? r.value + ' %' : 'Aus'; r.style.setProperty('--v', r.value + '%'); };
     r.oninput = () => { Klang.staerke(r.value / 100); zeigen(); }; r.onchange = () => +r.value && Klang.klingel(1); zeigen(); e.append(neu('section', {}, neu('h3', {}, neu('label', { htmlFor: 'm-ton', textContent: 'Lautstärke' })), neu('div', { className: 'm-regler' }, r, z)));
@@ -63,6 +66,6 @@ const Menue = (() => {
     S = s; try { const a = JSON.parse(localStorage.getItem('radmuelheim')); if (a && Number.isFinite(a.x) && Math.hypot(a.x, a.z) > 60) zuletzt = a; } catch { }
     for (const n of ['orte', 'einstellungen', 'steuerung', 'quellen']) $('m-t-' + n).onclick = () => blaettern(n); $('m-zurueck').onclick = () => blaettern(''); $('weiter').onclick = () => S.fortsetzen(zuletzt);
   }
-  return { anbinden, laden, bereit, auf, zu, taste, beschriften, seite, anbauen, blaettern, wahlreihe, draussen, zeitGewechselt: () => { stellung = String(zeit); merk.setz('radzeit', stellung); }, get startzeit() { return gestellt = stellung === 'echt' ? draussen() : klemmeZeit(+stellung); }, get offen() { return offen; }, ORTE };
+  return { anbinden, laden, bereit, auf, zu, taste, beschriften, seite, anbauen, blaettern, wahlreihe, draussen, wetter, zeitGewechselt: () => { stellung = String(zeit); merk.setz('radzeit', stellung); wetter(); }, get startzeit() { return gestellt = stellung === 'echt' ? draussen() : klemmeZeit(+stellung); }, get offen() { return offen; }, ORTE };
   function klemmeZeit(n) { return Number.isInteger(n) && n >= 0 && n < ZEITEN.length ? n : 0; }
 })();
