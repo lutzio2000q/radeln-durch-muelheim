@@ -21,7 +21,7 @@ Los geht es auf dem Heißener Marktplatz. Von dort fährst du, wohin du willst: 
 - **Bus und Bahn nach Fahrplan:** Sie fahren zur echten Uhrzeit. An der Haltestelle siehst du die nächsten Abfahrten.
 - **Autobahn:** Lärmschutzwände und Leitplanken stehen dort, wo OpenStreetMap sie verzeichnet, dazu blaue Schilder mit den echten Ausfahrten.
 - **Aufzug am Radschnellweg:** An der Ruhrbrücke geht es mit dem Rad im Glasaufzug von der Bahnstraße hinauf und wieder hinunter (Taste E oder Knopf).
-- **Luftschiff:** Es startet tagsüber zu jeder vollen Stunde am Flughafen zu einer Runde über die Stadt.
+- **Luftschiff:** Es startet tagsüber zu jeder vollen Stunde am Flughafen zu einer Runde über die Stadt. Am Computer und auf dem iPad kannst du mitfliegen: jederzeit am Flugplatz einsteigen oder im Hauptmenü „Luftschiff“ wählen.
 - **Radnetz zum Abfahren:** Knotenpunkte, Wegweiser und Themenrouten mit Ansage der Abbiegungen.
 - **Jede Stimmung:** Tag, Abend, Nacht und Regen, auf Wunsch passend zur echten Uhrzeit.
 - **Zusammen fahren:** bis zu acht Leute in derselben Stadt.

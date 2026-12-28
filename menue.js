@@ -64,7 +64,7 @@ const Menue = (() => {
   }
   function anbinden(s) {
     S = s; try { const a = JSON.parse(localStorage.getItem('radmuelheim')); if (a && Number.isFinite(a.x) && Math.hypot(a.x, a.z) > 60) zuletzt = a; } catch { }
-    for (const n of ['orte', 'einstellungen', 'steuerung', 'quellen']) $('m-t-' + n).onclick = () => blaettern(n); $('m-zurueck').onclick = () => blaettern(''); $('weiter').onclick = () => S.fortsetzen(zuletzt);
+    for (const n of ['orte', 'einstellungen', 'steuerung', 'quellen']) $('m-t-' + n).onclick = () => blaettern(n); $('m-zurueck').onclick = () => blaettern(''); $('weiter').onclick = () => S.fortsetzen(zuletzt); $('m-t-flug').hidden = !MITFLUG; $('m-t-flug').onclick = S.mitfliegen;
   }
   return { anbinden, laden, bereit, auf, zu, taste, beschriften, seite, anbauen, blaettern, wahlreihe, draussen, wetter, zeitGewechselt: () => { stellung = String(zeit); merk.setz('radzeit', stellung); wetter(); }, get startzeit() { return gestellt = stellung === 'echt' ? draussen() : klemmeZeit(+stellung); }, get offen() { return offen; }, ORTE };
   function klemmeZeit(n) { return Number.isInteger(n) && n >= 0 && n < ZEITEN.length ? n : 0; }

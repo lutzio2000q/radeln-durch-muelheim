@@ -1,6 +1,7 @@
 'use strict';
 // Grafikkern: Qualitätsstufen, Texturen, Materialien, Himmel, Licht, Nachbearbeitung.
 const FERN = matchMedia('(pointer:coarse)').matches;
+const MITFLUG = !FERN || Math.min(screen.width, screen.height) >= 740; // Luftschiff: am Computer und auf Tablets, nicht auf dem Handy
 const STUFEN = {
   niedrig: { tex: 512, boden: 512, kaskaden: 1, karte: 1024, schattenWeit: 55, ao: 0, strahlen: 0, gras: 0, baumNah: 20, sicht: 420, punkte: 1.4, msaa: 0 },
   mittel: { tex: 512, boden: 1024, kaskaden: 2, karte: 1536, schattenWeit: 120, ao: 0, strahlen: 0, gras: .45, baumNah: 34, sicht: 600, punkte: 1.25, msaa: 2 },

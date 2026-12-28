@@ -244,8 +244,10 @@ function ankommen() {
   if (reise.freund) { const f = Mit.wo(reise.freund); if (f) { if (Math.hypot(f.x - R.x, f.z - R.z) > 60) stellen(f.x, f.z, f.kurs, f.y); if (!fertigUm(R.x, R.z, 130)) return; nebenFreund(f); reise = null; $('meldung').style.opacity = 0; strasse = ''; return; } }
   if (!fertigUm(R.x, R.z, 130)) return; if (reise.genau) return angekommen(); if (reise.bude && frei(R.x, R.z)) { stellen(R.x, R.z, reise.kurs); return angekommen(); } const ok = w => w.k > AUTOBAHN && w.k < BAHN && w.k !== TREPPE; const w = reise.name && naechsterWeg(R.x, R.z, w => ok(w) && w.n === reise.name, 400) || naechsterWeg(R.x, R.z, ok); if (w) stellen(w.x, w.z, reise.kurs != null && Math.cos(w.kurs - reise.kurs) < 0 ? w.kurs + Math.PI : w.kurs, w.h); angekommen();
 }
-function angekommen() { const f = reise.los; reise = null; $('meldung').style.opacity = 0; strasse = ''; kreis = 11; ortAnzeigen(); if (f) los(); else if (!faehrt) Menue.beschriften(); }
-$('b-plan').onclick = $('karte').onclick = planAuf; $('zu').onclick = planZu; $('b-licht').onclick = zeitWechsel; $('b-kamera').onclick = kameraWechsel; $('b-klingel').onclick = klingeln; $('tun').onclick = Tun.los; Aufzug.melder(melde); Flotte.melder(melde); Mitnahme.melder({ melde, reisen }); Luftschiff.melder({ melde, reisen, ortsteil: (x, z) => teile.find(t => imVieleck(t.p, x, z))?.n }); $('b-landen').onclick = Luftschiff.landen; Buedchen.melder(melde); Gaerten.melder(melde); $('b-menue').onclick = anhalten;
+/** Vom Menü oder vom Flugplatz aus geradewegs ins Luftschiff */
+function mitfliegen() { const m = Luftschiff.zumMast(); stellen(m.x, m.z, m.kurs); reise = { genau: true, los: true, dann: () => Luftschiff.einsteigen(R) }; melde('Einen Moment …'); Klang.wecken(); }
+function angekommen() { const { los: f, dann } = reise; reise = null; $('meldung').style.opacity = 0; strasse = ''; kreis = 11; ortAnzeigen(); if (f) los(); else if (!faehrt) Menue.beschriften(); if (dann) dann(); }
+$('b-plan').onclick = $('karte').onclick = planAuf; $('zu').onclick = planZu; $('b-licht').onclick = zeitWechsel; $('b-kamera').onclick = kameraWechsel; $('b-klingel').onclick = klingeln; $('tun').onclick = Tun.los; Aufzug.melder(melde); Flotte.melder(melde); Mitnahme.melder({ melde, reisen }); Luftschiff.melder({ melde, reisen, frei, mitfliegen, ortsteil: (x, z) => teile.find(t => imVieleck(t.p, x, z))?.n }); $('b-landen').onclick = Luftschiff.landen; Buedchen.melder(melde); Gaerten.melder(melde); $('b-menue').onclick = anhalten;
 addEventListener('resize', () => !$('plan').hidden && planZeichnen());
 
 // ---------- Ablauf
@@ -294,7 +296,7 @@ async function start(heiss) {
 }
 Mit.anbinden({ R, melde, laeuten, los, zu: zuFreund, dazu, unterwegs: () => faehrt, pause: () => !faehrt || !!reise || !$('plan').hidden, halt: () => { tasten.clear(); tipp.gas = tipp.bremse = false; tipp.lenk = 0; $('knauf').style.transform = ''; } });
 Radnetz.anbinden({ R, plan, melde, reisen, stellen, los, planZu, planZeichnen, vonGrenze, unterwegs: () => faehrt, reist: () => !!reise, planOffen: () => !$('plan').hidden });
-Menue.anbinden({ R, los, bereit: () => bereit, ort: () => strasse, plan: planAuf, kamera: () => kameraArt, kameraSetzen: n => { kameraArt = n; merk.setz('radkamera', n); }, grafik: grafikSetzen,
+Menue.anbinden({ R, los, mitfliegen, bereit: () => bereit, ort: () => strasse, plan: planAuf, kamera: () => kameraArt, kameraSetzen: n => { kameraArt = n; merk.setz('radkamera', n); }, grafik: grafikSetzen,
   zeit: (z, senden) => { tageszeit(z); if (senden) Mit.ruf({ a: 'zeit', z }); }, hin: (x, z, kurs) => { stellen(x, z, kurs); reise = { kurs }; }, fortsetzen: a => { stellen(a.x, a.z, a.kurs, a.h ?? undefined); reise = { genau: true, los: true }; Klang.wecken(); } });
 const heiss = window.claude?.hot; heiss?.snapshot?.(stand); if (heiss?.ready) heiss.ready(start); else start(heiss?.data);
 window.spiel = { frei, imVieleck, get teile() { return teile; }, vonGrenze, umfeld: () => { schilderSetzen(); laedenSetzen(); nummernSetzen(); while (Radnetz.schilderSetzen(R.x, R.z)); lampenSetzen(R.x, R.z); ortAnzeigen(); }, R, fahren, tasten, stellen, reisen, zumZiel, los, tageszeit, planAuf, plan, anhalten, kamera: n => kameraArt = n, bereit: () => bereit && !reise && !bauliste.length, bild };
