@@ -255,7 +255,7 @@ function los() { faehrt = true; Klang.wecken(); Menue.zu(); $('hud').hidden = fa
 /** Fahrt unterbrechen und das Menü zeigen */
 function anhalten() { if (!faehrt) return; merken(); faehrt = false; R.v = 0; tasten.clear(); tipp.gas = tipp.bremse = false; tipp.lenk = 0; $('hud').hidden = true; Menue.auf(); }
 $('los').onclick = los;
-let letzte = performance.now(), planTakt = 0, takt = 0, langsam = 0, bereit = false, weiter = false, unterRad = 'asphalt';
+let letzte = performance.now(), planTakt = 0, takt = 0, langsam = 0, deckel = false, probe = 0, probeZeit = [], bereit = false, weiter = false, unterRad = 'asphalt';
 function runde(t) {
   requestAnimationFrame(runde); const dt = Math.min(.05, (t - letzte) / 1000), roh = t - letzte; letzte = t; if (!$('plan').hidden) { Klang.bild(null); if (Mit.dabei && t > planTakt) { planTakt = t + 400; planZeichnen(); } return; }
   U.uZeit.value = t / 1000 % 3600; nachladenBei(t); weiterbauen(bereit && !reise ? (FERN ? 4 : 6) : 40, R.x, R.z);
@@ -266,12 +266,15 @@ function runde(t) {
   kamera(dt, t / 1000); Mit.bild(roh / 1000); himmel.position.copy(kam.position); U.uRad.value.set(R.x, R.y, R.z);
   const s = Math.sin(R.kurs), c = -Math.cos(R.kurs); U.uSchein.value.set(R.x + s * .5, R.y + .95, R.z + c * .5, zeit ? (zeit === 2 ? 9 : 5) : 0); U.uScheinR.value.set(s, -.13, c).normalize();
   if (faehrt && ++takt % 5 === 0) { $('kmh').textContent = Math.round(Math.abs(Fahrgast.tempo ?? R.v) * 3.6); minikarte(); Radnetz.fuehren(); if (takt % 15 === 0) { ortAnzeigen(); $('weg').textContent = (R.weg / 1000).toFixed(1).replace('.', ',') + ' km'; $('hoehe').textContent = Math.round(R.y) + ' m ü. NHN'; } if (takt % 180 === 0) merken(); } if (takt % 20 === 0 || reise) { schilderSetzen(); laedenSetzen(); nummernSetzen(); Radnetz.schilderSetzen(R.x, R.z); lampenSetzen(R.x, R.z); } umgebungFuellen(R.x, R.z, R.kurs);
-  if (document.visibilityState === 'visible' && bereit && !reise) { if (roh > 29 && roh < 250) langsam += roh > 45 ? 2 : 1; else langsam = Math.max(0, langsam - .6); if (langsam > 90 && !window.festeGrafik) { langsam = 0; sparen(); } }
-  zeichnen(faehrt && kameraArt < 3 ? Math.max(0, Math.abs(R.v) - 6.5) / 7 : 0);
+  if (document.visibilityState === 'visible' && bereit && !reise) { if (roh > (deckel ? 45 : 29) && roh < 250) langsam += roh > 45 ? 2 : 1; else langsam = Math.max(0, langsam - .6); if (roh < 24 && deckel && ++flott > 60) { deckel = false; flott = 0; }
+    // Handys im Stromsparmodus zeigen höchstens 30 Bilder je Sekunde. Erst nachsehen, ob es ohne Zeichnen schneller ginge; nur dann ist das Gerät wirklich zu langsam und das Bild wird gröber
+    if (probe) { if (--probe < 5) probeZeit.push(roh); if (!probe) { probeZeit.sort((a, b) => a - b); deckel = probeZeit[2] > 26; probeZeit = []; langsam = flott = 0; if (!deckel) sparen(); } }
+    else if (langsam > 90 && !window.festeGrafik) { langsam = 0; if (deckel) sparen(); else probe = 9; } }
+  if (!probe) zeichnen(faehrt && kameraArt < 3 ? Math.max(0, Math.abs(R.v) - 6.5) / 7 : 0);
 }
 /** Bei zu wenig Bildern je Sekunde schrittweise entlasten */
-let sparstufe = 0; function sparen() {
-  const s = sparstufe++; if (s < 2) { schaerfe = Math.max(.75, schaerfe * .82); groesse(); } else if (s === 2) { Q.ao = 0; Q.strahlen = 0; } else if (s === 3 && vorrat.gras) vorrat.gras.m.visible = false; else if (s === 4) { SICHT = Math.min(SICHT, 520); csm.lights.forEach((l, i) => { if (i) l.shadow.autoUpdate = false; }); } else if (s < 7) { schaerfe = Math.max(.6, schaerfe * .85); groesse(); }
+let flott = 0, sparstufe = 0; function sparen() {
+  const s = sparstufe++; if (s < 2) { schaerfe = Math.max(.9, schaerfe * .82); groesse(); } else if (s === 2) { Q.ao = 0; Q.strahlen = 0; } else if (s === 3 && vorrat.gras) vorrat.gras.m.visible = false; else if (s === 4) { SICHT = Math.min(SICHT, 520); csm.lights.forEach((l, i) => { if (i) l.shadow.autoUpdate = false; }); } else if (s < 7) { schaerfe = Math.max(.75, schaerfe * .85); groesse(); }
 }
 function grafikWechsel() { const n = Object.keys(STUFEN); grafikSetzen(n[(n.indexOf(stufe) + 1) % n.length]); }
 function grafikSetzen(n) { stufe = n; merk.setz('radgrafik', stufe); merken(); try { sessionStorage.setItem('radweiter', JSON.stringify({ ...stand(), faehrt })); } catch { } location.reload(); }

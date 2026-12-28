@@ -147,26 +147,40 @@ const Flotte = (() => {
   function uhr() { const { tag, sek } = Fahrplan.jetzt(), w = (tag + 4) % 7, l = ABFAHRT[w === 0 || w === 6 || Fahrplan.feiertag(tag) ? 1 : 0], t = sek - l[0] * 3600; return t < 0 || t >= l.length * 7200 ? null : t % 7200; }
   /** Nächste planmäßige Abfahrt am Halt i Richtung Kettwig als Text */
   function naechste(i) { const { tag, sek } = Fahrplan.jetzt(), w = (tag + 4) % 7, l = ABFAHRT[w === 0 || w === 6 || Fahrplan.feiertag(tag) ? 1 : 0]; for (const st of l) { const m = st * 60 + HALT[i].ab; if (m * 60 > sek) return (m / 60 | 0) + '.' + String(m % 60).padStart(2, '0'); } return null; }
-  const eigen = (S, P, t, f = 1) => { S.frei = true; S.plan = P; S.t = t; S.stufe = f; S.wartet = 0; };
+  const eigen = (S, P, t, f = 1) => { S.ab = S.her = null; S.frei = true; S.plan = P; S.t = t; S.stufe = f; S.wartet = 0; };
   /** Fahrplan verlassen: gleiche Stelle auf der kurzen Runde, die in Mintard wendet */
   function loesen(S) { if (S.frei) return; const G = plan(S, true), K = plan(S, false), q = stueck(G, S.t ?? 0); if (S.t == null) return eigen(S, K, 0); const i = G.e.indexOf(q), von = G.e.length - i, z = i < 7 ? K.e[i] : i < 9 ? K.e[8] : K.e[K.e.length - von] || K.e.at(-1); eigen(S, K, z.t0 + (S.t - q.t0) * (z.t1 - z.t0) / (q.t1 - q.t0)); }
   const wagen = S => ({ S, platz: () => [...auf(S, 3, 0, DECK + .02), S.kurs], mitte: () => [S.x, S.y, S.z, S.kurs], blick: [[27, 8.5], [46, 19]], bug: () => auf(S, S.lang - 1.2, 0, 4.1), tempo: () => S.v, titel: () => { const q = S.lage.q, z = nach(S); return ['MS ' + S.kurz, q.a === 'halt' && q.h >= 0 ? HALT[q.h].n : q.a === 'wende' ? 'wendet' : z === S.letzter ? 'wendet gleich' : z ? 'nächster Halt: ' + z.n : '']; } });
   /** Weg vom Ufer aufs Deck, S liegt am Halt h */
   function steg(S, h) { const [gx, gz] = h.kopf || h.land, l = auf(S, 3, 1, 0), m = auf(S, 3, 0, 0), s = Math.sign((gx - m[0]) * (l[0] - m[0]) + (gz - m[2]) * (l[2] - m[2])) || 1, y = h.kopf ? S.y + 1.02 : H(...h.land) + .1, w = [[h.land[0], H(...h.land) + .1, h.land[1]]]; if (h.kopf) w.push([h.kopf[0], y, h.kopf[1]]); w.push(auf(S, 3, s * (HALB + .75), h.kopf ? 1.03 : y - S.y + .05), auf(S, 3, s * (HALB - .3), DECK + .05)); return w; }
-  const amHalt = (S, i) => S.lage && S.lage.q.a === 'halt' && S.lage.q.h === i && !S.unterwegs;
+  const amHalt = (S, i) => S.lage && !S.her && S.lage.q.a === 'halt' && S.lage.q.h === i && !S.unterwegs;
   function schritt(S, dt) {
     const an = jetzt === S; if (!S.frei) { S.t = uhr(); if (S.t == null) S.lage = { q: { a: 'halt', h: 0, d: 1, t0: 0, t1: 1e9, s0: S.lang / 2 - 3, s1: S.lang / 2 - 3 }, s: S.lang / 2 - 3, w: 0, v: 0 }; else S.lage = lage(plan(S, true), S.t); }
     else { const q = stueck(S.plan, S.t), halt = q.a === 'halt', f = halt ? 1 : SCHNELL[S.stufe - 1] || S.stufe; let t = S.t + dt * f; if (halt && t >= q.t1) { if (an ? Fahrgast.rollt : S.ruf && (S.wartet += dt) < 90) t = q.t1 - .01; else S.ruf = false; } if (t >= S.plan.dauer) t -= S.plan.dauer; S.t = t; S.lage = lage(S.plan, t); }
-    const q = S.lage.q, neu = q !== S.zuletzt && S.zuletzt; S.zuletzt = q; pose(S);
+    const q = S.lage.q, neu = q !== S.zuletzt && S.zuletzt; S.zuletzt = q; pose(S); if (S.ab) ablegen(S);
+    if (S.her) { const a = S.her; S.t = S.plan.dauer - 14; S.wartet = 0; a.t += dt; const f = weich(a.t / 26); S.x = a.x + (S.x - a.x) * weich(f * 1.25); S.z = a.z + (S.z - a.z) * f; S.kurs = Math.PI; S.v = f < 1 ? 2 : 0; if (f >= 1) S.her = null; }
     if (q.a === 'halt' && q.h >= 0) S.letzter = HALT[q.h];
     if (an && neu) { if (q.a === 'halt' && q.h >= 0) { melden(HALT[q.h].n); Klang.gong && Klang.gong(1); } else if (q.a === 'fahrt') { const z = nach(S); if (z) melden(z === S.letzter ? 'Das Schiff wendet gleich und fährt zurück' : 'Nächster Halt: ' + z.n); if (q.t0 === 0 || q.s0 < 100) Klang.horn && Klang.horn(4); } else if (q.a === 'wende') melden('Das Schiff wendet'); }
     if (an && !S.frei && q === plan(S, true).e[6]) { loesen(S); } // hinter Mintard bleibt man in Mülheim: das Schiff wendet
   }
   const nach = S => { const P = S.frei ? S.plan : plan(S, true), i = P.e.indexOf(S.lage.q); for (let k = i + 1; k < i + 9; k++) { const e = P.e[k % P.e.length]; if (e.a === 'halt' && e.h >= 0) return HALT[e.h]; } return null; };
   /** Das zweite Schiff an den Halt i holen: es kommt aus etwa 400 m Entfernung */
-  function rufen(i) { const P = plan(B, false), q = P.e.find(e => e.a === 'halt' && e.h === i && e.d === 1), v = P.e[P.e.indexOf(q) - 1]; eigen(B, P, Math.max(v.t0 + 1, v.t1 - (i ? 150 : 200)), 5); B.ruf = true; B.ziel = i; melden('Die Mülheim an der Ruhr ist gleich da'); }
+  function rufen(i) {
+    if (!i && !B.frei && B.x != null) { const x = B.x, z = B.z; eigen(B, plan(B, false), 0); B.t = B.plan.dauer - 14; B.lage = lage(B.plan, B.t); B.her = { x, z, t: 0 }; B.ruf = true; B.ziel = 0; melden('Die Mülheim an der Ruhr kommt herüber'); return; } // liegt schon gegenüber
+    const P = plan(B, false), q = P.e.find(e => e.a === 'halt' && e.h === i && e.d === 1), v = P.e[P.e.indexOf(q) - 1]; eigen(B, P, Math.max(v.t0 + 1, v.t1 - (i ? 150 : 200)), 5); B.ruf = true; B.ziel = i; melden('Die Mülheim an der Ruhr ist gleich da'); }
+  /** Vom Liegeplatz gegenüber dem Wasserbahnhof: erst geradeaus an der Heinrich Thöne vorbei, dann auf den gewohnten Weg */
+  function ablegen(S) {
+    const a = S.ab, q = S.lage.q, d = q.a === 'fahrt' && q.d === 1 ? S.lage.s - q.s0 : 0; if (d > 125) { S.ab = null; return; }
+    const ort = e => { const s = a.s + e, m = punkt(s), u = punkt(s - 8), o = punkt(s + 8), k = Math.atan2(o[0] - u[0], -(o[1] - u[1])), r = rechts(s), f = weich((e - 20) / 60); return [a.x + (m[0] + Math.cos(k) * r - a.x) * f, m[1] + Math.sin(k) * r + (a.z - a.z0) * (1 - weich(e / 120))]; };
+    [S.x, S.z] = ort(d); if (d > 0) { const u = ort(d - 5), o = ort(d + 5); S.kurs = Math.atan2(o[0] - u[0], -(o[1] - u[1])); } else S.kurs = Math.PI;
+  }
+  /** Am Liegeplatz geradewegs vom Ufer an Bord */
+  function vomUfer(R) {
+    const S = B, s = Math.sign((R.x - S.x) * -Math.cos(S.kurs + Math.PI) + (R.z - S.z) * -Math.sin(S.kurs + Math.PI)) || 1, u = auf(S, 3, s * (HALB + 2.4), 0), y = H(u[0], u[2]) + .1, weg = [[u[0], y, u[2]], auf(S, 3, s * (HALB + .5), Math.max(DECK + .05, y - S.y)), auf(S, 3, s * (HALB - .3), DECK + .05)], x = S.x, z = S.z;
+    eigen(S, plan(S, false), 0); S.lage = lage(S.plan, 0); const s0 = S.lage.s; pose(S); S.ab = { x, z, z0: S.z, s: s0, weg, kurs: s > 0 ? Math.PI / 2 : -Math.PI / 2 }; S.t = S.plan.dauer - 14; S.lage = lage(S.plan, S.t); S.x = x; S.z = z; S.kurs = Math.PI; S.stufe = 1; S.ruf = false; jetzt = S; Fahrgast.ein(wagen(S), weg, R); melden(`Willkommen an Bord der ${S.kurz}`);
+  }
   function einsteigen(S, i, R) { const h = HALT[i]; jetzt = S; S.ruf = false; S.stufe = 1; if (S.t == null) { eigen(S, plan(S, false), 0); S.t = S.plan.dauer - 14; } Fahrgast.ein(wagen(S), steg(S, h), R); const r = S.frei ? 0 : S.lage.q.t1 - S.t; melden(r > 60 ? `Abfahrt in ${Math.round(r / 60)} Minuten – Gas geben: sofort` : `Willkommen an Bord der ${S.kurz}`); }
-  function aussteigen(S, i, R) { const h = HALT[i], l = H(...h.land) + .1, k = h.kurs; Fahrgast.aus([...steg(S, h).reverse(), [h.land[0] + Math.sin(k) * 1.6, l, h.land[1] - Math.cos(k) * 1.6]], k, () => { jetzt = null; R.deck = false; S.stufe = 1; }); }
+  function aussteigen(S, i, R) { if (S.ab) { const w = S.ab.weg, k = S.ab.kurs, u = w[0]; Fahrgast.aus([...[...w].reverse(), [u[0] + Math.sin(k) * 1.6, u[1], u[2] - Math.cos(k) * 1.6]], k, () => { jetzt = null; S.frei = false; S.ab = null; R.deck = false; }); return; } const h = HALT[i], l = H(...h.land) + .1, k = h.kurs; Fahrgast.aus([...steg(S, h).reverse(), [h.land[0] + Math.sin(k) * 1.6, l, h.land[1] - Math.cos(k) * 1.6]], k, () => { jetzt = null; R.deck = false; S.stufe = 1; }); }
   function schneller(S) { if (!S.frei) loesen(S); S.stufe = S.stufe % 3 + 1; melden(['Normale Fahrt', 'Dreimal so schnell', 'Achtmal so schnell'][S.stufe - 1]); }
 
   // ---------- Leute an Bord
@@ -186,10 +200,16 @@ const Flotte = (() => {
     if (jetzt) {
       if (!Fahrgast.sitzt) return; const S = jetzt, q = S.lage.q; if (q.a === 'halt' && q.h >= 0) { Tun.biete(`Aussteigen · ${HALT[q.h].n}`, () => aussteigen(S, q.h, R)); if (gas) { loesen(S); const p = stueck(S.plan, S.t); if (p.a === 'halt') S.t = Math.max(S.t, p.t1 - .05); } } else Tun.biete(S.stufe > 2 && S.frei ? 'Normal weiterfahren' : 'Schneller', () => schneller(S)); return;
     }
+    // Auch vom Ufer direkt neben einem liegenden Schiff, nicht nur am Anleger selbst
+    for (const S of [A, B]) {
+      if (!S.g || !S.g.visible) continue; const liegt = S === B && !B.frei, i = liegt ? 0 : HALT.findIndex((h, i) => amHalt(S, i)); if (i < 0 || !liegt && !(S.frei || S.lage.q.t1 - (S.t ?? 0) > 9)) continue;
+      const dx = R.x - S.x, dz = R.z - S.z, s = Math.sin(S.kurs), c = -Math.cos(S.kurs), w = Math.hypot(Math.max(0, Math.abs(dx * s + dz * c) - S.lang / 2), Math.max(0, Math.abs(dx * -c + dz * s) - HALB)); if (w > 9 || !liegt && Math.hypot(HALT[i].land[0] - R.x, HALT[i].land[1] - R.z) <= 11) continue;
+      Tun.biete(`Einsteigen · ${S.kurz}`, () => liegt ? vomUfer(R) : einsteigen(S, i, R), w); return;
+    }
     for (const [i, h] of HALT.entries()) {
-      const w = Math.hypot(h.land[0] - R.x, h.land[1] - R.z); if (w > 11) { if (w > 60) h.gesagt = false; continue; } const da = [A, B].find(S => amHalt(S, i) && Math.hypot(S.x - h.land[0], S.z - h.land[1]) < 40);
-      if (!h.gesagt && !da) { h.gesagt = true; const n = naechste(i); melden(n ? `${h.n}: nächstes Schiff um ${n} Uhr` : `${h.n}: heute fährt kein Linienschiff mehr`); }
-      if (da) { if (da.frei || da.lage.q.t1 - (da.t ?? 0) > 9) Tun.biete(`Einsteigen · ${da.kurz}`, () => einsteigen(da, i, R), w); } else if (!B.frei) Tun.biete('Schiff rufen', () => rufen(i), w);
+      const w = Math.hypot(h.land[0] - R.x, h.land[1] - R.z); const rufbar = !B.frei || !B.ruf && jetzt !== B && Math.hypot(B.x - R.x, B.z - R.z) > 250; if (w > 11) { if (w > 60) h.gesagt = false; else if (rufbar && (i || R.x < h.land[0] + 9) && ![A, B].some(S => amHalt(S, i))) Tun.biete('Schiff rufen', () => rufen(i), 4 + w * .1); continue; } const da = [A, B].find(S => amHalt(S, i) && Math.hypot(S.x - h.land[0], S.z - h.land[1]) < 40);
+      if (!h.gesagt && !da) { h.gesagt = true; const n = naechste(i); melden(n ? `${h.n}: nächstes Schiff um ${n} Uhr` : `${h.n}: heute fährt kein Linienschiff mehr, aber du kannst ein Schiff rufen`); }
+      if (da) { if (da.frei || da.lage.q.t1 - (da.t ?? 0) > 9) Tun.biete(`Einsteigen · ${da.kurz}`, () => einsteigen(da, i, R), w); } else if (rufbar) Tun.biete('Schiff rufen', () => rufen(i), w);
     }
   }
   return { bild, rufen, HALT, A, B, lage, plan, punkt, pose, pegel, uhr, naechste, einsteigen, melder: f => melden = f, get leute() { return leute; }, get jetzt() { return jetzt; }, get stege() { return stege; } };

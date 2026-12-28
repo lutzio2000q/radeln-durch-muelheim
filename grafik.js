@@ -2,7 +2,7 @@
 // Grafikkern: Qualitätsstufen, Texturen, Materialien, Himmel, Licht, Nachbearbeitung.
 const FERN = matchMedia('(pointer:coarse)').matches;
 const STUFEN = {
-  niedrig: { tex: 512, boden: 512, kaskaden: 1, karte: 1024, schattenWeit: 55, ao: 0, strahlen: 0, gras: 0, baumNah: 20, sicht: 420, punkte: 1, msaa: 0 },
+  niedrig: { tex: 512, boden: 512, kaskaden: 1, karte: 1024, schattenWeit: 55, ao: 0, strahlen: 0, gras: 0, baumNah: 20, sicht: 420, punkte: 1.4, msaa: 0 },
   mittel: { tex: 512, boden: 1024, kaskaden: 2, karte: 1536, schattenWeit: 120, ao: 0, strahlen: 0, gras: .45, baumNah: 34, sicht: 600, punkte: 1.25, msaa: 2 },
   hoch: { tex: 1024, boden: 1024, kaskaden: 3, karte: 2048, schattenWeit: 210, ao: 1, strahlen: 1, gras: 1, baumNah: 55, sicht: 850, punkte: 1.5, msaa: 4 },
   ultra: { tex: 1024, boden: 1024, kaskaden: 3, karte: 4096, schattenWeit: 300, ao: 1, strahlen: 1, gras: 1.7, baumNah: 85, sicht: 1050, punkte: 2, msaa: 4 }
