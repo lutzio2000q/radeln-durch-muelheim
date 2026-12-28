@@ -179,6 +179,10 @@ const Flotte = (() => {
     const S = B, s = Math.sign((R.x - S.x) * -Math.cos(S.kurs + Math.PI) + (R.z - S.z) * -Math.sin(S.kurs + Math.PI)) || 1, u = auf(S, 3, s * (HALB + 2.4), 0), y = H(u[0], u[2]) + .1, weg = [[u[0], y, u[2]], auf(S, 3, s * (HALB + .5), Math.max(DECK + .05, y - S.y)), auf(S, 3, s * (HALB - .3), DECK + .05)], x = S.x, z = S.z;
     eigen(S, plan(S, false), 0); S.lage = lage(S.plan, 0); const s0 = S.lage.s; pose(S); S.ab = { x, z, z0: S.z, s: s0, weg, kurs: s > 0 ? Math.PI / 2 : -Math.PI / 2 }; S.t = S.plan.dauer - 14; S.lage = lage(S.plan, S.t); S.x = x; S.z = z; S.kurs = Math.PI; S.stufe = 1; S.ruf = false; jetzt = S; Fahrgast.ein(wagen(S), weg, R); melden(`Willkommen an Bord der ${S.kurz}`);
   }
+  /** Vom Menü aus: das zweite Schiff liegt an seinem Platz, davor am Ufer steht man bereit: [x, z, kurs, höhe] */
+  const LIEGT = { x: -3332.9, z: 1096, y: 36.8 };
+  function bereitlegen() { strecke(); if (jetzt) { jetzt.stufe = 1; jetzt = null; } B.frei = false; B.ruf = false; B.ab = B.her = null; Object.assign(B, LIEGT, { kurs: Math.PI, v: 0, lage: null }); const u = auf(B, 3, -HALB - 3.4, 0); return [u[0], u[2], -Math.PI / 2, H(u[0], u[2])]; }
+  const anBord = R => vomUfer(R);
   function einsteigen(S, i, R) { const h = HALT[i]; jetzt = S; S.ruf = false; S.stufe = 1; if (S.t == null) { eigen(S, plan(S, false), 0); S.t = S.plan.dauer - 14; } Fahrgast.ein(wagen(S), steg(S, h), R); const r = S.frei ? 0 : S.lage.q.t1 - S.t; melden(r > 60 ? `Abfahrt in ${Math.round(r / 60)} Minuten – Gas geben: sofort` : `Willkommen an Bord der ${S.kurz}`); }
   function aussteigen(S, i, R) { if (S.ab) { const w = S.ab.weg, k = S.ab.kurs, u = w[0]; Fahrgast.aus([...[...w].reverse(), [u[0] + Math.sin(k) * 1.6, u[1], u[2] - Math.cos(k) * 1.6]], k, () => { jetzt = null; S.frei = false; S.ab = null; R.deck = false; }); return; } const h = HALT[i], l = H(...h.land) + .1, k = h.kurs; Fahrgast.aus([...steg(S, h).reverse(), [h.land[0] + Math.sin(k) * 1.6, l, h.land[1] - Math.cos(k) * 1.6]], k, () => { jetzt = null; R.deck = false; S.stufe = 1; }); }
   function schneller(S) { if (!S.frei) loesen(S); S.stufe = S.stufe % 3 + 1; melden(['Normale Fahrt', 'Dreimal so schnell', 'Achtmal so schnell'][S.stufe - 1]); }
@@ -188,7 +192,7 @@ const Flotte = (() => {
   function besatzung(S, nah) { if (nah && !S.leute) S.leute = PLAETZE.filter(() => Math.random() < .75).map(([k, q]) => { const art = Math.random() < .5 ? 'mann' : 'frau'; return { art, k, q, gr: art === 'mann' ? zz(.97, 1.03) : zz(.93, .99), ph: 0, weite: 0, sitz: 1, saat: Math.random(), von: 'flotte', nick: 0 }; }); if (!nah) return; for (const P of S.leute) { [P.x, P.y, P.z] = auf(S, P.k, P.q, DECK + .02); P.kurs = S.kurs + (P.k < 3 ? 0 : Math.PI); leute.push(P); } }
 
   function bild(dt, R, zeit, faehrt, freunde, t, gas) {
-    strecke(); leute = []; schritt(A, dt); if (B.frei) schritt(B, dt); else { B.x = -3332.9; B.z = 1096; B.kurs = Math.PI; B.y = 36.8; B.v = 0; B.lage = null; }
+    strecke(); leute = []; schritt(A, dt); if (B.frei) schritt(B, dt); else { Object.assign(B, LIEGT); B.kurs = Math.PI; B.v = 0; B.lage = null; }
     if (jetzt && !Fahrgast.dabei) { jetzt.stufe = 1; jetzt = null; } // durch Springen oder Zurücksetzen von Bord
     for (const S of [A, B]) { const w = Math.hypot(S.x - R.x, S.z - R.z); if (S.frei && jetzt !== S && !S.ruf && (w > 850 || S === B && w > 420 && S.lage.q.a !== 'halt')) { S.frei = false; S.leute = null; S.zuletzt = null; } if (w > 1300) { if (S.g) S.g.visible = false; continue; } if (!S.g) bauen(S); S.g.visible = true; malen(S, dt, zeit, t); besatzung(S, w < 160 && zeit !== 2); }
     // Freunde auf einem eigenen Schiff
@@ -212,5 +216,5 @@ const Flotte = (() => {
       if (da) { if (da.frei || da.lage.q.t1 - (da.t ?? 0) > 9) Tun.biete(`Einsteigen · ${da.kurz}`, () => einsteigen(da, i, R), w); } else if (rufbar) Tun.biete('Schiff rufen', () => rufen(i), w);
     }
   }
-  return { bild, rufen, HALT, A, B, lage, plan, punkt, pose, pegel, uhr, naechste, einsteigen, melder: f => melden = f, get leute() { return leute; }, get jetzt() { return jetzt; }, get stege() { return stege; } };
+  return { bild, rufen, HALT, A, B, lage, plan, punkt, pose, pegel, uhr, naechste, einsteigen, bereitlegen, anBord, melder: f => melden = f, get leute() { return leute; }, get jetzt() { return jetzt; }, get stege() { return stege; } };
 })();

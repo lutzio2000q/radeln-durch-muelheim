@@ -119,7 +119,7 @@ const Verkehr = (() => {
   }
   function ziehen(Z, dt, R) {
     const L = Z.linie, tram = Z.tram; let soll = Math.min(nachPlan(L, Z.s, Z.v, dt, Z.vmax, tram ? 5 : 9, tram ? .9 : .6, tram ? 11 : 28, Z.mehr), tram ? L.weg.kurven(Z.s, Z.vmax, .9, .9, 4) : 99); Z.halt = L.steht ? 1 : 0; const fx = Math.sin(Z.kurs), fz = -Math.cos(Z.kurs), vorn = e => { const ex = e.x - Z.x, ez = e.z - Z.z; return [ex * fx + ez * fz, Math.abs(ex * -fz + ez * fx)]; };
-    if (Z.tief < 1 && !Fahrgast.dabei) { const [rv, rq] = vorn(R); if (rv > -1 && rv < (tram ? 55 : 90) && rq < 2 && Math.abs(R.y - Z.y) < 2.5) { soll = Math.min(soll, Math.sqrt(2 * (tram ? 2.2 : 3) * Math.max(0, rv - 5))); if (uhr > (Z.laeutet || 0) && !L.steht) { Z.laeutet = uhr + 2.2; Klang.bimmel(tram, rv); } } // Rad auf dem Gleis
+    if (Z.tief < 1 && !Fahrgast.dabei) { const [rv, rq] = vorn(R); if (rv > -1 && rv < (tram ? 55 : 90) && rq < 2 && Math.abs(R.y - Z.y) < 2.5 && !(Z.teile[0].L === Stadtbahn.L && R.y > Z.y + .6)) { soll = Math.min(soll, Math.sqrt(2 * (tram ? 2.2 : 3) * Math.max(0, rv - 5))); if (uhr > (Z.laeutet || 0) && !L.steht) { Z.laeutet = uhr + 2.2; Klang.bimmel(tram, rv); } } // Rad auf dem Gleis; auf dem Hochbahnsteig der U18 steht man auch dicht an der Kante sicher
       if (tram) for (const P of fahrzeuge) { const [vor, quer] = vorn(P); if (vor > 0 && vor < 30 && quer < (P.bus ? 2.3 : 1.9) && Math.abs(P.y - Z.y) < 2) soll = Math.min(soll, Math.sqrt(2 * 1.6 * Math.max(0, vor - 5))); }
       for (const Y of zuege) if (Y !== Z && Y.k === Z.k) for (const p of Y.punkte) { const [vor, quer] = vorn(p); if (vor > 0 && vor < (tram ? 60 : 160) && quer < 1.5 && Math.cos(p.kurs - Z.kurs) > .3 && Math.abs(p.y - Z.y) < 2) soll = Math.min(soll, Math.sqrt(2 * .9 * Math.max(0, vor - 7)) + p.v * .6); } }
     Z.v = Math.max(0, Z.v + klemme(soll - Z.v, -(tram ? 2.6 : 3.2) * dt, (tram ? 1.0 : .7) * dt)); if (Z.v < .13 && soll < .13) Z.v = 0; Z.s = Math.min(L.M.lang + (L.M.weiter && !tram ? Z.lang + 5 : 0), Z.s + Z.v * dt); /* am Kartenrand fährt der Zug hinaus */ stellen(Z);
@@ -167,6 +167,23 @@ const Verkehr = (() => {
       zahl[sorte]++;
     }
   }
+  // ---------- U18 auf Ruf: ein zusätzlicher Zug außerhalb des Fahrplans, der von der Haltestelle aus ganz normal weiterfährt
+  let rufe = 0; const u18 = new Map();
+  /** Bahnsteig der U18, auf dem man steht: { M, i, da: kommt oder hält dort gerade ein Zug? } */
+  function steig(R) {
+    let best = null; for (const M of Fahrplan.muster) if (M.linie === 'U18' && (!u18.has(M.ziel) || u18.get(M.ziel).M === M)) {
+      if (!u18.has(M.ziel)) { if ([...u18.values()].some(e => e.M.ids.join() === M.ids.join())) continue; u18.set(M.ziel, { M, weg: new Linien.Weg(M) }); } const { weg } = u18.get(M.ziel);
+      for (let i = 0; i < M.bei.length - 1; i++) { const [x, z, ux, uz] = Fahrplan.punktBei(M, M.bei[i]), dx = R.x - x, dz = R.z - z; if (dx * dx + dz * dz > 2500) continue; for (let s = -30; s <= 30; s += 3) { const o = weg.ort(Math.max(0, M.bei[i] + s)), a = (R.x - o.x) * o.ux + (R.z - o.z) * o.uz, q = Math.abs((R.z - o.z) * o.ux - (R.x - o.x) * o.uz); if (Math.abs(a) < 1.8 && q > 1.3 && q < 8.5 && R.y > o.y + .55 && R.y < o.y + 1.7 && (!best || q < best.q)) best = { M, i, q }; } }
+    }
+    if (best) best.da = zuege.some(Z => Z.linie.M.linie === 'U18' && Z.linie.M.ids.join() === best.M.ids.join() && Z.s > best.M.bei[best.i] - 420 && Z.linie.hi <= best.i); return best;
+  }
+  function rufen(M, i, nah) {
+    const { tag, sek } = Fahrplan.jetzt(), P = M.profile[0], anfang = !i && !M.rein; for (const d of anfang ? [0] : nah ? [nah, 150] : [110, 170, 250, 90]) {
+      const s = anfang ? 0 : M.bei[i] + 28 - d; if (s < 0) continue; const an = Fahrplan.punktBei(M, s); if (d && !nah && d !== 90 && !Unten.schiene(an[0], an[1]) && sichtbar(an[0], an[1], 260)) continue; const F = { M, P, t0: sek + d / 14 + 14 - P.soll[i + M.rein], id: 'ruf:' + ++rufe }, Z = zugBauen({ F, s, tag });
+      if (Z.punkte.some(p => zuege.some(Y => Y.punkte.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 3 && Math.abs(q.y - p.y) < 2)))) { abbauen(Z); continue; } zuege.push(Z); return Z;
+    }
+    return null;
+  }
   function bestand(R, zeit) {
     const neu = !zuletzt || Math.hypot(zuletzt[0] - R.x, zuletzt[1] - R.z) > 120; zuletzt = [R.x, R.z]; autos = autos.filter(P => !P.weg && Math.hypot(P.x - R.x, P.z - R.z) < WEIT + 25 && !(P.q.T && P.q.T.weg) || P.dienst && Dienste.weg(P)); const menge = zeit === 2 ? .4 : zeit === 1 ? .85 : 1;
     linienverkehr(R, neu);
@@ -191,6 +208,6 @@ const Verkehr = (() => {
     for (const P of busse) { if (P.tief) continue; const dx = x - P.mx, dz = z - P.mz; if (dx * dx + dz * dz > 42 || Math.abs(P.y - y) > 2.4) continue; const s = Math.sin(P.rumpf), c = -Math.cos(P.rumpf); if (Math.abs(dx * s + dz * c) < P.F.LANG / 2 + .1 && Math.abs(dx * -c + dz * s) < P.F.HALB + .12) return { x: P.mx, z: P.mz }; }
     for (const Z of zuege) for (const p of Z.punkte) if (Math.abs(p.y - y) < 2.5 && (x - p.x) ** 2 + (z - p.z) ** 2 < 2.4) return p; return null;
   }
-  return { laden, bild, blockt, gruen, get staende() { return staende; }, get autos() { return autos; }, get busse() { return busse; }, /** Autos und die Stücke der Busse */ get fahrzeuge() { return fahrzeuge; }, get zuege() { return zuege; }, /** Alle Linienfahrzeuge */ get linien() { return [...busse, ...zuege]; },
+  return { laden, bild, blockt, steig, rufen, gruen, get staende() { return staende; }, get autos() { return autos; }, get busse() { return busse; }, /** Autos und die Stücke der Busse */ get fahrzeuge() { return fahrzeuge; }, get zuege() { return zuege; }, /** Alle Linienfahrzeuge */ get linien() { return [...busse, ...zuege]; },
     /** Nach einem Sprung der Uhr: alle Linienfahrzeuge neu nach Plan aufstellen */ linienNeu() { for (const P of busse) szene.remove(P.m); for (const Z of zuege) abbauen(Z); busse = []; zuege = []; fort.clear(); zuletzt = null; } };
 })();

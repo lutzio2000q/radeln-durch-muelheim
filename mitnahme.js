@@ -19,15 +19,31 @@ const Mitnahme = (() => {
   const grund = (x, z, y) => { const h = Leben.hoehe(x, z, y); return Math.abs(h - y) < 2.5 ? h : H(x, z); };
   /** Wo man neben der Tür steht: auf der Seite mit dem Haltestellenmast, etwa so weit vom Wagen wie er */
   function draussen(o, i) {
-    const h = halt(i); let q = h.x == null ? 0 : quer(o, h.x, h.z); if (Math.abs(q) < o.b || Math.abs(q) > 12) q = o.b + 1.6; const s = Math.sign(q); let best = null;
-    for (const a of [0, -2, 2, -4, 4]) for (const w of [klemme(Math.abs(q) - .5, o.b + 1, o.b + 3.4), o.b + 1.3, o.b + 2.2, o.b + 3.2]) { const [x, z] = an(o, o.tuer + a, s * w), u = untergrund(x, z); const p = (u === 'haus' || u === 'wasser' ? 50 : u === 'strasse' && V.F ? 1.5 : 0) + Math.abs(a) * .4 + Math.abs(w - Math.abs(q) + .5) * .3; if (!best || p < best[0]) best = [p, a, w]; }
+    const h = halt(i); let q = h.x == null ? 0 : quer(o, h.x, h.z); if (Math.abs(q) < o.b || Math.abs(q) > 12) q = o.b + 1.6; let s = Math.sign(q), best = null; const halle = !V.F && Unten.schiene(o.x, o.z), steig = (x, z) => Unten.boden(x, z, o.y + o.boden);
+    if (halle) { const da = r => [0, -2, 2].filter(a => steig(...an(o, o.tuer + a, r * (o.b + 1.3)))).length; if (da(-s) > da(s)) s = -s; } // in der Station zählt, auf welcher Seite der Bahnsteig liegt
+    for (const a of [0, -2, 2, -4, 4]) for (const w of [klemme(Math.abs(q) - .5, o.b + 1, o.b + 3.4), o.b + 1.3, o.b + 2.2, o.b + 3.2]) { const [x, z] = an(o, o.tuer + a, s * w), u = untergrund(x, z); const p = (halle ? steig(x, z) ? 0 : 50 : u === 'haus' || u === 'wasser' ? 50 : u === 'strasse' && V.F ? 1.5 : 0) + Math.abs(a) * .4 + Math.abs(w - Math.abs(q) + .5) * .3; if (!best || p < best[0]) best = [p, a, w]; }
     const [, a, w] = best, tuer = an(o, o.tuer, s * (o.b + .35)), ziel = an(o, o.tuer + a, s * w); return [tuer, ziel].map(([x, z]) => [x, grund(x, z, o.y), z]);
   }
   const klemme = (v, a, b) => Math.min(b, Math.max(a, v));
   function einsteigen(v, t, R) { V = v; L = v.linie; teil = t; L.mit = L.gast = true; wunsch = false; ansage = -1; steckt = 0; const o = lage(v, t), s = Math.sign(quer(o, R.x, R.z)) || 1, [x, z] = an(o, o.tuer, s * (o.b + .5)); Fahrgast.ein(wagen, [[x, grund(x, z, R.y), z]], R); melde(art(L.M) + L.M.linie + ' nach ' + L.M.ziel); }
+  // ---------- Vom Menü aus mit der U18: vom Rhein-Ruhr-Zentrum bis zum Hauptbahnhof, alle neun Haltestellen
+  let holt = null;
+  const linie = () => Fahrplan.muster.filter(M => M.linie === 'U18' && !/Essen/.test(M.ziel));
+  function bahnsteig() { const M = linie()[0]; if (!M) return null; const [x, z, ux, uz] = Fahrplan.punktBei(M, M.bei[0]); return [x + uz * 3.5, z - ux * 3.5, Math.atan2(ux, -uz), 81.2]; } // Mitte des Bahnsteigs zwischen den Gleisen
+  function abholen(R) {
+    holt = { t: 0, x: R.x, z: R.z }; if (!Verkehr.linien.some(v => !v.F && v.linie.M.linie === 'U18' && v.linie.hi === 0 && !/Essen/.test(v.linie.M.ziel))) rufen(linie()[0], 0, 75); else melde('Gleich kommt die U 18');
+  }
+  function rufen(M, i, nah) { melde(Verkehr.rufen(M, i, nah) ? 'Die U 18 kommt gleich' : 'Das Gleis ist gerade belegt, gleich geht es'); }
+  let steigTakt = 0, steig = null;
+  /** Der Zug hält: von selbst einsteigen */
+  function zusteigen(dt, R) {
+    holt.t += dt; if (holt.t > 120 || Math.hypot(R.x - holt.x, R.z - holt.z) > 25) { holt = null; return false; }
+    for (const v of Verkehr.linien) if (!v.F && v.linie.M.linie === 'U18' && v.linie.steht && v.linie.hi === 0 && !/Essen/.test(v.linie.M.ziel)) { const d = v.teile.map((_, t) => { const o = lage(v, t); return Math.hypot(o.x - R.x, o.z - R.z); }), t = d.indexOf(Math.min(...d)); if (d[t] > 40) continue; holt = null; einsteigen(v, t, R); return true; }
+    return false;
+  }
   function weg() { if (L) L.mit = L.gast = false; V = L = null; nacht(false); }
   function aussteigen() {
-    if (!V || !Fahrgast.sitzt) return; const o = lage(V, teil), tief = (V.F ? V.tief ? 20 : 0 : V.tief) || 0; if (tief > 8) { const h = halt(L.hi); weg(); spiel.reisen(h.x ?? o.x, h.z ?? o.z, null); return; } // unter der Erde: oben an der Haltestelle weiter
+    if (!V || !Fahrgast.sitzt) return; const o = lage(V, teil), tief = (V.F ? V.tief ? 20 : 0 : V.tief) || 0; if (tief > 8 && !Unten.schiene(o.x, o.z)) { const h = halt(L.hi); weg(); spiel.reisen(h.x ?? o.x, h.z ?? o.z, null); return; } // unter der Erde ohne gebaute Station: oben an der Haltestelle weiter
     L.gast = true; const p = draussen(o, L.hi), l = L; Fahrgast.aus(p, o.kurs, () => { l.gast = l.mit = false; if (L === l) weg(); });
   }
   // ---------- Im Tunnel: Blick des Fahrers auf Röhre, Lampen, Schienen und Bahnsteige, als einfaches Bild über dem Spiel
@@ -63,13 +79,14 @@ const Mitnahme = (() => {
     steckt = V.v < .3 ? steckt + dt : 0; if (steckt > 25) Tun.biete('Hier aussteigen', aussteigen); else Tun.biete(wunsch ? 'Hält: ' + h : 'Halten · ' + h, () => { wunsch = !wunsch; if (wunsch) { melde('Wagen hält: ' + h); if (Klang.gong) Klang.gong(); } });
   }
   function bild(dt, R, zeit, faehrt) {
-    if (V) return mitfahrt(dt); tunnel(dt); if (!faehrt || Fahrgast.dabei || Aufzug.fahrt || !Fahrplan.da || Math.abs(R.v) > 5) return; let best = null;
+    if (V) return mitfahrt(dt); if (holt && faehrt && !Fahrgast.dabei && zusteigen(dt, R)) return; tunnel(dt); if (!faehrt || Fahrgast.dabei || Aufzug.fahrt || !Fahrplan.da || Math.abs(R.v) > 5) return; let best = null;
     for (const v of Verkehr.linien) {
       const l = v.linie; if (!l.steht || l.hi >= l.M.bei.length - 1 || v.tief > 2) continue; const zahl = v.F ? 1 : v.teile.length, nah = Fahrplan.mast && Fahrplan.mast.includes(l.M.ids[l.hi]) ? 20 : 6.5; // am richtigen Mast reicht es, dass der Wagen in der Nähe hält
       for (let t = 0; t < zahl; t++) { const o = lage(v, t), q = quer(o, R.x, R.z), a = laengs(o, R.x, R.z), d = Math.hypot(Math.max(0, Math.abs(q) - o.b), Math.max(0, Math.abs(a) - o.l / 2)); if (d < nah && Math.abs(R.y - o.y) < 2.6 && (!best || d < best[0])) best = [d, v, t]; }
     }
     if (best) { const [d, v, t] = best, M = v.linie.M; v.linie.lockt = .6; Tun.biete(`Einsteigen · ${M.linie} ${kurz(M.ziel)}`, () => einsteigen(v, t, R), 1 + d * .1); return; }
+    if ((steigTakt -= dt) < 0) { steigTakt = .4; steig = Verkehr.steig(R); } if (steig) { if (!steig.da) { const { M, i } = steig; Tun.biete('U 18 rufen · ' + (/Essen/.test(M.ziel) ? 'Essen' : 'Hauptbahnhof'), () => { rufen(M, i); steigTakt = 0; }, 5); } return; } // an der U18 geht es ohne Vorspulen
     const a = Fahrplan.hier(R); if (a && a.in > 75 && a.in < 5400 && geladen <= 0) Tun.biete(`Vorspulen · ${a.linie} in ${Math.round(a.in / 60)} min`, () => { Fahrplan.vor(a.in - 42); Verkehr.linienNeu(); geladen = 6; const s = Fahrplan.jetzt().sek; melde(`Es ist ${s / 3600 | 0}:${String((s / 60 | 0) % 60).padStart(2, '0')} Uhr. Gleich kommt ${art({ art: a.art, linie: a.linie })}${a.linie}${a.gleis ? ' auf Gleis ' + a.gleis : ''}`); }, 6); geladen -= dt;
   }
-  return { bild, aussteigen, melder: s => { spiel = s; melde = s.melde; }, get wagen() { return V; } };
+  return { bild, aussteigen, bahnsteig, abholen, melder: s => { spiel = s; melde = s.melde; }, get wagen() { return V; } };
 })();

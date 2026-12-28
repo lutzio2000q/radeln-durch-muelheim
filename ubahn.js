@@ -10,7 +10,7 @@ const Ubahn = (() => {
     { n: 'Rhein-Ruhr-Zentrum', m: [2272, -722], dachfarbe: '#a2a7a5', rand: '#dfe2e1', glas: true, steige: [
       { g: [[2211.7, -711.1], [2277.4, -717.7], [2315, -721.2]], s: -1, breit: 6.5, von: 31.5, bis: 96, rampe: null, dach: [30, 96, -.2, 6.7], insel: true }] }];
   // Dächer der Karte, die hier genauer gebaut werden (Mitte des Umrisses)
-  const WEG = [[1761, -504, 26], [1639, -424, 26], [1674, -444, 9], [1722, -480, 9], [2275, -722, 12], [2236, -718.5, 6]];
+  const WEG = [[1761, -504, 26], [1639, -424, 26], [1674, -444, 9], [1722, -480, 9], [2275, -722, 12], [2236, -718.5, 6], [926, -105, 10]];
   const imRing = (x, z, r) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
 
   /** Punkt auf der Achse nach t Metern: x, z und Querrichtung zum Steig */

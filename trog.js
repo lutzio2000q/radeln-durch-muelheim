@@ -44,7 +44,7 @@ const Trog = (() => {
     for (const t of T.troege) {
       N.art = [E.schotter, 5, 99, .4]; N.quer = [1, 0, 0]; const GRUND = hell('#fff', .74); dreiecke(t, q => { const k = [0, 3, 6].map(i => N.ecke(q[i], q[i + 2], q[i + 1], 0, 1, 0, GRUND, q[i], q[i + 1])); S[0].push(k[0], k[1], k[2]); });
       for (const g of t.gleise) {
-        const q = zug(g.p, g.h, 7), ton = g.innen ? hell('#fff', .16) : hell('#fff', .8); if (q.length < 2) continue;
+        if (g.innen && Unten.schiene((g.p[0][0] + g.p[1][0]) / 2, (g.p[0][1] + g.p[1][1]) / 2)) continue; const q = zug(g.p, g.h, 7), ton = g.innen ? hell('#fff', .16) : hell('#fff', .8); if (q.length < 2) continue;
         band(N, S[2], q, -1.35, 1.35, .05, ton, [E.schotter, 6, 1.35, .5]); for (const o of [-.72, .72]) band(N, S[7], q, o - .035, o + .035, .15, g.innen ? hell('#fff', .3) : WEISS, [E.beton, 4, 0, 0]);
         if (!g.innen) for (let i = 1; i < q.length; i++) { const a = q[i - 1], c = q[i]; T.decks.push([a.x, a.z, a.h, c.x, c.z, c.h, 2.6, 0, 2.6, false, true]); }
       }
@@ -72,6 +72,7 @@ const Trog = (() => {
     feld(o.von - .2, o0, o.h - .1, oben); feld(o1, o.bis + .2, o.h - .1, oben); feld(o0, o1, o.h + licht, oben);
     const a = o.von - .2, b = o.bis + .2; B.platte([P(a, oben, v), P(b, oben, v), P(b, oben, -.35), P(a, oben, -.35)], [0, 1, 0], hell('#fff', 1.02)); B.platte([P(a, oben, -.35), P(b, oben, -.35), P(b, o.h + licht, -.35), P(a, o.h + licht, -.35)], [-o.rx, 0, -o.rz], WAND); for (const [k, r] of [[a, -1], [b, 1]]) B.platte([P(k, o.h, v), P(k, oben, v), P(k, oben, -.35), P(k, o.h, -.35)], [nx * r, 0, nz * r], WAND);
     gitter(P(a, oben, -.1), P(b, oben, -.1), 0, 1, 0, b - a, 1, STAHL);
+    if (Unten.schiene(...ort(P((o0 + o1) / 2 + (o0 < -3 ? 1.9 : -1.9), 0, -4)))) return; // dahinter liegt eine gebaute Station
     // Tunnel: wird nach innen dunkel
     const n = 6, i0 = o.i0 + (o0 - o.o0), i1 = o.i1 + (o1 - o.o1), Q = (f, seite, y) => { const k = seite < 0 ? o0 + (i0 - o0) * f : o1 + (i1 - o1) * f, h = o.h + (o.hi - o.h) * f; return P(k, h + y, v - o.tief * f); }; B.art = [E.beton, 0, 0, 0];
     for (let j = 0; j < n; j++) { const f = j / n, g = (j + 1) / n, ton = hell('#fff', .3 * (1 - f) ** 2.2 + .012); B.platte([Q(f, -1, -.1), Q(g, -1, -.1), Q(g, -1, licht), Q(f, -1, licht)], [nx, 0, nz], ton); B.platte([Q(f, 1, -.1), Q(g, 1, -.1), Q(g, 1, licht), Q(f, 1, licht)], [-nx, 0, -nz], ton); B.platte([Q(f, -1, licht), Q(g, -1, licht), Q(g, 1, licht), Q(f, 1, licht)], [0, -1, 0], ton); B.platte([Q(f, -1, 0), Q(g, -1, 0), Q(g, 1, 0), Q(f, 1, 0)], [0, 1, 0], hell('#fff', .22 * (1 - f) ** 2.2 + .01)); }

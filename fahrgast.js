@@ -22,10 +22,10 @@ const Fahrgast = (() => {
   function kamera(dt, n, von) {
     if (!m) return null; if (n !== art || !da) { if (!da) for (let i = 0; i < 3; i++) sicht[i] = von[i]; art = n; da = da || .001; if (n === 2) seite = 0; else if (!seite) seite = .3; } da += dt;
     const W = m.wagen, [x, y, z, k] = W.mitte(); if (n === 2 && W.bug) { const [a, b, c] = W.bug(), q = k + seite; sicht[0] = a; sicht[1] = b; sicht[2] = c; return { x: a, y: b, z: c, bx: a + Math.sin(q) * 20, by: b - (W.neig || 1.6), bz: c - Math.cos(q) * 20 }; }
-    const [weit, hoch] = W.blick[n ? 1 : 0], q = k + seite + Math.PI, sx = Math.sin(q), sz = -Math.cos(q); let l = weit, h = y + hoch; const D = decken(x, z, y, weit + 6); // unter Brücken tiefer, vor Häusern näher heran
-    for (let s = 6; s < weit; s += 2) if (dachHoehe(x + sx * s, z + sz * s) > y + 2 + (hoch - 2) * s / weit) { l = Math.max(7, s - 2); break; }
-    if (D.length) for (let s = 0; s <= l + 5; s += 1.5) { const u = decke(D, x + sx * s, z + sz * s, y); if (u < 1e8) h = Math.min(h, Math.max(y + 2.2, u - .7)); }
-    ziel[0] = x + sx * l; ziel[2] = z + sz * l; ziel[1] = Math.max(h, H(ziel[0], ziel[2]) + 1.4); const f = weich(da / 2.5), g = Math.min(1, dt * 3.5); if (f < 1) for (let i = 0; i < 3; i++) sicht[i] += (ziel[i] - sicht[i]) * Math.max(g, f * f); else { sicht[0] = ziel[0]; sicht[2] = ziel[2]; sicht[1] += (ziel[1] - sicht[1]) * g; }
+    const [weit, hoch] = W.blick[n ? 1 : 0], q = k + seite + Math.PI; let sx = Math.sin(q), sz = -Math.cos(q), l = weit, h = y + hoch; const un = Unten.wagensicht(x, y, z, q, k + Math.PI, weit, h); if (un) ({ l, h, sx, sz } = un); const D = decken(x, z, y, weit + 6); // unter Brücken tiefer, vor Häusern näher heran
+    if (!un) for (let s = 6; s < weit; s += 2) if (dachHoehe(x + sx * s, z + sz * s) > y + 2 + (hoch - 2) * s / weit) { l = Math.max(7, s - 2); break; }
+    if (!un && D.length) for (let s = 0; s <= l + 5; s += 1.5) { const u = decke(D, x + sx * s, z + sz * s, y); if (u < 1e8) h = Math.min(h, Math.max(y + 2.2, u - .7)); }
+    ziel[0] = x + sx * l; ziel[2] = z + sz * l; ziel[1] = un ? h : Math.max(h, H(ziel[0], ziel[2]) + 1.4); const f = weich(da / 2.5), g = Math.min(1, dt * 3.5); if (f < 1) for (let i = 0; i < 3; i++) sicht[i] += (ziel[i] - sicht[i]) * Math.max(g, f * f); else { sicht[0] = ziel[0]; sicht[2] = ziel[2]; sicht[1] += (ziel[1] - sicht[1]) * g; }
     return { x: sicht[0], y: sicht[1], z: sicht[2], bx: x, by: y + (W.auge ?? 1.6), bz: z };
   }
   return { ein, aus, schritt, bild, kamera, abbrechen: () => { m = null; }, get dabei() { return m ? m.wagen : null; }, get sitzt() { return !!m && m.s === 'mit'; }, get rollt() { return !!m && m.s !== 'mit'; }, get tempo() { return m && m.wagen.tempo ? m.wagen.tempo() : null; }, get seite() { return seite; } };
