@@ -1,8 +1,11 @@
 'use strict';
-// Bahnsteigdächer der S-Bahnhöfe Styrum und Mülheim West: Lage, Größe und Farbe nach dem Luftbild, Stützen, Bänke, Wetterschutz und Namensschilder
+// Bahnsteigdächer des Hauptbahnhofs und der S-Bahnhöfe Styrum und Mülheim West: Lage, Größe und Farbe nach dem Luftbild, Stützen, Bänke, Wetterschutz und Namensschilder
 const Bahnsteige = (() => {
   // dach: Mittellinie x, z, x, z, Breite; treppen: Aufgänge aus der Unterführung, dort stehen die Stützen paarweise daneben
   const HALTE = [
+    { n: 'Mülheim (Ruhr) Hbf', m: [-2627, 173.5], farbe: '#8f928f', licht: null, daecher: [
+      { dach: [-2648.3, 157, -2597.9, 170.4, 11], treppen: [[-2637, 160.4, -2628.7, 162.7], [-2608.7, 167.5, -2618.6, 164.8], [-2621.6, 167.6, -2618, 167]] },
+      { dach: [-2654, 176.2, -2603.4, 190.6, 10.8], treppen: [[-2642.9, 180.1, -2635.4, 182.4], [-2614.7, 187.6, -2623.7, 185.1], [-2632.9, 179.7, -2636, 179]] }] },
     { n: 'Mülheim (Ruhr)-Styrum', m: [-4903, -1874], farbe: '#e6e6df', licht: null, daecher: [
       { dach: [-4929.5, -1895, -4886.5, -1872.2, 7], treppen: [[-4916, -1887, -4908, -1883]] },
       { dach: [-4937.4, -1879.9, -4869, -1843.9, 7.7], treppen: [[-4924, -1871, -4916, -1867]] }] },
