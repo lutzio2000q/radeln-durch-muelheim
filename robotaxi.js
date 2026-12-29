@@ -1,5 +1,5 @@
 'use strict';
-// Robotaxi: flacher Zweisitzer ohne Lenkrad und Fahrer, mit Flügeltüren. Die Robotaxis fahren im Verkehr mit (verkehr.js). Hier stehen die Form und das eigene Taxi: rufen, einsteigen, Ziel im Stadtplan wählen oder sich herumfahren lassen, aussteigen.
+// Robotaxi: flacher Zweisitzer ohne Lenkrad und Fahrer, mit Flügeltüren. Die Robotaxis fahren im Verkehr mit (verkehr.js). Hier stehen die Form und das eigene Taxi: rufen, einsteigen, Ziel im Stadtplan wählen oder eine Stadtrundfahrt machen (Halte in stadtrundfahrt.js), aussteigen.
 // Wege sucht es im Straßennetz aus daten/fahrnetz.json (werkzeuge/2q_fahrnetz.py); auf der Straße fährt es wie der Taxibus (verkehr.js).
 const Robotaxi = (() => {
   const MASS = { LANG: 4.3, VORN: .82, RAD: 2.72, HINTEN: .76, HALB: .93 }, GOLD = '#b98d45', GLANZ = [.26, .55, 0], GLAS = [.06, .1, 0], DUNKEL = '#1b1c1e', RADX = [1.33, -1.39];
@@ -88,7 +88,7 @@ const Robotaxi = (() => {
   function weg(k, ziel) {
     const n = netz.E.length * 2, zeit = new Float64Array(n).fill(1e9), vor = new Int32Array(n).fill(-1), H2 = [], id = ([i, r]) => i * 2 + (r < 0 ? 1 : 0);
     const rein = (t, q) => { let i = H2.push([t, q]) - 1; while (i) { const p = i - 1 >> 1; if (H2[p][0] <= H2[i][0]) break; [H2[p], H2[i]] = [H2[i], H2[p]]; i = p; } }, raus = () => { const o = H2[0], l = H2.pop(); if (H2.length) { H2[0] = l; for (let i = 0; ;) { let c = i * 2 + 1; if (c >= H2.length) break; if (c + 1 < H2.length && H2[c + 1][0] < H2[c][0]) c++; if (H2[i][0] <= H2[c][0]) break; [H2[i], H2[c]] = [H2[c], H2[i]]; i = c; } } return o; };
-    const weiter = (k, t, von) => { const e = netz.E[k[0]]; for (const q of netz.raus[k[1] > 0 ? e.b : e.a]) { const um = q[0] === k[0] && q[1] !== k[1], w = Math.abs(knick(k, q)), c = t + netz.E[q[0]].t * (q[0] === ziel.i ? .5 : 1) + (um ? netz.raus[k[1] > 0 ? e.b : e.a].length > 1 ? 80 : 20 : w > 2.4 ? 25 : w > .6 ? knick(k, q) < 0 ? 5 : 3 : .6) + (q[0] === ziel.i && q[1] !== ziel.r ? 12 : 0), j = id(q); if (c < zeit[j]) { zeit[j] = c; vor[j] = von; rein(c, j); } } };
+    const weiter = (k, t, von) => { const e = netz.E[k[0]]; for (const q of netz.raus[k[1] > 0 ? e.b : e.a]) { const um = q[0] === k[0] && q[1] !== k[1], w = Math.abs(knick(k, q)), c = t + netz.E[q[0]].t * (q[0] === ziel.i ? .5 : 1) + (um ? netz.raus[k[1] > 0 ? e.b : e.a].length > 1 ? 80 : 45 : w > 2 ? 60 : w > .6 ? knick(k, q) < 0 ? 5 : 3 : .6) + (q[0] === ziel.i && q[1] !== ziel.r ? 12 : 0), j = id(q); if (c < zeit[j]) { zeit[j] = c; vor[j] = von; rein(c, j); } } };
     weiter(k, 0, -1); while (H2.length) { const [t, j] = raus(); if (t > zeit[j]) continue; if (j >> 1 === ziel.i) { const l = []; for (let a = j; a >= 0; a = vor[a]) l.unshift([a >> 1, a & 1 ? -1 : 1]); return l; } weiter([j >> 1, j & 1 ? -1 : 1], t, j); } return null;
   }
   /** Aus Stücken { i, r, von, bis } einen Linienweg wie im Fahrplan machen; halt: Stelle auf dem Weg, an der die Vorderachse stehen bleibt */
@@ -106,14 +106,16 @@ const Robotaxi = (() => {
   }
 
   // ---------- Das eigene Taxi: kommt → wartet → faehrt ⇄ haelt → geht
-  let P = null, zustand = '', ziel = null, wunsch = false, geduld = 0, nah = 0, drin = false, gast = null, spiel = {}, melde = () => {}, unter = '', halten = 0, bald = false;
+  let P = null, zustand = '', ziel = null, wunsch = false, geduld = 0, nah = 0, drin = false, schau = false, gast = null, spiel = {}, melde = () => {}, unter = '', halten = 0, bald = false, tour = null, gleich = false; // tour: Nummer des nächsten oder jetzigen Halts der Stadtrundfahrt
   const ort = (a, y, q) => { const v = new THREE.Vector3(a, y, q); P.m.updateMatrixWorld(); return P.m.localToWorld(v).toArray(); }, sIst = () => P.sIst ?? P.bei, rest = () => Math.max(0, P.linie.M.bei[0] - sIst()), an = () => Fahrgast.dabei === wagen, grund = (x, z, y) => { const h = Leben.hoehe(x, z, y); return Math.abs(h - y) < 2.5 ? h : H(x, z); };
   const wagen = {
     innen: true, platz: () => [...ort(TRAEGER[0], TRAEGER[1], 0), P.rumpf - Math.PI / 2], mitte: () => { const [x, y, z] = ort(-.1, .5, 0); return [x, y, z, P.rumpf]; }, blick: [[8.8, 3.5], [17, 8.5]], bug: () => ort(-.5, 1.12, 0), neig: 1.6, auge: -.3, tempo: () => P.v,
-    titel: () => { const n = spiel.strasse(P.mx, P.mz); if (n && n !== unter && performance.now() > halten) { unter = n; halten = performance.now() + 1500; } const r = rest(); return [unter || 'Robotaxi', P.linie.steht ? 'Robotaxi · hält' : ziel ? `Robotaxi · nach ${ziel.name} · ${r > 950 ? (r / 1000).toFixed(1).replace('.', ',') + ' km' : Math.max(10, Math.round(r / 10) * 10) + ' m'}` : 'Robotaxi']; }
+    titel: () => { if (Rundfahrt.bleibt && ziel) { const o = Rundfahrt.HALTE[tour]; return [o.n, `Stadtrundfahrt · Halt ${tour + 1} von ${Rundfahrt.HALTE.length} · ${o.teil}`]; } const n = spiel.strasse(P.mx, P.mz); if (n && n !== unter && performance.now() > halten) { unter = n; halten = performance.now() + 1500; } const r = rest(); return [unter || 'Robotaxi', P.linie.steht ? 'Robotaxi · hält' : ziel ? `${ziel.tour ? 'Stadtrundfahrt · ' : 'Robotaxi · nach '}${ziel.name} · ${r > 950 ? (r / 1000).toFixed(1).replace('.', ',') + ' km' : Math.max(10, Math.round(r / 10) * 10) + ' m'}` : 'Robotaxi']; }
   };
   const gemeldet = e => { console.warn('Robotaxi:', e.message); melde('Das Robotaxi ist gerade nicht erreichbar'); };
-  function weg2() { if (P) { Verkehr.robo = null; szene.remove(P.m); } P = null; zustand = ''; ziel = null; wunsch = bald = false; gast = null; Mitnahme.knopf(); }
+  function weg2() { if (P) { Verkehr.robo = null; szene.remove(P.m); } P = null; zustand = ''; ziel = null; wunsch = bald = gleich = false; tour = null; gast = null; Rundfahrt.aus(); Mitnahme.knopf(); knopf2(); }
+  /** Zweiter Knopf neben dem von mitnahme.js */
+  let text2 = ''; function knopf2(t = '', f = null, taste = '') { const b = document.getElementById('b-ziel'); b.onclick = f; if (t === text2) return; text2 = t; b.hidden = !t; b.firstElementChild.textContent = t; b.lastElementChild.hidden = !taste; }
   /** Tempo auf dem Weg zum Halt (für verkehr.js); s: Stelle der Vorderachse */
   function tempo(p, soll, s) { const L = p.linie, d = L.M.bei[0] - s; if (L.steht) return 0; if (d < .6 && p.v < 1 || d < -2) { L.steht = true; return 0; } return Math.min(soll, Math.sqrt(2 * 1.5 * Math.max(0, d)) + .12); }
 
@@ -140,22 +142,31 @@ const Robotaxi = (() => {
   /** Im Stadtplan gewählt (für spiel.js) */
   async function nach(x, z, name) {
     try { await netzLaden(); } catch (e) { return gemeldet(e); } if (!an()) return; const o = naechste(x, z, 1500); if (!o) return melde('Dorthin führt keine Straße'); abseits(o); const n = name || spiel.strasse(bei(netz.E[o.i], o.f).x, bei(netz.E[o.i], o.f).z) || 'Ziel im Stadtplan', q = bei(netz.E[o.i], o.f); if (Math.hypot(q.x - P.mx, q.z - P.mz) < 25) return melde('Da sind wir schon');
-    if (!umleiten(o, n)) return melde('Dorthin findet das Robotaxi keinen Weg'); ziel = { x: q.x, z: q.z, name: n, tour: false }; wunsch = bald = false; zustand = 'faehrt'; const r = rest(); melde(`Es geht nach ${n}: ${r > 950 ? (r / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(r / 10) * 10 + ' m'}`); if (Klang.gong) Klang.gong();
+    if (!umleiten(o, n)) return melde('Dorthin findet das Robotaxi keinen Weg'); ziel = { x: q.x, z: q.z, name: n, tour: false }; Rundfahrt.aus(); wunsch = bald = false; zustand = 'faehrt'; const r = rest(); melde(`Es geht nach ${n}: ${r > 950 ? (r / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(r / 10) * 10 + ' m'}`); if (Klang.gong) Klang.gong();
   }
-  /** Ohne eigenes Ziel: von einem bekannten Ort zum nächsten */
+  /** Stadtrundfahrt: zum nächsten Halt; der erste ist der, der am nächsten liegt */
   function rundfahrt() {
-    const l = spiel.orte().filter(o => { const d = Math.hypot(o.x - P.mx, o.z - P.mz); return d > 600 && d < 3500; }); for (let n = 0; n < 8 && l.length; n++) { const z = l.splice(Math.random() * l.length | 0, 1)[0], o = naechste(z.x, z.z, 160); if (!o) continue; abseits(o); if (umleiten(o, z.n)) { const q = bei(netz.E[o.i], o.f); ziel = { x: q.x, z: q.z, name: z.n, tour: true }; zustand = 'faehrt'; wunsch = false; melde(`Rundfahrt: als Nächstes ${z.n}`); return; } }
-    melde('Wähle ein Ziel im Stadtplan');
+    const L = Rundfahrt.HALTE, weit = o => Math.hypot(o.halt[0] - P.mx, o.halt[1] - P.mz), erst = tour == null; if (erst) tour = L.reduce((b, o, i) => weit(o) < weit(L[b]) ? i : b, 0); else if (ziel && ziel.tour) tour = (tour + 1) % L.length;
+    for (let n = 0; n < L.length; n++, tour = (tour + 1) % L.length) {
+      const z = L[tour], o = naechste(...z.halt, 160); if (!o) continue; abseits(o); const q = bei(netz.E[o.i], o.f), neu = { x: q.x, z: q.z, name: z.n, tour: true }; wunsch = false;
+      if (P.linie.steht && Math.hypot(q.x - P.mx, q.z - P.mz) < 45) { ziel = neu; zustand = 'haelt'; zeigen(); return; } // wir stehen schon da
+      if (!umleiten(o, z.n)) continue; ziel = neu; zustand = 'faehrt'; Rundfahrt.aus(); melde(erst ? `Stadtrundfahrt mit ${L.length} Halten. Zuerst: ${z.n}` : `Als Nächstes: ${z.n}`); return;
+    } melde('Wähle ein Ziel im Stadtplan');
   }
+  function zeigen() { geduld = 0; Rundfahrt.los(Rundfahrt.HALTE[tour]); }
+  /** Die Fahrt überspringen: gleich am nächsten Halt stehen */
+  function springen() { const o = abseits(naechste(...Rundfahrt.HALTE[tour].halt, 160)), q = bei(netz.E[o.i], o.f), n = tour, z = ziel; Rundfahrt.aus(); spiel.versetzen([q.x, q.z, Math.atan2(q.ux * o.r, -q.uz * o.r)], () => { hinstellen(o); tour = n; ziel = z; zustand = 'haelt'; Fahrgast.ein(wagen, [], spiel.R, true); gastSetzen(); zeigen(); }); }
+  /** Genug gesehen: Kamera zurück zum Taxi, dann geht es weiter */
+  function weiter() { if (Rundfahrt.bleibt) Rundfahrt.zurueck(); }
   function davonfahren() { const M = P.linie.M, t = M.teile.find(t => t.s1 >= sIst()) || M.teile[M.teile.length - 1], l = []; let k = [t.i, t.r], m = 0; for (let n = 0; n < 30 && m < 900; n++) { const w = danach(k).filter(q => Math.abs(knick(k, q)) < 2.2 || danach(k).length < 2); k = w[Math.random() * w.length | 0] || danach(k)[0]; if (!k) break; l.push(k); m += netz.E[k[0]].lang; } if (l.length) { const [i, r] = l[l.length - 1]; umleiten({ i, f: netz.E[i].lang / 2, r }, ''); } P.linie.M.bei = [1e9]; P.linie.steht = false; }
 
   // ---------- Ein- und aussteigen: das Rad kommt hinten auf den Träger
   const quer = (x, z) => (x - P.mx) * Math.cos(P.rumpf) + (z - P.mz) * Math.sin(P.rumpf), laengs = (x, z) => (x - P.mx) * Math.sin(P.rumpf) - (z - P.mz) * Math.cos(P.rumpf), boden = (a, q) => { const [x, , z] = ort(a, 0, q); return [x, grund(x, z, P.y), z]; };
   function einsteigen() {
-    if (Fahrgast.dabei || !P) return; const R = spiel.R, q = quer(R.x, R.z), a = laengs(R.x, R.z), s = Math.sign(q) || 1, w = []; if (a > -2.4) { if (Math.abs(q) < 1.6) w.push(boden(klemme(a, -2, 3.2), s * 1.75)); w.push(boden(-2.7, s * 1.7)); } w.push(boden(-3.5, s * .9)); zustand = 'steigt'; Fahrgast.ein(wagen, w, R); geduld = 0; melde('Das Rad kommt hinten auf den Träger');
+    if (Fahrgast.dabei || !P) return; const R = spiel.R, q = quer(R.x, R.z), a = laengs(R.x, R.z), s = Math.sign(q) || 1, w = []; if (a > -2.4) { if (Math.abs(q) < 1.6) w.push(boden(klemme(a, -2, 3.2), s * 1.75)); w.push(boden(-2.7, s * 1.7)); } w.push(boden(-3.5, s * .9)); zustand = 'steigt'; Fahrgast.ein(wagen, w, R); geduld = 0; if (!gleich) melde('Das Rad kommt hinten auf den Träger');
   }
   function aussteigen() {
-    if (!an() || !Fahrgast.sitzt) return; const p = [2.2, 3, 4, 5, -2.2, -3, -4].flatMap(q => [-2.2, -.6, -3.8].map(a => { const [x, , z] = boden(a, q), u = untergrund(x, z); return [a, q, spiel.frei(x, z) && u !== 'wasser' ? Math.abs(q) + (q < 0 ? 4 : 0) + (u === 'strasse' ? 5 : 0) + Math.abs(a + 2.2) * .3 : 1e9]; })).sort((a, b) => a[2] - b[2])[0]; if (p[2] > 1e8) p[0] = -3.6, p[1] = 0; P.linie.steht = true; P.v = 0; zustand = 'ab'; ziel = null; Mitnahme.knopf(); gastWeg();
+    if (!an() || !Fahrgast.sitzt) return; const p = [2.2, 3, 4, 5, -2.2, -3, -4].flatMap(q => [-2.2, -.6, -3.8].map(a => { const [x, , z] = boden(a, q), u = untergrund(x, z); return [a, q, spiel.frei(x, z) && u !== 'wasser' ? Math.abs(q) + (q < 0 ? 4 : 0) + (u === 'strasse' ? 5 : 0) + Math.abs(a + 2.2) * .3 : 1e9]; })).sort((a, b) => a[2] - b[2])[0]; if (p[2] > 1e8) p[0] = -3.6, p[1] = 0; P.linie.steht = true; P.v = 0; zustand = 'ab'; ziel = null; tour = null; Rundfahrt.aus(); Mitnahme.knopf(); knopf2(); gastWeg();
     const s = Math.sign(p[1]), l = p[1] ? [boden(-3.4, s * .7), boden(-2.9, s * 1.7), boden(p[0], p[1])] : [boden(p[0], p[1])]; Fahrgast.aus(l, P.rumpf, () => { zustand = 'geht'; geduld = 0; melde('Gute Weiterfahrt!'); });
   }
   /** Auf Wunsch an der nächsten guten Stelle rechts halten */
@@ -166,23 +177,23 @@ const Robotaxi = (() => {
 
   /** Nach jedem Bild des Verkehrs */
   function bild(dt, R, faehrt, von) {
-    if (drin !== an()) document.body.classList.toggle('robo', drin = !drin); // ohne Treten und Bremse
+    if (drin !== an()) document.body.classList.toggle('robo', drin = !drin); if (schau !== Rundfahrt.zeigt) document.body.classList.toggle('zeigt', schau = !schau); // ohne Treten und Bremse; vor einem Gebäude auch ohne Tacho
     if (P && dt) { // festgefahren: erst machen verkeilte Wagen Platz, viel später auch haltende Müll- und Paketwagen
       const steht = P.v < .3 && !P.linie.steht; P.lange = steht ? (P.anAmpel ? 0 : P.lange || 0) + dt : P.v > 2.5 ? 0 : P.lange || 0; if (steht && (P.stau > 9 || P.lange > 40)) { const fx = Math.sin(P.kurs), fz = -Math.cos(P.kurs), vorn = (a, weit) => { const dx = a.x - P.x, dz = a.z - P.z; return dx * dx + dz * dz < weit * weit && dx * fx + dz * fz > -3 && Math.abs(a.y - P.y) < 3; }; for (const a of Verkehr.autos) if (vorn(a, 15) && (P.lange > 90 || a.v < .4 && !a.anAmpel && (P.lange > 40 || !(a.dienst && a.steht)))) a.weg = true; if (P.lange > 13) for (const a of [...Leben.raeder, ...Leben.leute]) if (!a.von && !a.fest && a.v < .3 && vorn(a, 7)) a.weg = true; }
     }
     if (P) {
-      const L = P.linie, offen = zustand === 'wartet' || zustand === 'steigt' || zustand === 'ab' || zustand === 'haelt' && !(geduld > 60) || zustand === 'geht' && geduld < 1.2; const soll = offen && L.steht ? 1 : 0; P.m.auf = klemme(P.m.auf + klemme(soll - P.m.auf, -dt / 1.5, dt / 1.5), 0, 1); tueren(P.m, P.m.auf); P.m.bremse.visible = P.licht >= 2; geduld += dt; P.klemmt = !L.steht && P.v < .2 && !P.anAmpel ? (P.klemmt || 0) + dt : 0; const d = Math.hypot(P.mx - R.x, P.mz - R.z);
+      const L = P.linie, offen = zustand === 'wartet' || zustand === 'steigt' || zustand === 'ab' || zustand === 'haelt' && !(geduld > 60) && !(ziel && ziel.tour) || zustand === 'geht' && geduld < 1.2; const soll = offen && L.steht ? 1 : 0; P.m.auf = klemme(P.m.auf + klemme(soll - P.m.auf, -dt / 1.5, dt / 1.5), 0, 1); tueren(P.m, P.m.auf); P.m.bremse.visible = P.licht >= 2; geduld += dt; P.klemmt = !L.steht && P.v < .2 && !P.anAmpel ? (P.klemmt || 0) + dt : 0; const d = Math.hypot(P.mx - R.x, P.mz - R.z);
       if (!an() && ['steigt', 'faehrt', 'haelt', 'ab'].includes(zustand)) return weg2(); // an einen anderen Ort gereist
       if ((zustand === 'kommt' && d < 16 || zustand === 'faehrt' && rest() < 14) && !L.steht && P.v < .25 && !P.anAmpel) { if ((nah += dt) > 1.6) { L.steht = true; P.v = 0; } } else nah = 0; // jemand steht im Weg: dann eben hier
       if (zustand === 'kommt') { if (L.steht) { zustand = 'wartet'; geduld = 0; if (Klang.gong) Klang.gong(); } else if (geduld > 90 || d > 420) { weg2(); return; } }
       if (zustand === 'wartet') { if (geduld > (d > 30 ? 150 : 75) || d > 340) { zustand = 'geht'; geduld = 0; } else if (faehrt && !Fahrgast.dabei && d < 13 && Math.abs(R.v) < 5) Tun.biete('Einsteigen · Robotaxi', einsteigen, -1); }
-      if (zustand === 'steigt' && Fahrgast.sitzt) { zustand = 'haelt'; geduld = 40; gastSetzen(); melde('Wohin? Wähle ein Ziel im Stadtplan, sonst beginnt gleich eine Rundfahrt'); }
+      if (zustand === 'steigt' && Fahrgast.sitzt) { zustand = 'haelt'; geduld = gleich ? 50.5 : 38; gastSetzen(); if (!gleich) melde('Wohin? Wähle ein Ziel, sonst beginnt gleich die Stadtrundfahrt'); gleich = false; }
       if (zustand === 'geht') { if (L.steht && geduld > 2.6 && P.m.auf < .02) davonfahren(); if (geduld > 6 && (d > 70 && !Verkehr.sichtbar(P.mx, P.mz) || d > 240)) { weg2(); return; } }
       if (an() && Fahrgast.sitzt) {
         if (gast) gast.visible = von !== 2;
-        if (zustand === 'faehrt' && L.steht) { zustand = 'haelt'; geduld = 0; if (Klang.gong) Klang.gong(); if (bald) { bald = false; aussteigen(); return; } if (ziel) melde((ziel.tour ? '' : 'Ziel erreicht: ') + ziel.name); }
-        if (zustand === 'haelt') { Tun.biete('Aussteigen', aussteigen); Mitnahme.knopf(ziel ? 'Neues Ziel' : 'Ziel wählen', spiel.planAuf); if (geduld > (ziel && !ziel.tour ? 1e9 : ziel ? 14 : 52)) rundfahrt(); }
-        else if (zustand === 'faehrt') { Mitnahme.knopf('Ziel ändern', spiel.planAuf); if (P.v < .3 && P.klemmt > 6) Tun.biete('Hier aussteigen', aussteigen); else if (!bald) Tun.biete('Anhalten und aussteigen', anhalten); }
+        if (zustand === 'faehrt' && L.steht) { zustand = 'haelt'; geduld = 0; if (Klang.gong) Klang.gong(); if (bald) { bald = false; aussteigen(); return; } if (ziel && ziel.tour) zeigen(); else if (ziel) melde('Ziel erreicht: ' + ziel.name); }
+        if (zustand === 'haelt') { Tun.biete('Aussteigen', aussteigen); if (ziel && ziel.tour) { Mitnahme.knopf('Weiter', weiter); knopf2('Anderes Ziel', spiel.planAuf, 'X'); if (!Rundfahrt.zeigt) rundfahrt(); } else { Mitnahme.knopf(ziel ? 'Neues Ziel' : 'Ziel wählen', spiel.planAuf); knopf2('Stadtrundfahrt', rundfahrt); if (geduld > (ziel ? 1e9 : 52)) rundfahrt(); } }
+        else if (zustand === 'faehrt') { if (ziel && ziel.tour) { Mitnahme.knopf('Direkt hin', springen); knopf2('Anderes Ziel', spiel.planAuf, 'X'); } else { Mitnahme.knopf('Ziel ändern', spiel.planAuf); knopf2('Stadtrundfahrt', rundfahrt); } if (P.v < .3 && P.klemmt > 6) Tun.biete('Hier aussteigen', aussteigen); else if (!bald) Tun.biete('Anhalten und aussteigen', anhalten); }
       }
     }
   }
@@ -190,8 +201,11 @@ const Robotaxi = (() => {
   async function bereitlegen(R) { try { await netzLaden(); } catch (e) { gemeldet(e); return null; } const o = abseits(naechste(R.x, R.z, 5000)), q = bei(netz.E[o.i], o.f); vorn = o; return [q.x, q.z, Math.atan2(q.ux * o.r, -q.uz * o.r)]; }
   let vorn = null;
   /** … dann, sobald dort alles gebaut ist, einsteigen */
+  function hinstellen(o) {
+    const r = o.r; if (P) weg2(); const lang = netz.E[o.i].lang, zurueck = Math.min(18, r > 0 ? o.f : lang - o.f), l = [ganz([o.i, r], o.f - zurueck * r, o.f), ganz([o.i, r], o.f)], M = strecke(auslauf(l, 20), 'dir'); M.bei = [zurueck]; stellen(M, zurueck, true); for (const a of Verkehr.autos) if (Math.hypot(a.x - P.mx, a.z - P.mz) < 9) a.weg = true;
+  }
   function anBord() {
-    const o = vorn, r = o.r; if (P) weg2(); const lang = netz.E[o.i].lang, zurueck = Math.min(18, r > 0 ? o.f : lang - o.f), l = [ganz([o.i, r], o.f - zurueck * r, o.f), ganz([o.i, r], o.f)], M = strecke(auslauf(l, 20), 'dir'); M.bei = [zurueck]; stellen(M, zurueck, true); for (const a of Verkehr.autos) if (Math.hypot(a.x - P.mx, a.z - P.mz) < 9) a.weg = true; P.m.auf = 1; zustand = 'wartet'; geduld = 0;
+    hinstellen(vorn); P.m.auf = 1; zustand = 'wartet'; geduld = 0; gleich = true;
     const p = [[-1.2, 2.4], [-1.2, 1.9], [-3, 2.2], [-4, 0]].map(([a, q]) => boden(a, q)).find(([x, , z]) => spiel.frei(x, z)) || boden(-4, 0); spiel.stellen(p[0], p[2], P.rumpf, p[1]); einsteigen();
   }
   /** Weg auf der Karte: k rechnet Orte in Bildpunkte um */

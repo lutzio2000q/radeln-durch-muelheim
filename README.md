@@ -29,7 +29,8 @@ Los geht es auf dem Heißener Marktplatz. Von dort fährst du, wohin du willst: 
 
 ### Mitfahren und selbst fahren
 
-- **Robotaxi:** Mit dem Knopf „Taxi“ (Taste `X`) oder im Hauptmenü rufst du ein selbstfahrendes Taxi. Dein Rad kommt hinten auf den Träger. Das Ziel wählst du im Stadtplan, mit der Suche oder mit einem Tipp auf die Karte; ohne Ziel macht das Taxi eine Rundfahrt.
+- **Robotaxi:** Mit dem Knopf „Taxi“ (Taste `X`) oder im Hauptmenü rufst du ein selbstfahrendes Taxi. Dein Rad kommt hinten auf den Träger. Das Ziel wählst du im Stadtplan, mit der Suche oder mit einem Tipp auf die Karte; ohne Ziel macht das Taxi eine Stadtrundfahrt.
+- **Stadtrundfahrt:** Das Robotaxi im Hauptmenü fährt dich zu 25 bekannten Gebäuden, vom Alten Rathaus in Heißen über Kahlenberg, Innenstadt, Styrum, Speldorf, Broich und Saarn bis zum Rhein-Ruhr-Zentrum, zusammen 44 Kilometer. An jedem Halt schwenkt die Kamera zum Gebäude. „Direkt hin“ überspringt die Fahrt, mit „Anderes Ziel“ wählst du selbst.
 - **Bus, Straßenbahn und Zug:** Sie fahren nach dem echten Fahrplan. An der Haltestelle siehst du die nächsten Abfahrten und kannst jederzeit eine Fahrt rufen, auch nachts. ICE und Güterzüge fahren durch.
 - **U 18:** Neun Haltestellen von Rhein-Ruhr-Zentrum bis Hauptbahnhof kannst du mit dem Rad betreten, über Treppen, Rolltreppen oder den Aufzug.
 - **Selbst fahren:** In U 18 und Straßenbahn darfst du in den Führerstand (Taste `U`). Du gibst Strom, bremst und hältst an der Tafel „H“.

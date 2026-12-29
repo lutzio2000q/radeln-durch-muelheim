@@ -273,7 +273,7 @@ function* bauen(T, d) {
   const welt = fl => { const p = []; for (let i = 0; i < fl.length; i += 2) p.push([X + fl[i] / 10, Z + fl[i + 1] / 10]); return p; };
   Aufzug.wege(kx, kz, d); Bahnsteige.lesen(d, X, Z); Unten.lesen(T, d, X, Z);
   Rennbahn.vor(d, X, Z);
-  T.wege = d.w.map(([k, b, n, f, fl, hs, e0, e1], i) => ({ tempo: Strassenbild.tempo(d.t && d.t[i]), rad: !!d.t && d.t[i] === 'F', enden: e0 || e1 ? [e0, e1] : null, k, b: b / 10, n: d.n[n] || '', bruecke: f & 1, einbahn: f & 2, gasse: f & 4, belag: f >> 4 & 63, spuren: k ? 0 : f >> 10, gl: n >= 0 && (k === HAUPT || k === WOHN) && (hs || !(f >> 10 & 1)) ? 1.9 : 0, gr: n >= 0 && (k === HAUPT || k === WOHN) && (hs || !(f >> 11 & 1)) ? 1.9 : 0, // gl, gr: Breite des Gehwegs links und rechts
+  T.wege = d.w.map(([k, b, n, f, fl, hs, e0, e1], i) => ({ tempo: Strassenbild.tempo(d.t && d.t[i]), rad: !!d.t && d.t[i] === 'F', enden: e0 || e1 ? [e0, e1] : null, k, b: b / 10, n: d.n[n] || '', bruecke: f & 1, einbahn: f & 2, gasse: f & 4, kreis: f & 8, belag: f >> 4 & 63, spuren: k ? 0 : f >> 10, gl: n >= 0 && (k === HAUPT || k === WOHN) && (hs || !(f >> 10 & 1)) ? 1.9 : 0, gr: n >= 0 && (k === HAUPT || k === WOHN) && (hs || !(f >> 11 & 1)) ? 1.9 : 0, // gl, gr: Breite des Gehwegs links und rechts
     // gasse: Durchfahrt, auch wenn sie genau auf der Naht zweier Häuser liegt
     p: welt(fl), h: hs ? hs.map(v => v / 10) : null, z: (r() * 64 | 0) / 64 }));
   T.fremd = (d.d || []).map(([b, k, fl, hs]) => ({ k, b: b / 10, n: '', p: welt(fl), h: hs ? hs.map(v => v / 10) : null })); // Wege der Nachbarkachel, die durch Häuser dieser Kachel führen

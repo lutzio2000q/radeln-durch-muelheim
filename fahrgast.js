@@ -5,8 +5,8 @@ const Fahrgast = (() => {
   let m = null, seite = .3, art = -1; const weich = f => { f = Math.min(1, Math.max(0, f)); return f * f * (3 - 2 * f); }, dreh = a => Math.atan2(Math.sin(a), Math.cos(a)), sicht = [0, 0, 0], ziel = [0, 0, 0]; let da = 0;
   const lang = p => { const l = [0]; for (let i = 1; i < p.length; i++) l.push(l[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2])); return l; };
   const auf = (p, l, s) => { let i = 1; while (i < p.length - 1 && l[i] < s) i++; const f = Math.min(1, Math.max(0, (s - l[i - 1]) / Math.max(.01, l[i] - l[i - 1]))); return p[i].map((v, k) => p[i - 1][k] + (v - p[i - 1][k]) * f); };
-  /** Einsteigen: über die Punkte in weg an Bord rollen */
-  function ein(wagen, weg, R) { if (m) return; seite = .3; da = 0; m = { wagen, s: 'ein', t: 0, weg: [[R.x, R.y, R.z], ...weg], kurs: R.kurs }; m.dauer = Math.max(2.5, lang([...m.weg, wagen.platz()]).at(-1) / 2.6 + 1); }
+  /** Einsteigen: über die Punkte in weg an Bord rollen; gleich: schon drin sitzen */
+  function ein(wagen, weg, R, gleich) { if (m) return; seite = .3; da = 0; m = { wagen, s: 'ein', t: 0, weg: [[R.x, R.y, R.z], ...weg], kurs: R.kurs }; m.dauer = Math.max(2.5, lang([...m.weg, wagen.platz()]).at(-1) / 2.6 + 1); if (gleich) m.s = 'mit'; }
   /** Aussteigen: über die Punkte in weg an Land, dort in Richtung kurs stehen */
   function aus(weg, kurs, fertig) { if (!m || m.s !== 'mit') return; m.s = 'aus'; m.t = 0; m.weg = [m.wagen.platz(), ...weg]; m.ende = kurs; m.fertig = fertig; m.dauer = Math.max(2.5, lang(m.weg).at(-1) / 2.6 + 1); }
   /** true, solange jemand anderes das Rad führt. Lenken dreht dabei die Kamera um das Fahrzeug. */

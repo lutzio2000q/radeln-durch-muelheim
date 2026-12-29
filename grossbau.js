@@ -150,4 +150,5 @@
     { n: 'St. Marien-Hospital, Vordach', x: -2588.9, z: 792.7, kurs: 0, im: [-2588.9, 792.7], ersetzt: true, dachbau: true, bau: leer },
     { n: 'St. Marien-Hospital, Terrasse', x: -2630.5, z: 830.6, kurs: 0, im: [-2630.5, 830.6], ersetzt: true, dachbau: true, bau: leer },
     { n: 'St. Marien-Hospital, Funktionsbau', x: -2632.7, z: 765.8, kurs: 0, im: [-2632.7, 765.8], wand: [E.putz, MW], fenster: 1, dach: hell('#cfc9bc', 4), bau: leer });
+  Object.assign(helfer, { band, fensterband, schrift, dachteil, walmdach, quader4, deckel, vorn });
 })();
