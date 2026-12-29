@@ -371,13 +371,6 @@ function* bauen(T, d) {
     else if (a === 'b') { const c = Math.cos(w), s = Math.sin(w); ding(e === 1 ? 'bankplatte' : 'bank', x, e ? Math.min(y, H(x + c * .6, z + s * .6)) + .1 : y, z, -w); for (const u of [-.6, 0, .6]) sperren(x - s * u, z + c * u, .05); } // e: 1 im Grünen auf einer Platte, 2 auf dem Gehsteig
     else { const meg = a === 'p' && inStadt(x, z); ding(meg ? 'meg' : { p: 'korb', d: 'post' }[a], x, y, z, -w); sperren(x, z, meg ? .3 : .05); }
   }
-  const taxis = []; for (const [nr, l] of Verkehr.staende.entries()) for (const [i, [x, z, a]] of l.entries()) { // wartende Taxis, meist ist nicht jeder Platz besetzt
-    if (x < X || z < Z || x >= X + K || z >= Z + K) continue; const c = Math.cos(a), t = Math.sin(a), auf = (u, k) => [x + c * u + t * k, z - t * u + c * k];
-    if (!i) { const [px, pz] = auf(3.1, 1.45); if (!(M[stelle(px, pz)] & 9)) { ding('taxistand', px, standhoehe(px, pz, 2.8) ?? H(px, pz), pz, a); sperren(px, pz, .05); } }
-    if (i && (nr * 7 + i * 5) % 4 === 1) continue; let frei = !stammDort(x, z, c, t); for (let u = -2.2; u <= 2.21 && frei; u += .55) for (const k of [-.8, 0, .8]) if (M[stelle(...auf(u, k))] & 3) frei = false; if (!frei) continue;
-    const [v, h] = [1.3, -1.3].map(u => { const p = auf(u, 0); return standhoehe(...p, 2) ?? H(...p); }), nick = Math.atan2(v - h, 2.6), y = (v + h) / 2 + .1, [du, dy] = TAXI.dach[TAXI.art]; if (Math.abs(nick) > .2) continue;
-    ding('auto' + TAXI.art, x, y, z, a, 1, 1, nick, TAXI.farbe); ding('taxischild', x + c * du, y + dy + du * Math.sin(nick), z - t * du, a, 1, 1, nick); taxis.push([x, z]); for (let u = -2.1; u <= 2.11; u += .4) for (let k = -.7; k <= .71; k += .35) M[stelle(...auf(u, k))] = 1;
-  }
   const r0 = r; // Auf Straßen mit Stützmauer oder flacher Rampe stehen sie auf der Fahrbahn; dort zählen die Ecken aller Wege, nicht nur der ebenerdigen
   const ecken = new Map(), rh = zufall(kx * 131 + kz * 7717); for (const w of T.wege) if (w.k < BAHN) w.p.forEach(([x, z], i) => { const s = Math.round(x * 2) + ',' + Math.round(z * 2), e = ecken.get(s) || [x, z, 0]; e[2] += i && i < w.p.length - 1 ? 2 : 1; ecken.set(s, e); });
   const nahEcke = (x, z, a) => { for (const e of ecken.values()) if (e[2] > 2 && (e[0] - x) ** 2 + (e[1] - z) ** 2 < a * a) return true; return false; };
@@ -392,7 +385,7 @@ function* bauen(T, d) {
       for (const s of [1, -1]) {
         if (r() > .42 || !(s < 0 ? w.gl : w.gr)) continue; const o = s * (w.b >= 7 ? w.b / 2 - 1.05 : w.b / 2 + .2), x = p.x + p.qx * o, z = p.z + p.qz * o;
         if ((w.h ? nahEcke : nahKreuz)(x, z, 9) || quer.some(e => (e[1] - x) ** 2 + (e[2] - z) ** 2 < 90) || M[stelle(x + p.qx * s, z + p.qz * s)] & (w.h ? 1 : 17) || x - X < 3 || z - Z < 3 || X + K - x < 3 || Z + K - z < 3 || aufWeg(x, z, p.tx, p.tz, nr)) continue;
-        if (haltL.some(l => (l[0] - x) ** 2 + (l[1] - z) ** 2 < 300) || taxis.some(l => (l[0] - x) ** 2 + (l[1] - z) ** 2 < 32) || Fahrplan.busweg(p.x, p.z) && (s < 0 || w.b < 12)) continue; // Linienbusse brauchen Platz
+        if (haltL.some(l => (l[0] - x) ** 2 + (l[1] - z) ** 2 < 300) || Fahrplan.busweg(p.x, p.z) && (s < 0 || w.b < 12)) continue; // Linienbusse brauchen Platz
         const a = Math.atan2(-p.tz, p.tx) + (s > 0 ? 0 : Math.PI), c = Math.cos(a), t = Math.sin(a), art = r(); if (stammDort(x, z, c, t)) continue; let v, h; if (w.h) { const e = q[Math.max(0, i - 1)], g = q[Math.min(q.length - 1, i + 1)], n = (g.h - e.h) / Math.max(1, g.s - e.s) * 1.3 * s; if (Math.abs(n) > .16) continue; v = p.h + n; h = p.h - n; } else { v = H(x + c * 1.3, z - t * 1.3); h = H(x - c * 1.3, z + t * 1.3); }
         ding('auto' + (art < .45 ? 0 : art < .9 ? 1 : 2), x, (v + h) / 2 + .1, z, a + (r() - .5) * .03, 1, 1, Math.atan2(v - h, 2.6), r() * 12 | 0);
         for (let u = -1.9; u <= 1.91; u += .4) for (let k = -.7; k <= .71; k += .35) M[stelle(x + c * u + t * k, z - t * u + c * k)] = 1;

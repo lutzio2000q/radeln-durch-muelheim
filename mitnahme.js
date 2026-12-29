@@ -106,5 +106,5 @@ const Mitnahme = (() => {
     if ((rufTakt -= dt) < 0) { rufTakt = .8; const l = Fahrplan.rufbar(R).filter(a => !Verkehr.kommt(a.M, a.i)), oft = a => gerufen.get(a.k) || 0; wahl = l.reduce((b, a) => !b || oft(a) < oft(b) ? a : b, null); } // wer schon da war, kommt nach den anderen wieder an die Reihe
     if (wahl) { const { M, i, k, a, gleis } = wahl; Tun.biete(`${M.linie} rufen · ${kurz(M.ziel).replace(' Bahnhof', '')}`, () => { const v = Verkehr.herbei(M, i, a), n = art(M) + M.linie; gerufen.set(k, (gerufen.get(k) || 0) + 1); wahl = null; if (v) ruf = { v, i, t: 0 }; melde(v ? `${n} nach ${kurz(M.ziel)} kommt gleich${gleis ? ' auf Gleis ' + gleis : ''}` : 'Hier ist gerade kein Platz, gleich geht es'); }, 6); }
   }
-  return { bild, aussteigen, bahnsteig, /** für Prüfungen: sofort in diesen Zug */ probe: v => einsteigen(v, 0, spiel.R || window.spiel.R), abholen, uebernehmen, melder: s => { spiel = s; melde = s.melde; Fuehrerstand.melder(s); }, get wagen() { return V; } };
+  return { bild, knopf, aussteigen, bahnsteig, /** für Prüfungen: sofort in diesen Zug */ probe: v => einsteigen(v, 0, spiel.R || window.spiel.R), abholen, uebernehmen, melder: s => { spiel = s; melde = s.melde; Fuehrerstand.melder(s); }, get wagen() { return V; } };
 })();

@@ -28,5 +28,5 @@ const Fahrgast = (() => {
     ziel[0] = x + sx * l; ziel[2] = z + sz * l; ziel[1] = un ? h : Math.max(h, H(ziel[0], ziel[2]) + 1.4); const f = weich(da / 2.5), g = Math.min(1, dt * 3.5); if (f < 1) for (let i = 0; i < 3; i++) sicht[i] += (ziel[i] - sicht[i]) * Math.max(g, f * f); else { sicht[0] = ziel[0]; sicht[2] = ziel[2]; sicht[1] += (ziel[1] - sicht[1]) * g; }
     return { x: sicht[0], y: sicht[1], z: sicht[2], bx: x, by: y + (W.auge ?? 1.6), bz: z };
   }
-  return { ein, aus, schritt, bild, kamera, abbrechen: () => { m = null; }, get dabei() { return m ? m.wagen : null; }, get sitzt() { return !!m && m.s === 'mit'; }, get rollt() { return !!m && m.s !== 'mit'; }, get tempo() { return m && m.wagen.tempo ? m.wagen.tempo() : null; }, get seite() { return seite; } };
+  return { ein, aus, schritt, bild, kamera, abbrechen: () => { m = null; }, get dabei() { return m ? m.wagen : null; }, get sitzt() { return !!m && m.s === 'mit'; }, /** im Wagen statt auf dem Rad */ get drin() { return !!m && !!m.wagen.innen && m.s === 'mit'; }, get rollt() { return !!m && m.s !== 'mit'; }, get tempo() { return m && m.wagen.tempo ? m.wagen.tempo() : null; }, get seite() { return seite; } };
 })();

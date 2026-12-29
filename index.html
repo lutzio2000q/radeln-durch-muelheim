@@ -53,9 +53,9 @@ body.tippen .touch{display:block}
 body.tippen #tacho{bottom:128px;padding:6px 14px 3px;gap:12px}body.tippen #kmh{font-size:30px}
 body.tippen #quelle{bottom:2px;max-width:92vw;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.tippen #lenk,body.tippen #gas{bottom:28px}body.tippen #bremse{bottom:42px}
-body.tippen #leiste button,body.tippen #bremse{background:#ffffffa6}body.tippen #gas{background:#ffd21fbf}
+body.tippen #leiste button,body.tippen #bremse{background:#ffffffa6}body.tippen #gas{background:#ffd21fbf}body.tippen #b-fahren{bottom:240px}body.robo #gas,body.robo #bremse{display:none}
 .blatt{position:fixed;inset:0;display:grid;place-items:center;padding:16px}
-@media(max-height:520px){body.tippen #karte{width:96px;height:96px}body.tippen #leiste{top:16px;right:124px;left:calc(28vw + 34px);flex-direction:row;flex-wrap:wrap;justify-content:flex-end;gap:6px}body.tippen #leiste button{padding:4px 10px;font-size:14px}body.tippen #schild{max-width:28vw;padding:5px 12px 3px}body.tippen #strasse{font-size:17px}body.tippen #tacho{bottom:28px}body.tippen #tun{bottom:84px}#g-zeig{font-size:32px}}
+@media(max-height:520px){body.tippen #karte{width:96px;height:96px}body.tippen #leiste{top:16px;right:118px;left:calc(28vw + 26px);flex-direction:row;flex-wrap:wrap;justify-content:flex-end;gap:4px}body.tippen #leiste button{padding:4px 6px;font-size:13px}body.tippen #schild{max-width:28vw;padding:5px 12px 3px}body.tippen #strasse{font-size:17px}body.tippen #tacho{bottom:28px}body.tippen #tun{bottom:84px}body.tippen #b-fahren{bottom:140px}#g-zeig{font-size:32px}}
 @media(max-height:700px) and (orientation:portrait){body.tippen #leiste{display:grid;grid-template-columns:auto auto;gap:6px}body.tippen #leiste button{padding:4px 8px;font-size:15px}}
 #start{padding:0;overflow:hidden;color:#fff;place-items:stretch start;background:linear-gradient(90deg,#072c5ef0,#072c5eb0 30%,#072c5e00 62%)}
 #m-tafeln{width:min(500px,48vw);height:100%;padding:clamp(20px,6vh,64px) 0 0 max(24px,5vw);display:flex;flex-direction:column;overflow:hidden}
@@ -119,7 +119,7 @@ h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#
   <div id="herkunft" hidden></div>
   <canvas id="karte" width="368" height="368" title="Stadtplan öffnen (M)"></canvas>
   <div id="tacho"><div><b id="kmh">0</b> <span>km/h</span></div><span id="weg">0,0 km</span><span id="hoehe">0 m ü. NHN</span></div>
-  <div id="leiste"><button id="b-menue">Menü</button><button id="b-plan">Stadtplan</button><button id="b-licht">Tag</button><button id="b-kamera">Kamera</button><button id="b-foto">Foto</button><button id="b-klingel">Klingel</button><button id="b-gruppe">Gruppe</button></div>
+  <div id="leiste"><button id="b-menue">Menü</button><button id="b-plan">Stadtplan</button><button id="b-licht">Tag</button><button id="b-kamera">Kamera</button><button id="b-foto">Foto</button><button id="b-klingel">Klingel</button><button id="b-taxi">Taxi</button><button id="b-gruppe">Gruppe</button></div>
   <div id="jahr"></div><div id="jahre" hidden></div><button id="b-landen" hidden>Aussteigen</button><button id="b-fahren" hidden><span></span><kbd>U</kbd></button>
   <div id="quelle">© OpenStreetMap · Stadt Mülheim an der Ruhr</div>
   <button id="tun" hidden><span></span><kbd>E</kbd></button>
@@ -133,6 +133,7 @@ h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#
     <button id="los" disabled><b>Lädt …</b><span></span></button>
     <button id="weiter" disabled hidden><b>Letzte Fahrt</b><span></span></button>
     <button id="m-t-orte" disabled><b>Startort</b><span></span></button>
+    <button id="m-t-robo" disabled><b>Robotaxi</b><span>ohne Fahrer</span></button>
     <button id="m-t-u18" disabled><b>U 18</b><span>mitfahren oder selbst fahren</span></button>
     <button id="m-t-schiff" disabled><b>Weiße Flotte</b><span>an Bord</span></button>
     <button id="m-t-flug" disabled><b>Luftschiff</b><span>Rundflug</span></button>
@@ -140,7 +141,7 @@ h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#
     <button id="m-t-einstellungen" disabled><b>Einstellungen</b><span></span></button>
     <button id="m-t-steuerung"><b>Steuerung</b><span></span></button>
   </nav>
-  <p id="m-fuss">Karte © OpenStreetMap-Mitwirkende <button id="m-t-quellen">Quellen und Lizenzen</button> <span id="m-fassung">Version 29.12.2026, 16:16 Uhr</span></p>
+  <p id="m-fuss">Karte © OpenStreetMap-Mitwirkende <button id="m-t-quellen">Quellen und Lizenzen</button> <span id="m-fassung">Version 29.12.2026, 17:06 Uhr</span></p>
 </div>
 <div id="m-seite" hidden>
   <header><button id="m-zurueck">Zurück</button><h2 id="m-titel"></h2></header>
@@ -158,6 +159,7 @@ h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#
         <dt><kbd>B</kbd></dt><dd>klingeln</dd>
         <dt><kbd>E</kbd></dt><dd>ein- und aussteigen, wenn der Knopf erscheint: Bus, Straßenbahn, S-Bahn, Schiff, Aufzug, Luftschiff. Treten und bremsen macht das Luftschiff schneller und langsamer, bis es in der Luft steht. Bus, Straßenbahn, U 18, Zug und Schiff kannst du an der Haltestelle jederzeit rufen</dd>
         <dt><kbd>U</kbd></dt><dd>in der U 18 oder Straßenbahn selbst fahren und wieder abgeben. <kbd>↑</kbd> gibt Fahrstrom, <kbd>↓</kbd> bremst. Halte kurz vor der Tafel „H“, dann gehen die Türen auf</dd>
+        <dt><kbd>X</kbd></dt><dd>Robotaxi rufen. Dein Rad kommt hinten auf den Träger. Das Ziel wählst du im Stadtplan, ohne Ziel gibt es eine Rundfahrt</dd>
         <dt><kbd>J</kbd></dt><dd>im Luftschiff: Luftbilder von heute bis 1926</dd>
         <dt><kbd>R</kbd></dt><dd>zurück auf die Straße</dd>
         <dt><kbd>N</kbd> <kbd>G</kbd></dt><dd>Ton an und aus, Grafikstufe</dd>
@@ -217,6 +219,6 @@ h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#
 <script type="module">import * as T from 'three'; import { CSM } from 'csm'; window.THREE = { ...T, CSM };</script>
 <script defer src="fremd/peerjs.min.js"></script>
 <script defer src="grafik.js"></script><script defer src="welt.js"></script><script defer src="natur.js"></script><script defer src="rad.js"></script><script defer src="meinrad.js"></script><script defer src="foto.js"></script><script defer src="gamepad.js"></script><script defer src="klang.js"></script><script defer src="leben.js"></script>
-<script defer src="tiere.js"></script><script defer src="jahreszeit.js"></script><script defer src="fahrplan.js"></script><script defer src="autobahn.js"></script><script defer src="mitnahme.js"></script><script defer src="fuehrerstand.js"></script><script defer src="flughafen.js"></script><script defer src="luftbild.js"></script><script defer src="planbild.js"></script><script defer src="luftschiff.js"></script><script defer src="aufzug.js"></script><script defer src="fahrgast.js"></script><script defer src="flotte.js"></script><script defer src="baeche.js"></script><script defer src="oberleitung.js"></script><script defer src="strom.js"></script><script defer src="golf.js"></script><script defer src="wehre.js"></script><script defer src="ufer.js"></script><script defer src="leinpfad.js"></script><script defer src="linien.js"></script><script defer src="dienste.js"></script><script defer src="rettung.js"></script><script defer src="sport.js"></script><script defer src="schule.js"></script>
+<script defer src="tiere.js"></script><script defer src="jahreszeit.js"></script><script defer src="fahrplan.js"></script><script defer src="autobahn.js"></script><script defer src="mitnahme.js"></script><script defer src="robotaxi.js"></script><script defer src="fuehrerstand.js"></script><script defer src="flughafen.js"></script><script defer src="luftbild.js"></script><script defer src="planbild.js"></script><script defer src="luftschiff.js"></script><script defer src="aufzug.js"></script><script defer src="fahrgast.js"></script><script defer src="flotte.js"></script><script defer src="baeche.js"></script><script defer src="oberleitung.js"></script><script defer src="strom.js"></script><script defer src="golf.js"></script><script defer src="wehre.js"></script><script defer src="ufer.js"></script><script defer src="leinpfad.js"></script><script defer src="linien.js"></script><script defer src="dienste.js"></script><script defer src="rettung.js"></script><script defer src="sport.js"></script><script defer src="schule.js"></script>
 <script defer src="wahrzeichen.js"></script><script defer src="wahrzeichen2.js"></script><script defer src="rennbahn.js"></script><script defer src="grossbau.js"></script><script defer src="hafen.js"></script><script defer src="buedchen.js"></script><script defer src="tankstellen.js"></script><script defer src="maerkte.js"></script><script defer src="gaerten.js"></script><script defer src="friedhof.js"></script><script defer src="strassenbild.js"></script><script defer src="trog.js"></script><script defer src="ubahn.js"></script><script defer src="bahnsteige.js"></script><script defer src="unten.js"></script><script defer src="unten_orte.js"></script><script defer src="gleisbett.js"></script><script defer src="stadtbahn.js"></script><script defer src="fernzug.js"></script><script defer src="verkehr.js"></script><script defer src="mitfahren.js"></script><script defer src="radnetz.js"></script><script defer src="menue.js"></script><script defer src="spiel.js"></script>
 </body></html>

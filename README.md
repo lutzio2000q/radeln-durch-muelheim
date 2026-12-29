@@ -11,7 +11,7 @@ Los geht es auf dem Heißener Marktplatz. Von dort fährst du, wohin du willst: 
 ## Das erwartet dich
 
 - **Die echte Stadt:** Straßen, Häuser, Hügel und rund 630 000 Bäume aus offenen Daten, dazu Brücken, Treppen, Rampen und Unterführungen.
-- **Leben auf den Straßen:** Fußgänger, Radfahrer, Hunde, Enten und Schwäne, Autos und Taxis. Wer klingelt, bekommt Platz.
+- **Leben auf den Straßen:** Fußgänger, Radfahrer, Hunde, Enten und Schwäne, Autos und Robotaxis. Wer klingelt, bekommt Platz.
 - **Müllabfuhr und Paketboten:** Werktags stehen Tonnen am Straßenrand, ein Müllwagen holt sie ab, Boten bringen Pakete an die Tür.
 - **Tiere:** Katzen in den Wohnstraßen lassen sich streicheln, im Wald leben Rehe, Füchse und Eichhörnchen, im Witthausbusch Damwild, Ziegen, Schafe und Hühner.
 - **Sport und Spiel:** Auf Fußball- und Tennisplätzen wird gespielt, auf den Spielplätzen geschaukelt und gerutscht.
@@ -30,6 +30,7 @@ Los geht es auf dem Heißener Marktplatz. Von dort fährst du, wohin du willst: 
 - **Selbst fahren:** In der U 18 und in der Straßenbahn kannst du in den Führerstand wechseln (Taste U oder Knopf). Du gibst Strom, bremst und hältst an der Tafel „H“; dann gehen die Türen auf. Zu schnell vor einer Kurve? Dann bremst die Bahn selbst.
 - **Autobahn:** Leitplanken, Betonwände und Lärmschutzwände nach heutigen Luftbildern, dazu blaue Schilder mit den echten Ausfahrten, an jeder Auf- und Abfahrt eine Sperrfläche mit weißen Pfeilen.
 - **Aufzug am Radschnellweg:** An der Ruhrbrücke geht es mit dem Rad im Glasaufzug von der Bahnstraße hinauf und wieder hinunter (Taste E oder Knopf).
+- **Robotaxi:** Mit dem Knopf „Taxi“ (Taste X) oder im Hauptmenü rufst du ein selbstfahrendes Taxi. Dein Rad kommt hinten auf den Träger an der Anhängerkupplung. Das Ziel wählst du im Stadtplan, mit der Suche oder mit einem Tipp auf die Karte; ohne Ziel macht das Taxi eine Rundfahrt. Aussteigen geht jederzeit.
 - **Luftschiff:** Es startet tagsüber zu jeder vollen Stunde am Flughafen zu einer Runde über die Stadt. Du kannst mitfliegen: jederzeit am Flugplatz einsteigen oder im Hauptmenü „Luftschiff“ wählen. Auf dem Schild oben links steht, über welcher Straße du gerade bist. Mit Treten und Bremsen fliegt es schneller oder langsamer, bis es in der Luft steht.
 - **Radnetz zum Abfahren:** Knotenpunkte, Wegweiser und Themenrouten mit Ansage der Abbiegungen.
 - **Jede Stimmung:** Tag, Abend, Nacht und Regen, auf Wunsch passend zur echten Uhrzeit.
@@ -39,7 +40,7 @@ Los geht es auf dem Heißener Marktplatz. Von dort fährst du, wohin du willst: 
 
 <table>
 <tr><td width="50%"><img src="bilder/liesmich/strasse.jpg" alt="Straße mit Häusern und Autos"><br>Mausegattstraße</td><td width="50%"><img src="bilder/liesmich/ruhr.jpg" alt="Straße unter Bäumen am Wasser"><br>An der Ruhr beim Wasserbahnhof</td></tr>
-<tr><td width="50%"><img src="bilder/liesmich/taxi.jpg" alt="Taxis am Taxistand"><br>Taxistand am Hauptbahnhof</td><td width="50%"><img src="bilder/liesmich/handy.jpg" alt="Spiel auf dem Handy am Abend"><br>Abends auf dem Handy</td></tr>
+<tr><td width="50%"><img src="bilder/liesmich/taxi.jpg" alt="Goldenes Robotaxi mit Fahrrad auf dem Träger"><br>Unterwegs im Robotaxi</td><td width="50%"><img src="bilder/liesmich/handy.jpg" alt="Spiel auf dem Handy am Abend"><br>Abends auf dem Handy</td></tr>
 </table>
 
 ## Steuerung
@@ -57,7 +58,7 @@ Los geht es auf dem Heißener Marktplatz. Von dort fährst du, wohin du willst: 
 | `M` | Stadtplan | `G` | Grafikstufe |
 | `C` | Kamera wechseln | `F` | Fotomodus |
 | `E` | ein- und aussteigen | `U` | Bahn selbst fahren |
-| `Esc` | anhalten und Menü | | |
+| `X` | Robotaxi rufen | `Esc` | anhalten und Menü |
 
 **Mit dem Gamepad:** linker Stick lenkt, `RT` oder `A` tritt, `LT` oder `B` bremst. Mit `RB` trittst du kräftig, `X` steigt ein und aus, `Y` wechselt die Kamera, `LB` klingelt. Steuerkreuz hoch ändert die Tageszeit, runter öffnet den Fotomodus.
 

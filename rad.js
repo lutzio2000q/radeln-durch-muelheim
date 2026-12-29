@@ -82,5 +82,6 @@ function radBauen(nr = 0, o = {}) {
   };
   g.licht = n => { for (const [m, k] of radTeile.leuchten) m.emissiveIntensity = k * (.15 + n * 5); };
   g.abbauen = () => { szene.remove(g); const teilt = new Set([zyl, ...Object.values(F)]); g.traverse(o => o.isMesh && !teilt.has(o.geometry) && o.geometry.dispose()); };
+  /** Rad ohne Fahrer */ g.leer = an => { if (koerper.visible === an) koerper.visible = !an; for (const b of beine) b.ober.visible = b.unter.visible = b.fuss.visible = !an; };
   g.koerper = koerper; g.kopf = kopfG; g.treten(0, 0, 0); szene.add(g); return g;
 }
