@@ -10,31 +10,38 @@ Los geht es auf dem Heißener Marktplatz. Von dort fährst du, wohin du willst: 
 
 ## Das erwartet dich
 
-- **Die echte Stadt:** Straßen, Häuser, Hügel und rund 630 000 Bäume aus offenen Daten, dazu Brücken, Treppen, Rampen und Unterführungen.
-- **Leben auf den Straßen:** Fußgänger, Radfahrer, Hunde, Enten und Schwäne, Autos und Robotaxis. Wer klingelt, bekommt Platz.
-- **Müllabfuhr und Paketboten:** Werktags stehen Tonnen am Straßenrand, ein Müllwagen holt sie ab, Boten bringen Pakete an die Tür.
-- **Tiere:** Katzen in den Wohnstraßen lassen sich streicheln, im Wald leben Rehe, Füchse und Eichhörnchen, im Witthausbusch Damwild, Ziegen, Schafe und Hühner.
-- **Sport und Spiel:** Auf Fußball- und Tennisplätzen wird gespielt, auf den Spielplätzen geschaukelt und gerutscht.
-- **Schulen:** An 36 Schulen kommen Kinder mit Ranzen über die Gehwege. Nach dem Gong gehen sie hinein, in der Pause wird auf dem Hof Fangen, Ball und Seilspringen gespielt, danach geht es nach Hause.
-- **Büdchen und Eisdielen:** Anhalten und eine gemischte Tüte oder ein Eis für unterwegs mitnehmen (Taste E oder Knopf).
-- **Kleingärten:** 70 Anlagen mit Lauben, Beeten, Hecken und Leuten, die gießen, hacken oder grillen.
-- **Bekannte Gebäude:** Wasserbahnhof, Schloß Broich, Rathaus, Alte Post, Ringlokschuppen, Bismarckturm, die Villa Josef Thyssen, die Wasserkraftwerke Kahlenberg und Raffelberg und viele Kirchen, nach Fotos auf den amtlichen Umrissen nachgebaut.
-- **Große Gebäude:** Die Hochhäuser am Hans-Böckler-Platz mit ihren umlaufenden Balkonen, die Hochschule Ruhr West mit den roten Lamellen, das Evangelische Krankenhaus und das St. Marien-Hospital mit Altbau, modernem Trakt und Eingang.
-- **Rennbahn Raffelberg und Weiden:** Rennpferde trainieren auf der Sandbahn, die Tribünen und das Haus stehen wie auf Fotos. An der Ruhr grasen Pferde und Kühe.
-- **Am Wasser:** Stege an der Ruhr und am Entenfang, der Yachthafen mit Booten, Kranbahnen im Rhein-Ruhr-Hafen und der Schwimmanleger an der Ruhrpromenade, auf den du mit dem Rad rollen kannst.
-- **Golfplätze und Strommasten:** Bahnen, Grüns, Bunker und Fahnen der Golfplätze, dazu die Hochspannungsleitungen mit ihren Masten.
-- **Straßenbild:** Brunnen, Litfaßsäulen, Container, Ortsschilder, Freibäder, Campingplätze und Gedenksteine für alte Zechenschächte stehen dort, wo sie auch in Wirklichkeit sind. Autos halten sich an das erlaubte Tempo.
-- **Bus und Bahn nach Fahrplan:** Sie fahren zur echten Uhrzeit. An der Haltestelle siehst du die nächsten Abfahrten. Du musst aber nicht warten: Bus, Straßenbahn und Zug kannst du dort jederzeit rufen, auch nachts, und dann mitfahren. Mit den Regionalzügen geht es bis zur Stadtgrenze.
-- **Feuerwehr, Rettungsdienst und Polizei:** Meist fahren sie normal mit. Ab und zu gibt es einen Einsatz mit Blaulicht und Martinshorn, dann machen die Autos Platz und die Mannschaft läuft zur Haustür. An den echten Wachen stehen Wagen bereit.
-- **U18:** Neun Haltestellen kannst du mit dem Rad betreten, über Treppen, Rolltreppen oder den Aufzug: Rhein-Ruhr-Zentrum, Rosendeller Straße, Eichbaum, Heißen Kirche, Mühlenfeld, Christianstraße, Gracht, Von-Bock-Straße und Hauptbahnhof. Im Hauptbahnhof halten auch die Straßenbahnen, und ein Tunnel führt weiter zu den Zügen. Am Bahnsteig rufst du die Bahn jederzeit herbei, oder du wählst im Hauptmenü „U 18“ und fährst sofort mit.
-- **Selbst fahren:** In der U 18 und in der Straßenbahn kannst du in den Führerstand wechseln (Taste U oder Knopf). Du gibst Strom, bremst und hältst an der Tafel „H“; dann gehen die Türen auf. Zu schnell vor einer Kurve? Dann bremst die Bahn selbst.
-- **Autobahn:** Leitplanken, Betonwände und Lärmschutzwände nach heutigen Luftbildern, dazu blaue Schilder mit den echten Ausfahrten, an jeder Auf- und Abfahrt eine Sperrfläche mit weißen Pfeilen.
-- **Aufzug am Radschnellweg:** An der Ruhrbrücke geht es mit dem Rad im Glasaufzug von der Bahnstraße hinauf und wieder hinunter (Taste E oder Knopf).
-- **Robotaxi:** Mit dem Knopf „Taxi“ (Taste X) oder im Hauptmenü rufst du ein selbstfahrendes Taxi. Dein Rad kommt hinten auf den Träger an der Anhängerkupplung. Das Ziel wählst du im Stadtplan, mit der Suche oder mit einem Tipp auf die Karte; ohne Ziel macht das Taxi eine Rundfahrt. Aussteigen geht jederzeit.
-- **Luftschiff:** Es startet tagsüber zu jeder vollen Stunde am Flughafen zu einer Runde über die Stadt. Du kannst mitfliegen: jederzeit am Flugplatz einsteigen oder im Hauptmenü „Luftschiff“ wählen. Auf dem Schild oben links steht, über welcher Straße du gerade bist. Mit Treten und Bremsen fliegt es schneller oder langsamer, bis es in der Luft steht.
-- **Radnetz zum Abfahren:** Knotenpunkte, Wegweiser und Themenrouten mit Ansage der Abbiegungen.
-- **Jede Stimmung:** Tag, Abend, Nacht und Regen, auf Wunsch passend zur echten Uhrzeit.
+### Die Stadt
+
+- **Ganz Mülheim:** Straßen, Häuser in ihrer wirklichen Form, Hügel und rund 630 000 Bäume aus offenen Daten, dazu Brücken, Treppen, Rampen, Unterführungen und Bäche.
+- **Bekannte Gebäude nach Fotos:** Wasserbahnhof, Schloß Broich, Rathaus, Altes Rathaus Heißen, Alte Post, Ringlokschuppen, Bismarckturm, Villa Josef Thyssen, die Wasserkraftwerke Kahlenberg und Raffelberg, die Hochhäuser am Hans-Böckler-Platz, die Hochschule Ruhr West, zwei Krankenhäuser und viele Kirchen.
+- **An der Ruhr:** Stadthafen, Yachthafen, Stege und Kranbahnen, der Leinpfad mit seiner Mauer und Weiden mit Pferden und Kühen.
+- **Orte zum Entdecken:** Rennbahn Raffelberg mit trainierenden Pferden, Flughafen, Golfplätze, 70 Kleingartenanlagen, Friedhöfe, Freibäder und der Witthausbusch mit seinen Tieren.
+- **Entlang der Straße:** Tankstellen, Supermärkte, Brunnen, Litfaßsäulen, Ortsschilder, Strommasten und Gedenksteine für alte Zechenschächte. An der Autobahn stehen die Schilder mit den echten Ausfahrten, Leitplanken und Lärmschutzwände.
+
+### Das Leben
+
+- **Unterwegs:** Fußgänger, Radfahrer, Hunde, Enten, Schwäne, Autos und Robotaxis. Wer klingelt, bekommt Platz.
+- **Alltag:** Müllabfuhr und Paketboten arbeiten werktags. An 36 Schulen kommen Kinder mit Ranzen, spielen in der Pause auf dem Hof und gehen wieder nach Hause. Auf Sport- und Spielplätzen ist Betrieb.
+- **Einsätze:** Ab und zu fahren Feuerwehr, Rettungsdienst oder Polizei mit Blaulicht und Martinshorn. Dann machen die Autos Platz.
+- **Tiere:** Katzen lassen sich streicheln, im Wald leben Rehe, Füchse und Eichhörnchen.
+- **Büdchen und Eisdielen:** Anhalten und eine gemischte Tüte oder ein Eis mitnehmen.
+- **Tag, Wetter und Jahreszeit:** Tag, Abend, Nacht und Regen, Blüten, Herbstlaub und Schnee, im Advent Tannenbäume und Sterne. Mit „Wie draußen“ gilt das echte Wetter in Mülheim.
+
+### Mitfahren und selbst fahren
+
+- **Robotaxi:** Mit dem Knopf „Taxi“ (Taste `X`) oder im Hauptmenü rufst du ein selbstfahrendes Taxi. Dein Rad kommt hinten auf den Träger. Das Ziel wählst du im Stadtplan, mit der Suche oder mit einem Tipp auf die Karte; ohne Ziel macht das Taxi eine Rundfahrt.
+- **Bus, Straßenbahn und Zug:** Sie fahren nach dem echten Fahrplan. An der Haltestelle siehst du die nächsten Abfahrten und kannst jederzeit eine Fahrt rufen, auch nachts. ICE und Güterzüge fahren durch.
+- **U 18:** Neun Haltestellen von Rhein-Ruhr-Zentrum bis Hauptbahnhof kannst du mit dem Rad betreten, über Treppen, Rolltreppen oder den Aufzug.
+- **Selbst fahren:** In U 18 und Straßenbahn darfst du in den Führerstand (Taste `U`). Du gibst Strom, bremst und hältst an der Tafel „H“.
+- **Weiße Flotte:** Die Ausflugsschiffe fahren nach Fahrplan vom Wasserbahnhof bis Kettwig oder kommen auf Ruf an jeden Anleger.
+- **Luftschiff:** Am Flughafen oder im Hauptmenü steigst du ein und fliegst über die Stadt. Dabei kannst du Luftbilder von heute bis zurück ins Jahr 1926 einblenden.
+
+### Dein Rad
+
+- **Mein Rad:** Stadtrad, E-Bike, Lastenrad oder Rennrad, mit eigenen Farben für Rahmen, Jacke und Helm.
+- **Radnetz:** Knotenpunkte, Wegweiser und Themenrouten mit Ansage der Abbiegungen. An der Ruhrbrücke des Radschnellwegs fährt ein Aufzug.
 - **Zusammen fahren:** bis zu acht Leute in derselben Stadt.
+- **Fotomodus:** Kamera frei drehen und das Bild speichern.
 
 ## So sieht es aus
 
@@ -79,7 +86,7 @@ Die Browser verbinden sich direkt miteinander. Den ersten Kontakt vermitteln [Pe
 - **Es ruckelt?** Wähle im Menü unter „Einstellungen“ eine niedrigere Grafikstufe.
 - **Du steckst fest?** Am Computer setzt `R` dich zurück auf den Weg. Auf dem Handy wählst du im Menü unter „Startort“ einen neuen Ort und tippst auf „Hier losfahren“.
 - **Fahrplan:** Er gilt bis 31. März 2027. Verspätungen und Ausfälle kennt das Spiel nicht, also bitte nicht danach zum Zug gehen.
-- **Datenschutz:** Auf der Webseite lädt das Spiel nichts von anderen Diensten, außer beim Zusammenfahren. Einstellungen merkt sich nur dein Browser.
+- **Datenschutz:** Andere Dienste fragt das Spiel nur bei Bedarf: beim Zusammenfahren, für die Luftbilder beim Fliegen und im Stadtplan (Regionalverband Ruhr) und für das echte Wetter bei „Wie draußen“ (Bright Sky). Einstellungen merkt sich nur dein Browser.
 
 ## Quellen und Lizenzen
 
