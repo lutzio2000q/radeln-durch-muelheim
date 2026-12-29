@@ -17,6 +17,8 @@ Los geht es auf dem Heißener Marktplatz. Von dort fährst du, wohin du willst: 
 - **Sport und Spiel:** Auf Fußball- und Tennisplätzen wird gespielt, auf den Spielplätzen geschaukelt und gerutscht.
 - **Büdchen und Eisdielen:** Anhalten und eine gemischte Tüte oder ein Eis für unterwegs mitnehmen (Taste E oder Knopf).
 - **Kleingärten:** 70 Anlagen mit Lauben, Beeten, Hecken und Leuten, die gießen, hacken oder grillen.
+- **Am Wasser:** Stege an der Ruhr und am Entenfang, der Yachthafen mit Booten, Kranbahnen im Rhein-Ruhr-Hafen und der Schwimmanleger an der Ruhrpromenade, auf den du mit dem Rad rollen kannst.
+- **Golfplätze und Strommasten:** Bahnen, Grüns, Bunker und Fahnen der Golfplätze, dazu die Hochspannungsleitungen mit ihren Masten.
 - **Straßenbild:** Brunnen, Litfaßsäulen, Container, Ortsschilder, Freibäder, Campingplätze und Gedenksteine für alte Zechenschächte stehen dort, wo sie auch in Wirklichkeit sind. Autos halten sich an das erlaubte Tempo.
 - **Bus und Bahn nach Fahrplan:** Sie fahren zur echten Uhrzeit. An der Haltestelle siehst du die nächsten Abfahrten. Du musst aber nicht warten: Bus, Straßenbahn und Zug kannst du dort jederzeit rufen, auch nachts, und dann mitfahren. Mit den Regionalzügen geht es bis zur Stadtgrenze.
 - **Feuerwehr, Rettungsdienst und Polizei:** Meist fahren sie normal mit. Ab und zu gibt es einen Einsatz mit Blaulicht und Martinshorn, dann machen die Autos Platz und die Mannschaft läuft zur Haustür. An den echten Wachen stehen Wagen bereit.

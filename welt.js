@@ -263,10 +263,10 @@ function* bauen(T, d) {
     for (const A of an) { const C = A.mit; if (!C || C.mit !== A || A.w.enden?.[A.e]) continue; const v = A.e ? 1 : -1; (A.w.enden ||= [0, 0])[A.e] = Math.atan2((C.uz - A.uz) * v, (C.ux - A.ux) * v) * 1000 || 1; } }
   T.nummern = d.h.map(([x, z, s]) => [X + x / 10, Z + z / 10, s]); T.hausnr = [];
   T.schilder = d.s.map(([x, z, a, wa, b, wb]) => ({ x: X + x / 10, z: Z + z / 10, a: d.n[a], wa: wa / 100, b: d.n[b], wb: wb / 100 }));
-  Ubahn.lesen(T, d, X, Z); Hafen.lesen(T, d, X, Z); Sport.lesen(T, d.y, X, Z); Buedchen.lesen(T, d.y, X, Z); Gaerten.lesen(T, d.y, X, Z); Friedhof.lesen(T, d.fr, X, Z, d.ft); Strassenbild.lesen(T, d.y, X, Z); Trog.lesen(T, d.e, X, Z); Baeche.lesen(T, d.ba, X, Z); Oberleitung.lesen(T, d.ol, X, Z); Gleisbett.lesen(T, d.sb, X, Z);
+  Golf.lesen(T, d, X, Z); Ufer.lesen(T, X, Z); Ubahn.lesen(T, d, X, Z); Hafen.lesen(T, d, X, Z); Sport.lesen(T, d.y, X, Z); Buedchen.lesen(T, d.y, X, Z); Tanken.lesen(T, d.tk, X, Z); Maerkte.lesen(T, d.mk, d.wb, X, Z); Gaerten.lesen(T, d.y, X, Z); Friedhof.lesen(T, d.fr, X, Z, d.ft); Strassenbild.lesen(T, d.y, X, Z); Trog.lesen(T, d.e, X, Z); Baeche.lesen(T, d.ba, X, Z); Oberleitung.lesen(T, d.ol, X, Z); Gleisbett.lesen(T, d.sb, X, Z);
   T.laeden = d.l.map(([x, z, w, b, n, art, y]) => ({ x: X + x / 10, z: Z + z / 10, w: w / 100, b: b / 10, n, art, y: y / 10 }));
   const D = T.dinge = {}, ding = (n, x, y, z, w, g = 1, h = 1, neig = 0, f = 0) => (D[n] = D[n] || []).push(x, y, z, w, g, h, neig, f);
-  T.decks = []; T.daemme = []; T.gaenge = []; Ubahn.decks(T, X, Z); Hafen.decks(T, X, Z);
+  T.decks = []; T.daemme = []; T.gaenge = []; Ubahn.decks(T, X, Z); Hafen.decks(T, X, Z); Ufer.decks(T, X, Z);
   const pfad = (g, ringe, s, o = 0) => { g.beginPath(); for (const R of ringe) { for (let i = 0; i < R.length; i += 2) g[i ? 'lineTo' : 'moveTo']((R[i] / 10 + o) * s, (R[i + 1] / 10 + o) * s); g.closePath(); } };
   const linie = (g, w, s, o = 0) => { g.beginPath(); w.p.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo']((x - X + o) * s, (z - Z + o) * s)); };
   const eckig = ([x, z, hl, hq, a]) => { const c = Math.cos(a / 1000), s = Math.sin(a / 1000); return [[-hl, -hq], [hl, -hq], [hl, hq], [-hl, hq]].flatMap(([u, v]) => [x + u * c - v * s, z + u * s + v * c]); };
@@ -289,8 +289,8 @@ function* bauen(T, d) {
     }
     if (loch) for (let i = 0; i < loch.rest.length; i += 2) { const x = loch.rest[i], z = loch.rest[i + 1], v = new THREE.Vector3(H(x - 7.5, z) - H(x + 7.5, z), 15, H(x, z - 7.5) - H(x, z + 7.5)).normalize(); ix.push(p.length / 3); p.push(x, H(x, z), z); no.push(v.x, v.y, v.z); u.push((x - X) / K, 1 - (z - Z) / K); } // Reste der Zellen rund um einen Gleistrog
     if (loch) for (let i = 0; i < loch.dach.length; i += 3) { const [x, z, y] = [loch.dach[i], loch.dach[i + 1], loch.dach[i + 2]]; ix.push(p.length / 3); p.push(x, y, z); no.push(0, 1, 0); u.push((x - X) / K, 1 - (z - Z) / K); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(no, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix);
-    const m = new THREE.Mesh(g, T.bodenMat = bodenMaterial(tex(k1), tex(k2))); m.receiveShadow = true; gr.add(m);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(no, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); const golf = Golf.abstaende(T, p); if (golf) g.setAttribute('golf', new THREE.BufferAttribute(golf, 2));
+    const m = new THREE.Mesh(g, T.bodenMat = bodenMaterial(tex(k1), tex(k2), !!golf)); m.receiveShadow = true; gr.add(m);
   }
   yield;
 
@@ -298,14 +298,14 @@ function* bauen(T, d) {
   const WN = 512, ws = WN / (K + 80), wc = leinwand(WN, WN), wg = wc.getContext('2d', { willReadFrequently: true });
   const frei = (stein, haus) => { wg.strokeStyle = wg.fillStyle = L; for (const w of T.wege) { linie(wg, w, ws, 40); wg.lineWidth = (w.b + (istStrasse(w.k) && w.n ? 3.8 : .2) + stein) * ws; wg.stroke(); if (haus > 4 && w.h && w.k !== AUTOBAHN && w.k < BAHN) { wg.lineWidth = (w.b + 10) * ws; for (let i = 1; i < w.p.length; i++) if (Math.max(w.h[i - 1] - H(...w.p[i - 1]), w.h[i] - H(...w.p[i])) > .6) { linie(wg, { p: [w.p[i - 1], w.p[i]] }, ws, 40); wg.stroke(); } } /* keine Kronen im Deck */ } for (const b of d.b) { pfad(wg, umriss(b), ws, 40); wg.fill(); wg.lineWidth = haus * ws; wg.stroke(); } };
   rund(wg); wg.fillStyle = L; wg.fillRect(0, 0, WN, WN); flaechenMalen(wg, ['#0f0', L, L, '#f00', L, '#0f0', L, L, L, L, '#0ff', L, '#00f', L], ws, 40); frei(3, 5); Baeche.malen(wg, T, L, ws, X, Z, 40, 1.4); const gruen = wg.getImageData(0, 0, WN, WN).data; yield;
-  wg.fillStyle = '#707070'; wg.fillRect(0, 0, WN, WN); flaechenMalen(wg, ['#6a6a6a', '#1c1c1c', '#c0c0c0', '#2c2c2c', '#242424', '#707070', '#484848', L, L, L, '#a0a0a0', L, '#3c3c3c', L], ws, 40); Sport.malen(wg, T, L, ws, X, Z, 40); Gaerten.malen(wg, T, L, ws, X, Z, 40, 'wiese'); Baeche.wuchs(wg, T, ws, X, Z, 40); frei(.4, 3.4); Trog.malen(wg, T, L, ws, X, Z, 40); Unten.malen(wg, L, ws, X, Z, 40); Gleisbett.malen(wg, T, L, ws, X, Z, 40);
+  wg.fillStyle = '#707070'; wg.fillRect(0, 0, WN, WN); flaechenMalen(wg, ['#6a6a6a', '#1c1c1c', '#c0c0c0', '#2c2c2c', '#242424', '#707070', '#484848', L, L, L, '#a0a0a0', L, '#3c3c3c', L], ws, 40); Sport.malen(wg, T, L, ws, X, Z, 40); Golf.malen(wg, T, L, ws, 40); Gaerten.malen(wg, T, L, ws, X, Z, 40, 'wiese'); Baeche.wuchs(wg, T, ws, X, Z, 40); frei(.4, 3.4); Trog.malen(wg, T, L, ws, X, Z, 40); Unten.malen(wg, L, ws, X, Z, 40); Gleisbett.malen(wg, T, L, ws, X, Z, 40);
   { const q = wg.getImageData(0, 0, WN, WN).data, W = T.wuchs = new Uint8Array(WN * WN); T.wuchsN = WN; for (let i = 0; i < W.length; i++) W[i] = q[i * 4]; }
   yield;
 
   // Karte für Zusammenstöße: Rot = Hindernis, Grün = Wasser, Blau = befestigt (halb) oder Weg (voll), mit 40 m Rand
   const MP = 1024, ms = MP / (K + 80), mc = leinwand(MP, MP), mg = mc.getContext('2d', { willReadFrequently: true }); rund(mg);
   mg.fillStyle = L; mg.fillRect(0, 0, MP, MP); flaechenMalen(mg, [, , , , , , , '#000080', , '#0f0', , '#000080', , '#000080'], ms, 40); Sport.malen(mg, T, '#000080', ms, X, Z, 40, F => F.belag > 1);
-  const zaeune = Wahrzeichen.mauern(d.z.map(([a, h, x1, z1, x2, z2, y1, y2]) => [a, h / 10, X + x1 / 10, Z + z1 / 10, X + x2 / 10, Z + z2 / 10, y1 / 10, y2 / 10])); T.mauern = []; const bruch = zaeune.filter(z => z[0] === 9).map(z => z.slice(2, 6)), steinwand = [], segAbstand = (x, z, x1, z1, x2, z2) => { const u = x2 - x1, v = z2 - z1, f = Math.min(1, Math.max(0, ((x - x1) * u + (z - z1) * v) / (u * u + v * v || 1))); return Math.hypot(x - x1 - u * f, z - z1 - v * f); };
+  const zaeune = Wahrzeichen.mauern(d.z.map(([a, h, x1, z1, x2, z2, y1, y2]) => [a, h / 10, X + x1 / 10, Z + z1 / 10, X + x2 / 10, Z + z2 / 10, y1 / 10, y2 / 10]), X, Z); T.mauern = []; const bruch = zaeune.filter(z => z[0] === 9).map(z => z.slice(2, 6)), steinwand = [], segAbstand = (x, z, x1, z1, x2, z2) => { const u = x2 - x1, v = z2 - z1, f = Math.min(1, Math.max(0, ((x - x1) * u + (z - z1) * v) / (u * u + v * v || 1))); return Math.hypot(x - x1 - u * f, z - z1 - v * f); };
   mg.strokeStyle = '#f00'; mg.lineCap = 'butt'; for (const [a, , x1, z1, x2, z2, y1] of zaeune) { if (y1 && a !== 9) continue; mg.beginPath(); mg.moveTo((x1 - X + 40) * ms, (z1 - Z + 40) * ms); mg.lineTo((x2 - X + 40) * ms, (z2 - Z + 40) * ms); mg.lineWidth = (a ? .55 : .9) * ms; mg.stroke(); } mg.lineCap = 'round'; Gaerten.malen(mg, T, '#f00', ms, X, Z, 40, 'zaun'); Gaerten.malen(mg, T, '#f00', ms, X, Z, 40, 'haus');
   mg.fillStyle = '#f00'; mg.lineWidth = 1.2 * ms; for (const b of d.b) if (b[3] < 3 || b[3] === 5) { pfad(mg, umriss(b), ms, 40); mg.fill('evenodd'); mg.stroke(); } // mit Rand, damit niemand in schmalen Spalten zwischen Häusern steckt
   const tief = [], hochoben = []; for (const w of T.wege) if (w.h) for (let i = 1; i < w.p.length; i++) (Math.min(w.h[i - 1] - H(...w.p[i - 1]), w.h[i] - H(...w.p[i])) < 2.6 ? tief : hochoben).push([w, w.p[i - 1], w.p[i]]);
@@ -334,7 +334,7 @@ function* bauen(T, d) {
   for (const s of T.schilder) s.y = standhoehe(s.x, s.z, 2.7) ?? undefined;
 
   // Stämme gehen vor: geparkte Autos und erdachte Laternen weichen ihnen aus (64: Stamm)
-  const vermessen = typeof d.g[0] === 'string', baeume = vermessen ? baeumeLesen(d.g, X, Z, zufall(kx * 31 + kz * 977)).filter(([x, z]) => !(M[stelle(x, z)] & 26) && !Sport.besetzt(T, x, z) && !Buedchen.besetzt(T, x, z) && !Strassenbild.besetzt(T, x, z) && !Baeche.besetzt(T, x, z)) : [];
+  const vermessen = typeof d.g[0] === 'string', baeume = vermessen ? baeumeLesen(d.g, X, Z, zufall(kx * 31 + kz * 977)).filter(([x, z]) => !(M[stelle(x, z)] & 26) && !Sport.besetzt(T, x, z) && !Buedchen.besetzt(T, x, z) && !Tanken.besetzt(T, x, z) && !Maerkte.besetzt(T, x, z) && !Strassenbild.besetzt(T, x, z) && !Baeche.besetzt(T, x, z)) : [];
   for (const [x, z, art] of baeume) if (art !== 4) { sperren(x, z, .05); M[stelle(x, z)] |= 64; }
   const stammDort = (x, z, c, t) => { for (let u = -2.4; u <= 2.41; u += .48) for (let k = -1; k <= 1.01; k += .5) if (M[stelle(x + c * u + t * k, z - t * u + c * k)] & 64) return true; return false; };
   yield;
@@ -638,7 +638,7 @@ function* bauen(T, d) {
       }
       let first = null;
       for (const [R0, K0] of D.F) {
-        let n = normale(R0[0]); if (n[1] < 0) n = n.map(v => -v); const eigen = Math.hypot(n[0], n[2]) > .13 && K0.some(k => k.some(f => f)), [R, K2] = eigen ? ueberstand(R0, K0, n, typ === 1 ? .45 : 1) : [R0, K0], al = R.flat(), h = Math.hypot(n[0], n[2]), eben = n[1] > .9962, helm = !eben && bekannt && bekannt.helm && bekannt.helm(R0[0], base), blech = !!helm || !eben && (halle || typ === 3) && n[1] > .95;
+        let n = normale(R0[0]); if (n[1] < 0) n = n.map(v => -v); const eigen = Math.hypot(n[0], n[2]) > .13 && K0.some(k => k.some(f => f)), [R, K2] = eigen ? ueberstand(R0, K0, n, bekannt && bekannt.rand || (typ === 1 ? .45 : 1)) : [R0, K0], al = R.flat(), h = Math.hypot(n[0], n[2]), eben = n[1] > .9962, helm = !eben && bekannt && bekannt.helm && bekannt.helm(R0[0], base), blech = !!helm || !eben && (halle || typ === 3) && n[1] > .95;
         if (eben) { G.art = [E.flachdach, 0, -1, 0]; G.wand = [0, 0, 0, z]; G.flaeche(R, n, rcF || hell('#fff', 1.3), p => [p[0], -p[2]]); continue; }
         const e = [n[2] / h, 0, -n[0] / h], g = [n[1] * e[2] - n[2] * e[1], n[2] * e[0] - n[0] * e[2], n[0] * e[1] - n[1] * e[0]], uv = p => [p[0] * e[0] + p[2] * e[2], p[0] * g[0] + p[1] * g[1] + p[2] * g[2]], Q2 = al.map(uv), u0 = Math.min(...Q2.map(q => q[0])), v0 = Math.min(...Q2.map(q => q[1])), br = Math.max(...Q2.map(q => q[0])) - u0, lang = Math.max(...Q2.map(q => q[1])) - v0;
         G.art = blech ? [E.flachdach, 0, -1, 0] : [E.dach, 3, -1, typ === 0 && z > .3 && al.length === 4 && Math.abs(Math.hypot(R[0][0][0] - R[0][1][0], R[0][0][2] - R[0][1][2]) - Math.hypot(R[0][2][0] - R[0][3][0], R[0][2][2] - R[0][3][2])) < .8 ? 1 : 0]; G.wand = blech ? [0, 0, 0, z] : [br, lang, 0, z];
@@ -683,6 +683,8 @@ function* bauen(T, d) {
   if (d.v) solar(G, d.v, X, Z);
   Friedhof.bauen(T, gr); if (T.garten) { yield; yield* Gaerten.bauen(T, gr, { G, Y, gitter, M, stelle, sperren, dach: rc => +rc ? DACHFARBEN[1][(rc >> 5) - 1] ? hell(DACHFARBEN[1][(rc >> 5) - 1], 3) : null : rc ? hell(rc, 3) : null }); }
   if (T.buden.length) { yield; Buedchen.bauen(T, gr, sperren); }
+  if (T.tanken.length) { yield; Tanken.bauen(T, gr, sperren); }
+  if (T.maerkte.length || T.wagenbox.length) { yield; Maerkte.bauen(T, gr, sperren); }
   if (T.leitung) { yield; Oberleitung.bauen(T, gr, sperren); }
   if (T.strasse.length) { yield; yield* Strassenbild.bauen(T, gr, sperren, (x, z) => M[stelle(x, z)] & 93); }
   if (T.felder.length || T.geraete.length) { yield; Sport.bauen(T, gr, ding, (a, b, c, e) => { const l = Math.hypot(c - a, e - b); for (let s = 0; s <= l + .01; s += .5) sperren(a + (c - a) * s / (l || 1), b + (e - b) * s / (l || 1), .2); }); }
@@ -694,7 +696,7 @@ function* bauen(T, d) {
   const pflanzen = (x, z, art, s) => { if (M[stelle(x, z)] & 155 || x < X || z < Z || x >= X + K || z >= Z + K || Radnetz.verdeckt(x, z) || Strassenbild.besetzt(T, x, z)) return; setzen(x, z, art, s, .88 + r() * .28); if (art < 4) sperren(x, z, .05); };
   const laub = () => { const q = r(); return q < .45 ? 0 : q < .72 ? 1 : 2; };
   for (let i = 0; i < baeume.length; i++) { setzen(...baeume[i]); if (i % 1500 === 1499) yield; }
-  if (T.garten) for (const [x, z, s] of T.garten.busch) pflanzen(x, z, 4, s);
+  Golf.bauen(T, ding); if (T.garten) for (const [x, z, s] of T.garten.busch) pflanzen(x, z, 4, s);
   if (!vermessen) for (let i = 0; i < d.g.length; i += 3) pflanzen(X + d.g[i] / 10, Z + d.g[i + 1] / 10, d.g[i + 2] ? 3 : laub(), .55 + r() * .4);
   const wo = FERN ? 11 : 8, wst = (x, z) => 4 * (((z - Z + 40) * ws | 0) * WN + ((x - X + 40) * ws | 0));
   for (let z = Z; z < Z + K; z += wo) for (let x = X; x < X + K; x += wo) {

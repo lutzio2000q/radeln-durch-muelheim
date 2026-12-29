@@ -106,19 +106,21 @@ const NASS = 'float pf=uNass*smoothstep(.95,.999,N.y)*smoothstep(.575,.625,fbm(v
 const nass = (pf, po) => NASS.replace('PFUETZE', pf).replace('POROES', po);
 
 // ---------- Boden
-function bodenMaterial(t1, t2) {
+function bodenMaterial(t1, t2, golf = false) {
   const m = pbr({}, s => {
     s.uniforms.uS1 = { value: t1 }; s.uniforms.uS2 = { value: t2 };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG=uv;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vG;' + (golf ? 'attribute vec2 golf;varying vec2 vGolf;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvG=uv;' + (golf ? 'vGolf=golf;' : ''));
     einsetzen(s, ACHSEN + `
     vec2 x=vWelt.xz*vec2(1.,-1.),dx=dFdx(x),dy=dFdy(x);vec3 a1=texture2D(uS1,vG).rgb,a2=texture2D(uS2,vG).rgb;
     float r1=rausch(vWelt.xz*1.7),r2=fbm(vWelt.xz*.045),r3=rausch(vWelt.xz*.35);
     float wald=smoothstep(.3,.7,a1.r+(r1-.5)*.7),pfl=smoothstep(.38,.62,a1.g),was=smoothstep(.40,.60,a1.b+(r3-.5)*.12),ack=smoothstep(.3,.7,a2.r+(r1-.5)*.4),sand=smoothstep(.3,.7,a2.g+(r1-.5)*.5),asp=smoothstep(.36,.64,a2.b);float hang=was*(1.-smoothstep(.945,.985,N.y+(r1-.5)*.02));was-=hang;   // steiles Ufer: Steinböschung statt Wasser am Hang
     Stoff g=stoff2(0.,x/2.3,dx/2.3,dy/2.3);
     g.f=mix(g.f,vec3(dot(g.f,vec3(.3,.6,.1))),.16)*mix(vec3(.74,.66,.80),vec3(1.22,.92,1.05),r2)*mix(.84,1.12,r3);g.f=mix(g.f,g.f*vec3(1.35,1.08,.75),smoothstep(.58,.8,fbm(vWelt.xz*.13+9.))*.55);
+    ${golf ? `{float k=(r1-.5)*.5,fw=smoothstep(-.35,.35,vGolf.x+k),gn=smoothstep(-.2,.2,vGolf.y+k*.4),kr=smoothstep(-1.7,-1.4,vGolf.y+k*.5)*(1.-gn),st=sin(dot(vWelt.xz,vec2(.83,.56))*.62),l=dot(g.f,vec3(.3,.6,.1));   // Golf: Bahnen in Mähstreifen, um das Grün ein Kragen
+      g.f=mix(g.f,mix(g.f,vec3(.66,1.12,.40)*l,.75)*(.98+.13*smoothstep(-.25,.25,st)),max(fw,kr));g.f=mix(g.f,vec3(.068,.122,.038)*(.93+.14*r2+.07*smoothstep(-.2,.2,sin(dot(vWelt.xz,vec2(-.56,.83))*3.1))),gn*.92);g.n*=1.-.75*gn-.25*fw;}` : ''}
     if(ack>.01){Stoff s=stoff2(15.,x/4.,dx/4.,dy/4.);float fu=sin(dot(vWelt.xz,vec2(.6,.8))*7.);s.f*=.8+.2*fu;float gr=smoothstep(.35,.6,fbm(vWelt.xz*.09+3.));s.f=mix(s.f,g.f*vec3(1.1,1.15,.8),gr*.75);g=mische(g,s,ack);}
     if(wald>.01){Stoff s=stoff2(1.,x/3.2,dx/3.2,dy/3.2);s.f*=mix(vec3(.42,.50,.44),vec3(.72,.76,.72),r3);g=mische(g,s,wald);}
-    if(sand>.01)g=mische(g,stoff2(2.,x/2.4,dx/2.4,dy/2.4),sand);
+    if(sand>.01)g=mische(g,stoff2(2.,x/2.4,dx/2.4,dy/2.4),sand);${golf ? 'g.f=mix(g.f,g.f*vec3(1.40,1.48,1.62),sand);' : ''}
     if(asp>.01){Stoff s=stoff2(4.,x/2.6,dx/2.6,dy/2.6);s.f*=mix(.85,1.3,r2)*mix(.94,1.05,r3);g=mische(g,s,asp);}
     if(pfl>.01){Stoff s=stoffG(8.,x/1.6,dx/1.6,dy/1.6);s.f*=mix(.82,1.12,r3)*mix(.9,1.1,r2);s.f=mix(vec3(dot(s.f,vec3(.35,.5,.15)))*vec3(.80,.81,.83),s.f,smoothstep(.78,.92,a1.g/max(pfl,.01)));g=mische(g,s,pfl);}
     if(hang>.01){Stoff s=stoffG(5.,x/2.1,dx/2.1,dy/2.1);s.f=vec3(dot(s.f,vec3(.35,.5,.15)))*mix(vec3(.62,.60,.55),vec3(.92,.90,.84),r3);g=mische(g,s,hang);}
@@ -131,8 +133,8 @@ function bodenMaterial(t1, t2) {
       for(int i=0;i<4;i++){float f=.55*pow(1.9,float(i)),am=1./f;vec2 di=vec2(sin(float(i)*2.4),cos(float(i)*2.4)),q=vWelt.xz*f+di*uZeit*(.5+.25*float(i));float e=.12;float c=rausch(q);w+=vec2(rausch(q+vec2(e,0.))-c,rausch(q+vec2(0.,e))-c)/e*am*f*.055;}
       vec3 wf=mix(vec3(.020,.034,.026),vec3(.045,.055,.035),smoothstep(.62,.40,a1.b));alb=mix(alb,wf,was);ra=mix(ra,.045+.12*(1.-gl),was);nt=mix(nt,w*mix(.35,1.,gl)*vec2(1.,-1.),was);}
     gGlanz=mix(.018,.03,max(was,pf));gF90=mix(mix(.04,.5,uNass),1.,max(was,pf));
-    nW=normalize(N+vec3(nt.x,0.,-nt.y)*mix(1.,.9,was));`, 'varying vec2 vG;uniform sampler2D uS1,uS2;');
-  }, 'boden'); m.weg = () => { csm.shaders.delete(m); t1.dispose(); t2.dispose(); m.dispose(); }; return m;
+    nW=normalize(N+vec3(nt.x,0.,-nt.y)*mix(1.,.9,was));`, 'varying vec2 vG;uniform sampler2D uS1,uS2;' + (golf ? 'varying vec2 vGolf;' : ''));
+  }, golf ? 'bodengolf' : 'boden'); m.weg = () => { csm.shaders.delete(m); t1.dispose(); t2.dispose(); m.dispose(); }; return m;
 }
 
 // ---------- Straßen: uv = (quer, längs) in Metern, art = (Ebene, Typ, halbe Breite, Zufall)
@@ -186,7 +188,7 @@ const HAUSCODE = ACHSEN + `
     alb*=mix(.86,1.06,fleck)*mix(.93,1.03,lauf);alb*=mix(vec3(.62,.60,.55),vec3(1.),smoothstep(-.1,1.1,p0.y+fleck*.5));alb*=1.-.22*smoothstep(1.1,.0,h-p0.y);
     if(typ!=4&&p0.y<.42){alb=mix(alb,vec3(.23,.225,.22)*(.8+.4*fleck),step(.35,fract(z*13.)));nW=N;}
     float nx=max(1.,floor(len/(typ==4?4.6:mix(2.35,2.9,fract(z*3.7)))+.35)),cw=len/nx,st=floor(p0.y/sh),ns=floor(h/sh+.25),ci=floor(p0.x/cw);vec2 p=vec2(p0.x-(ci+.5)*cw,p0.y-st*sh);float zz=hash(vec2(ci+z*91.,st+z*37.));
-    float fa=fract(z*7.3),fw=mix(.50,.78,step(.62,fa)),y0=.90,y1=min(2.26,sh-.38);bool tuer=typ!=4&&st==0.&&ci==vArt.z,laden=typ==2&&st==0.;
+    float fa=fract(z*7.3),fw=mix(.50,.78,step(.62,fa)),y0=.90,y1=min(2.26,sh-.38);bool tuer=typ!=4&&st==0.&&abs(ci-vArt.z)<.5,laden=typ==2&&st==0.;
     if(typ==4){fw=cw*.5-.35;y0=sh*.55;y1=sh*.86;}
     if(fa>.35&&fa<.5&&ci==floor(nx*.5)&&nx>2.&&st>0.&&typ!=4){fw=.62;y0=.06;}             // Balkontüren
     if(laden){fw=cw*.5-.16;y0=.32;y1=min(2.75,sh-.25);tuer=tuer||(ci==floor(nx*.5));}
@@ -211,7 +213,7 @@ const HAUSCODE = ACHSEN + `
           vec3 rf=laden?vec3(.06,.065,.07):mix(vec3(.80,.80,.78),mix(vec3(.10,.10,.11),vec3(.20,.11,.06),step(.93,fract(z*23.))),step(.80,fract(z*23.)));nt=vec2(0.);
           float roll=(typ!=4&&!laden&&!tuer)?(zz<.07?1.:zz<.25?fract(zz*37.)*.75:0.):0.;roll=max(roll,(uNacht>.5&&zz>.25&&zz<.58&&!laden&&!tuer&&typ!=4)?1.:0.);
           float yr=y1-roll*(y1-y0);
-          if(q.y>yr&&roll>.02){float l=fract(q.y/.055);alb=mix(vec3(.66,.65,.62),vec3(.52,.50,.45),step(.6,fract(z*41.)))*(.80+.2*smoothstep(0.,.35,l));nt.y=(l-.5)*.9*(1.-smoothstep(10.,35.,ent));ra=.55;gRaum*=.9;}
+          if(q.y>yr&&roll>.02){float l=mix(fract(q.y/.055),.5,smoothstep(.15,.5,length(vec2(dx.y,dy.y))/.055));alb=mix(vec3(.66,.65,.62),vec3(.52,.50,.45),step(.6,fract(z*41.)))*(.80+.2*smoothstep(0.,.35,l));nt.y=(l-.5)*.9*(1.-smoothstep(10.,35.,ent));ra=.55;gRaum*=.9;}
           else if(ra1<br){alb=rf;ra=.35;nt=vec2(0.);nt.x=fw-abs(q.x)<br?sign(q.x)*-.0:0.;}
           else if(holz&&(q.y<1.0||abs(q.x)>.26)){vec3 tf=mix(vec3(.12,.07,.04),mix(vec3(.55,.55,.53),mix(vec3(.05,.10,.07),vec3(.20,.03,.03),step(.8,fract(z*57.))),step(.55,fract(z*57.))),step(.35,fract(z*57.)));alb=tf;ra=.42;float k=max(abs(q.x)-.34,abs(q.y-.55)-.32);nt.x+=smoothstep(.03,.0,abs(k))*.5*fern;if(abs(q.x-.40)<.02&&abs(q.y-1.02)<.09){alb=vec3(.7);me=1.;ra=.25;}}
           else{ // Glas

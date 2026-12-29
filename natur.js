@@ -159,7 +159,7 @@ async function naturLaden() {
   }, 'auto');
   M.autos.forEach((a, i) => { new Schwarm('auto' + i, autoForm(a, 0, i), autoMat, 40, FERN ? 16 : 32, { schluessel: 'nah' + i, schatten: true, farben: LACKE }); new Schwarm('auto' + i, autoForm(a, 1, i), autoMat, 260, FERN ? 170 : 300, { schluessel: 'fern' + i, ab: FERN ? 16 : 32, schatten: true, farben: LACKE }); });
   // Straßenmöbel
-  const w = FERN ? .55 : 1; for (const [n, max, weit] of [['laterne', 420, 380], ['ampel', 90, 260], ['halt', 40, 160], ['haus', 24, 200], ['bank', 80, 110], ['bankplatte', 80, 110], ['korb', 60, 90], ['meg', 40, 110], ['post', 12, 120], ['zebra', 30, 130], ['taxischild', 24, 150], ['taxistand', 8, 150]]) new Schwarm(n, FORMEN[n](), dingMat, max, weit * w, { schatten: true });
+  const w = FERN ? .55 : 1; for (const [n, max, weit] of [['laterne', 420, 380], ['ampel', 90, 260], ['halt', 40, 160], ['haus', 24, 200], ['bank', 80, 110], ['bankplatte', 80, 110], ['korb', 60, 90], ['meg', 40, 110], ['post', 12, 120], ['zebra', 30, 130], ['taxischild', 24, 150], ['taxistand', 8, 150], ['golffahne', 40, 330]]) new Schwarm(n, FORMEN[n](), dingMat, max, weit * w, { schatten: true });
   new Schwarm('haus', FORMEN.scheibe(), pbr({ color: '#0d1214', roughness: .04, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false }, null, 'scheibe'), 24, 200 * w, { schluessel: 'scheibe', empf: false });
   if (Q.gras) grasBauen();
 }

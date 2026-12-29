@@ -66,5 +66,5 @@ const Wehre = (() => {
     let nah = 0; for (const t of teile) { const w = Math.hypot(t.m[0] - R.x, t.m[1] - R.z) - t.r; if (w > SICHT) { if (t.g) t.g.visible = false; continue; } if (!t.g) { if (!kachelBei(t.m[0], t.m[1])) continue; t.g = t.bau(); szene.add(t.g); } t.g.visible = true; if (t.laut) nah = Math.max(nah, Math.max(0, 1 - Math.max(0, w) / 140) ** 2); }
     uhr += dt; schaum.map.offset.y = -(uhr * .42) % 1; schaum.color.set(['#e4edee', '#99a0a6', '#2f363c', '#b4bdc0'][zeit]); Klang.rauschen && Klang.rauschen(nah);
   }
-  return { bild, WEHR };
+  return { bild, WEHR, netz, balken, saeule };
 })();

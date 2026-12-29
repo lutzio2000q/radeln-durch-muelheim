@@ -62,10 +62,10 @@ const Oberleitung = (() => {
     lichter.visible = n > 0; lichter.geometry.setDrawRange(0, n); P.needsUpdate = C.needsUpdate = true;
   }
   /** Dünne dunkle Linie, die mit der Entfernung verblasst; sonst wirkte sie weit weg viel zu dick */
-  function draht() {
-    const m = new THREE.LineBasicMaterial({ color: '#15171a', transparent: true, depthWrite: false }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vD;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvD=-mvPosition.z;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vD;').replace('#include <opaque_fragment>', `diffuseColor.a*=min(1.,16./max(vD,1.)+.10)*(1.-smoothstep(${(DRAHTWEIT * .7).toFixed(1)},${DRAHTWEIT.toFixed(1)},vD));\n#include <opaque_fragment>`); }; return m;
+  function draht(W = DRAHTWEIT, nah = 16, farbe = '#15171a') {
+    const m = new THREE.LineBasicMaterial({ color: farbe, transparent: true, depthWrite: false }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vD;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvD=-mvPosition.z;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vD;').replace('#include <opaque_fragment>', `diffuseColor.a*=min(1.,${nah.toFixed(1)}/max(vD,1.)+.10)*(1.-smoothstep(${(W * .7).toFixed(1)},${W.toFixed(1)},vD));\n#include <opaque_fragment>`); }; return m;
   }
   let uhr = 0;
   function bild(dt, R) { uhr -= dt; if (uhr > 0) return; uhr = .4; schalten(R); for (const T of kacheln.values()) if (T.leitungNetz) { const d = abstand(T, R.x, R.z); T.leitungNetz.visible = d < WEIT; if (T.leitungDraht) T.leitungDraht.visible = d < DRAHTWEIT; } }
-  return { lesen, bauen, bild };
+  return { lesen, bauen, bild, stab, draht };
 })();
