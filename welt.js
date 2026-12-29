@@ -263,7 +263,7 @@ function* bauen(T, d) {
     for (const A of an) { const C = A.mit; if (!C || C.mit !== A || A.w.enden?.[A.e]) continue; const v = A.e ? 1 : -1; (A.w.enden ||= [0, 0])[A.e] = Math.atan2((C.uz - A.uz) * v, (C.ux - A.ux) * v) * 1000 || 1; } }
   T.nummern = d.h.map(([x, z, s]) => [X + x / 10, Z + z / 10, s]); T.hausnr = [];
   T.schilder = d.s.map(([x, z, a, wa, b, wb]) => ({ x: X + x / 10, z: Z + z / 10, a: d.n[a], wa: wa / 100, b: d.n[b], wb: wb / 100 }));
-  Golf.lesen(T, d, X, Z); Ufer.lesen(T, X, Z); Ubahn.lesen(T, d, X, Z); Hafen.lesen(T, d, X, Z); Sport.lesen(T, d.y, X, Z); Buedchen.lesen(T, d.y, X, Z); Tanken.lesen(T, d.tk, X, Z); Maerkte.lesen(T, d.mk, d.wb, X, Z); Gaerten.lesen(T, d.y, X, Z); Friedhof.lesen(T, d.fr, X, Z, d.ft); Strassenbild.lesen(T, d.y, X, Z); Trog.lesen(T, d.e, X, Z); Baeche.lesen(T, d.ba, X, Z); Oberleitung.lesen(T, d.ol, X, Z); Gleisbett.lesen(T, d.sb, X, Z);
+  Golf.lesen(T, d, X, Z); Wahrzeichen.lesen(d, X, Z); Ufer.lesen(T, X, Z); Ubahn.lesen(T, d, X, Z); Hafen.lesen(T, d, X, Z); Sport.lesen(T, d.y, X, Z); Buedchen.lesen(T, d.y, X, Z); Tanken.lesen(T, d.tk, X, Z); Maerkte.lesen(T, d.mk, d.wb, X, Z); Gaerten.lesen(T, d.y, X, Z); Friedhof.lesen(T, d.fr, X, Z, d.ft); Strassenbild.lesen(T, d.y, X, Z); Trog.lesen(T, d.e, X, Z); Baeche.lesen(T, d.ba, X, Z); Oberleitung.lesen(T, d.ol, X, Z); Gleisbett.lesen(T, d.sb, X, Z);
   T.laeden = d.l.map(([x, z, w, b, n, art, y]) => ({ x: X + x / 10, z: Z + z / 10, w: w / 100, b: b / 10, n, art, y: y / 10 }));
   const D = T.dinge = {}, ding = (n, x, y, z, w, g = 1, h = 1, neig = 0, f = 0) => (D[n] = D[n] || []).push(x, y, z, w, g, h, neig, f);
   T.decks = []; T.daemme = []; T.gaenge = []; Ubahn.decks(T, X, Z); Hafen.decks(T, X, Z); Ufer.decks(T, X, Z);
@@ -322,6 +322,7 @@ function* bauen(T, d) {
   const M = T.maske = new Uint8Array(MP * MP); T.ms = ms; T.MP = MP; { const q = mg.getImageData(0, 0, MP, MP).data; for (let i = 0; i < M.length; i++) { const b = q[i * 4 + 2]; M[i] = b > 200 ? (b > 240 ? 44 : 12) : /* 8: Weg, 32: ebenerdiger Weg */ (q[i * 4] > 127 ? 1 : 0) | (q[i * 4 + 1] > 127 ? 2 : 0) | (b > 90 ? 4 : 0); } }
   const stelle = (x, z) => ((z - Z + 40) * ms | 0) * MP + ((x - X + 40) * ms | 0), sperren = (x, z, r2 = .3) => { for (let a = -r2; a <= r2 + .01; a += .5) for (let b = -r2; b <= r2 + .01; b += .5) { const i = stelle(x + a, z + b); if (!(M[i] & 8)) M[i] = 1; } };
   for (const p of Radnetz.inKachel(kx, kz)) sperren(p.x, p.z, .05);
+  for (const [x, z] of Wahrzeichen.staemme) if (x > X - 38 && x < X + K + 38 && z > Z - 38 && z < Z + K + 38) sperren(x, z, .05);
   Gaerten.reservieren(T, M, stelle); Friedhof.reservieren(T, M, stelle); Trog.reservieren(T, M, stelle); Unten.reservieren(T, M, stelle, X, Z);
   yield;
 
@@ -334,7 +335,7 @@ function* bauen(T, d) {
   for (const s of T.schilder) s.y = standhoehe(s.x, s.z, 2.7) ?? undefined;
 
   // Stämme gehen vor: geparkte Autos und erdachte Laternen weichen ihnen aus (64: Stamm)
-  const vermessen = typeof d.g[0] === 'string', baeume = vermessen ? baeumeLesen(d.g, X, Z, zufall(kx * 31 + kz * 977)).filter(([x, z]) => !(M[stelle(x, z)] & 26) && !Sport.besetzt(T, x, z) && !Buedchen.besetzt(T, x, z) && !Tanken.besetzt(T, x, z) && !Maerkte.besetzt(T, x, z) && !Strassenbild.besetzt(T, x, z) && !Baeche.besetzt(T, x, z)) : [];
+  const vermessen = typeof d.g[0] === 'string', baeume = vermessen ? baeumeLesen(d.g, X, Z, zufall(kx * 31 + kz * 977)).filter(([x, z]) => !(M[stelle(x, z)] & 26) && !Sport.besetzt(T, x, z) && !Buedchen.besetzt(T, x, z) && !Tanken.besetzt(T, x, z) && !Wahrzeichen.besetzt(x, z) && !Maerkte.besetzt(T, x, z) && !Strassenbild.besetzt(T, x, z) && !Baeche.besetzt(T, x, z)) : [];
   for (const [x, z, art] of baeume) if (art !== 4) { sperren(x, z, .05); M[stelle(x, z)] |= 64; }
   const stammDort = (x, z, c, t) => { for (let u = -2.4; u <= 2.41; u += .48) for (let k = -1; k <= 1.01; k += .5) if (M[stelle(x + c * u + t * k, z - t * u + c * k)] & 64) return true; return false; };
   yield;
@@ -552,7 +553,7 @@ function* bauen(T, d) {
       continue;
     }
     if (!D && Wahrzeichen.doppelt(R[0], X, Z)) continue;
-    const bekannt = D && Wahrzeichen.suchen(R[0], X, Z), mk = bekannt && bekannt.mass || 1; if (bekannt) { Wahrzeichen.bauen(bekannt, G, base, D, R[0]); if (bekannt.ersetzt) continue; [eb, fw] = bekannt.wand; } // bekanntes Gebäude, nach Fotos gebaut
+    const kenne = Wahrzeichen.suchen(R[0], X, Z), bekannt = kenne && (D || kenne.dachbau) /* freie Dächer haben keine 3D-Daten */ && kenne, mk = bekannt && bekannt.mass || 1; if (bekannt) { Wahrzeichen.bauen(bekannt, G, base, D, R[0]); if (bekannt.ersetzt) continue; [eb, fw] = bekannt.wand; } // bekanntes Gebäude, nach Fotos gebaut
     let stock = 1, sh = hw; const wt = bekannt ? +!!bekannt.fenster : typ === 1 || typ === 2 ? 0 : halle ? 4 : fahne & 1 ? 2 : 1, felder = l => Math.max(1, Math.floor(l / (wt === 4 ? 4.6 : 2.35 + .55 * (z * 3.7 % 1)) + .35));
     // Seiten sammeln: a und e in Laufrichtung der Fassade (links nach rechts, von außen gesehen)
     const seiten = D ? D.seiten : []; if (!D) R.forEach((ring, ri) => { let fl = 0; for (let i = 0; i < ring.length; i++) { const p = ring[i], q = ring[(i + 1) % ring.length]; fl += p[0] * q[1] - q[0] * p[1]; } const o = (fl > 0 ? 1 : -1) * (ri ? -1 : 1); for (let i = 0; i < ring.length; i++) { const p = ring[i], q = ring[(i + 1) % ring.length], dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz); if (l < .1) continue; const n = [dz * o / l, -dx * o / l], vor = dx * n[1] - dz * n[0] > 0; seiten.push({ a: vor ? p : q, e: vor ? q : p, n, l }); } });

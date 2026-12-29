@@ -17,6 +17,7 @@ Los geht es auf dem Heißener Marktplatz. Von dort fährst du, wohin du willst: 
 - **Sport und Spiel:** Auf Fußball- und Tennisplätzen wird gespielt, auf den Spielplätzen geschaukelt und gerutscht.
 - **Büdchen und Eisdielen:** Anhalten und eine gemischte Tüte oder ein Eis für unterwegs mitnehmen (Taste E oder Knopf).
 - **Kleingärten:** 70 Anlagen mit Lauben, Beeten, Hecken und Leuten, die gießen, hacken oder grillen.
+- **Bekannte Gebäude:** Wasserbahnhof, Schloß Broich, Rathaus, Alte Post, Ringlokschuppen, Bismarckturm, die Villa Josef Thyssen, die Wasserkraftwerke Kahlenberg und Raffelberg und viele Kirchen, nach Fotos auf den amtlichen Umrissen nachgebaut.
 - **Am Wasser:** Stege an der Ruhr und am Entenfang, der Yachthafen mit Booten, Kranbahnen im Rhein-Ruhr-Hafen und der Schwimmanleger an der Ruhrpromenade, auf den du mit dem Rad rollen kannst.
 - **Golfplätze und Strommasten:** Bahnen, Grüns, Bunker und Fahnen der Golfplätze, dazu die Hochspannungsleitungen mit ihren Masten.
 - **Straßenbild:** Brunnen, Litfaßsäulen, Container, Ortsschilder, Freibäder, Campingplätze und Gedenksteine für alte Zechenschächte stehen dort, wo sie auch in Wirklichkeit sind. Autos halten sich an das erlaubte Tempo.

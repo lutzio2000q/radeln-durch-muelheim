@@ -695,7 +695,7 @@ const Wahrzeichen = (() => {
   const RATHAUSTREPPE = [[-5.1, .64], [-2.95, 4.05], [2.95, 4.05], [5.1, .64]].map(([u, v]) => [-13.905 + .592 * u + .806 * v, -24.03 - .806 * u + .592 * v]).map((p, i, a) => i && [1, 0, ...a[i - 1], ...p, 0, 0]).filter(Boolean); // hier endet die Fahrt, hinauf geht es zu Fuß
   const drin = (R, x, z) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) if (R[i][1] > z !== R[j][1] > z && x < (R[j][0] - R[i][0]) * (z - R[i][1]) / (R[j][1] - R[i][1]) + R[i][0]) c = !c; return c; };
   return {
-    LISTE,
+    LISTE, helfer: { zeichen, KREIS, GLAS, DUNKEL, RAHMEN, STAHL, METALL, GOLD, SCHIEFER, KUPFER },
     /** Eintrag zu diesem Haus (Umriss R in Weltmetern), falls es ein bekanntes ist */
     /** Mauern der Karte rund um Schloß Broich sperren nur noch, gezeichnet wird die Burg; das Tor bleibt frei */
     mauern(L, X, Z) { if (X === -500 && Z === -500) L = [...L, ...RATHAUSTREPPE]; const nah = (m, p) => Math.hypot(m[0] - p[0], m[1] - p[1]) < .8, aus = []; let tor = false; for (const z of L) { const m = [(z[2] + z[4]) / 2, (z[3] + z[5]) / 2]; if (z[0] !== 1 || z[1] !== 2.4 || m[0] < -3711 || m[0] > -3606 || m[1] < 567 || m[1] > 628) { aus.push(z); continue; } if (nah(m, [-3641.9, 623.95]) || nah(m, [-3638.65, 620.05]) || nah(m, [-3642.05, 619.7])) { tor = true; continue; } aus.push([1, 0, ...z.slice(2)]); }
