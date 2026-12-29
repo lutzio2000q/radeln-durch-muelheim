@@ -110,12 +110,28 @@ function autobahnLinien(N, idx, w, h, dy, art, wege) {
   for (let j = 1; j < n; j++) for (let i = 3; i + 3 < f.length; i += 6) if (f[i + 1].s - f[i].s > 1.5) band(N, idx, f.slice(i, i + 3), li + j * spur - .07, li + j * spur + .07, dy, WEISS, art);
 }
 /** Treppe mit echten Stufen: Trittflächen in der Mitte der Schräge, auf der das Rad fährt, dazwischen Setzstufen, vorn eine helle Kante */
-function stufen(B, w, h, dy) {
+/** Prüfer: Liegt dieser Punkt eines Weges oder einer Treppe schon auf Fahrbahn oder Gehsteig einer Straße? In den Stadtdaten reichen sie bis zur Straßenmitte. */
+function strassenPruefer(w, wege) {
+  const nah = wege.filter(v => v !== w && !v.h && v.k <= ZUFAHRT && v.k !== AUTOBAHN && v.p.some((e, i) => { const [ax, az] = v.p[Math.max(0, i - 1)], r = 20 + Math.hypot(e[0] - ax, e[1] - az) / 2, x = (e[0] + ax) / 2, z = (e[1] + az) / 2; return w.p.some(o => Math.hypot(x - o[0], z - o[1]) < r); }));
+  return (x, z, y) => nah.length > 0 && Math.abs(y - H(x, z)) < .2 && nah.some(v => v.p.some(([bx, bz], i) => { if (!i) return false; const [ax, az] = v.p[i - 1], ux = bx - ax, uz = bz - az, l2 = ux * ux + uz * uz || 1, f = ((x - ax) * ux + (z - az) * uz) / l2; if (f < 0 || f > 1) return false; const o = ((x - ax) * -uz + (z - az) * ux) / Math.sqrt(l2); return o > -v.b / 2 - v.gl + .15 && o < v.b / 2 + v.gr - .15; }));
+}
+/** Wegpunkte dort ergänzen, wo der Weg den Straßenraum erreicht: genau da hört seine Platte auf */
+function amStrassenrand(w, pruef) {
+  const p = [w.p[0]], hs = [w.h[0]]; let vor = pruef(w.p[0][0], w.p[0][1], w.h[0]);
+  for (let i = 1; i < w.p.length; i++) {
+    const a = w.p[i - 1], c = w.p[i], l = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.ceil(l / .5));
+    for (let j = 1; j <= n; j++) { const f = j / n, x = a[0] + (c[0] - a[0]) * f, z = a[1] + (c[1] - a[1]) * f, y = w.h[i - 1] + (w.h[i] - w.h[i - 1]) * f, da = pruef(x, z, y); if (da !== vor && j < n) { p.push([x, z]); hs.push(y); } vor = da; }
+    p.push(c); hs.push(w.h[i]);
+  }
+  return [p, hs];
+}
+function stufen(B, w, h, dy, wege) { // Wo die Treppe unten bis zur Straßenmitte eingetragen ist, enden die Stufen am Gehweg
+  const aufStrasse = strassenPruefer(w, wege);
   let l = 0, dh = 0; const Y = p => H(p[0], p[1]); for (let i = 1; i < w.p.length; i++) { l += Math.hypot(w.p[i][0] - w.p[i - 1][0], w.p[i][1] - w.p[i - 1][1]); dh += Math.abs(w.h ? w.h[i] - w.h[i - 1] : Y(w.p[i]) - Y(w.p[i - 1])); }
   const q = zug(w.p, w.h, Math.min(.9, Math.max(.26, l / Math.max(1, dh / .165)))), P = (p, s, y) => [p.x + p.qx * s, y, p.z + p.qz * s], hin = [0, 1, 0]; if (!w.h) for (const p of q) p.h = H(p.x, p.z);
   let vor = null; const flach = [E.beton, 5, 0, w.z], kante = hell('#fff', .8), stirn = hell('#fff', .72);
   for (let i = 1; i < q.length; i++) {
-    const a = q[i - 1], c = q[i], m = (a.h + c.h) / 2 + dy, u = c.h - a.h; B.quer = [a.qx, a.qz, 0]; B.art = flach; B.platte([P(a, -h, m), P(c, -h, m), P(c, h, m), P(a, h, m)], hin, WEISS);
+    const a = q[i - 1], c = q[i], m = (a.h + c.h) / 2 + dy, u = c.h - a.h; if (aufStrasse((a.x + c.x) / 2, (a.z + c.z) / 2, m - dy)) { vor = null; continue; } B.quer = [a.qx, a.qz, 0]; B.art = flach; B.platte([P(a, -h, m), P(c, -h, m), P(c, h, m), P(a, h, m)], hin, WEISS);
     if (vor != null && Math.abs(vor - m) > .01) { const auf = m > vor ? -1 : 1; B.platte([P(a, -h, Math.min(vor, m)), P(a, h, Math.min(vor, m)), P(a, h, Math.max(vor, m)), P(a, -h, Math.max(vor, m))], [a.tx * auf, 0, a.tz * auf], stirn); }
     if (Math.abs(u) > .05) { const [v, r] = u > 0 ? [a, 1] : [c, -1], k = { ...v, x: v.x + v.tx * .05 * r, z: v.z + v.tz * .05 * r }; B.platte([P(v, -h, m + .004), P(k, -h, m + .004), P(k, h, m + .004), P(v, h, m + .004)], hin, kante); }
     for (const s of [-h, h]) { const g = p => w.h ? p.h - .1 : Math.min(p.h, H(p.x + p.qx * s, p.z + p.qz * s)) - .15; B.platte([P(a, s, g(a)), P(c, s, g(c)), P(c, s, m), P(a, s, m)], [a.qx * Math.sign(s), 0, a.qz * Math.sign(s)], stirn); }
@@ -237,7 +253,8 @@ function* bauen(T, d) {
   const [kx, kz] = [T.kx, T.kz], X = kx * K, Z = kz * K, r = zufall(kx * 7919 + kz * 104729), gr = T.gruppe, cx = X + K / 2, cz = Z + K / 2;
   const welt = fl => { const p = []; for (let i = 0; i < fl.length; i += 2) p.push([X + fl[i] / 10, Z + fl[i + 1] / 10]); return p; };
   Aufzug.wege(kx, kz, d); Bahnsteige.lesen(d, X, Z); Unten.lesen(T, d, X, Z);
-  T.wege = d.w.map(([k, b, n, f, fl, hs, e0, e1], i) => ({ tempo: Strassenbild.tempo(d.t && d.t[i]), rad: !!d.t && d.t[i] === 'F', enden: e0 || e1 ? [e0, e1] : null, k, b: b / 10, n: d.n[n] || '', bruecke: f & 1, einbahn: f & 2, gasse: f & 4, belag: f >> 4 & 63, spuren: k ? 0 : f >> 10, // gasse: Durchfahrt, auch wenn sie genau auf der Naht zweier Häuser liegt
+  T.wege = d.w.map(([k, b, n, f, fl, hs, e0, e1], i) => ({ tempo: Strassenbild.tempo(d.t && d.t[i]), rad: !!d.t && d.t[i] === 'F', enden: e0 || e1 ? [e0, e1] : null, k, b: b / 10, n: d.n[n] || '', bruecke: f & 1, einbahn: f & 2, gasse: f & 4, belag: f >> 4 & 63, spuren: k ? 0 : f >> 10, gl: n >= 0 && (k === HAUPT || k === WOHN) && (hs || !(f >> 10 & 1)) ? 1.9 : 0, gr: n >= 0 && (k === HAUPT || k === WOHN) && (hs || !(f >> 11 & 1)) ? 1.9 : 0, // gl, gr: Breite des Gehwegs links und rechts
+    // gasse: Durchfahrt, auch wenn sie genau auf der Naht zweier Häuser liegt
     p: welt(fl), h: hs ? hs.map(v => v / 10) : null, z: (r() * 64 | 0) / 64 }));
   T.fremd = (d.d || []).map(([b, k, fl, hs]) => ({ k, b: b / 10, n: '', p: welt(fl), h: hs ? hs.map(v => v / 10) : null })); // Wege der Nachbarkachel, die durch Häuser dieser Kachel führen
   // Decks verschiedener Wege, die einander fortsetzen, bekommen im Knick eine gemeinsame Schnittkante, sonst klafft außen ein Keil
@@ -246,10 +263,10 @@ function* bauen(T, d) {
     for (const A of an) { const C = A.mit; if (!C || C.mit !== A || A.w.enden?.[A.e]) continue; const v = A.e ? 1 : -1; (A.w.enden ||= [0, 0])[A.e] = Math.atan2((C.uz - A.uz) * v, (C.ux - A.ux) * v) * 1000 || 1; } }
   T.nummern = d.h.map(([x, z, s]) => [X + x / 10, Z + z / 10, s]); T.hausnr = [];
   T.schilder = d.s.map(([x, z, a, wa, b, wb]) => ({ x: X + x / 10, z: Z + z / 10, a: d.n[a], wa: wa / 100, b: d.n[b], wb: wb / 100 }));
-  Ubahn.lesen(T, d, X, Z); Sport.lesen(T, d.y, X, Z); Buedchen.lesen(T, d.y, X, Z); Gaerten.lesen(T, d.y, X, Z); Strassenbild.lesen(T, d.y, X, Z); Trog.lesen(T, d.e, X, Z); Baeche.lesen(T, d.ba, X, Z); Oberleitung.lesen(T, d.ol, X, Z); Gleisbett.lesen(T, d.sb, X, Z);
+  Ubahn.lesen(T, d, X, Z); Hafen.lesen(T, d, X, Z); Sport.lesen(T, d.y, X, Z); Buedchen.lesen(T, d.y, X, Z); Gaerten.lesen(T, d.y, X, Z); Friedhof.lesen(T, d.fr, X, Z, d.ft); Strassenbild.lesen(T, d.y, X, Z); Trog.lesen(T, d.e, X, Z); Baeche.lesen(T, d.ba, X, Z); Oberleitung.lesen(T, d.ol, X, Z); Gleisbett.lesen(T, d.sb, X, Z);
   T.laeden = d.l.map(([x, z, w, b, n, art, y]) => ({ x: X + x / 10, z: Z + z / 10, w: w / 100, b: b / 10, n, art, y: y / 10 }));
   const D = T.dinge = {}, ding = (n, x, y, z, w, g = 1, h = 1, neig = 0, f = 0) => (D[n] = D[n] || []).push(x, y, z, w, g, h, neig, f);
-  T.decks = []; T.daemme = []; T.gaenge = []; Ubahn.decks(T, X, Z);
+  T.decks = []; T.daemme = []; T.gaenge = []; Ubahn.decks(T, X, Z); Hafen.decks(T, X, Z);
   const pfad = (g, ringe, s, o = 0) => { g.beginPath(); for (const R of ringe) { for (let i = 0; i < R.length; i += 2) g[i ? 'lineTo' : 'moveTo']((R[i] / 10 + o) * s, (R[i + 1] / 10 + o) * s); g.closePath(); } };
   const linie = (g, w, s, o = 0) => { g.beginPath(); w.p.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo']((x - X + o) * s, (z - Z + o) * s)); };
   const eckig = ([x, z, hl, hq, a]) => { const c = Math.cos(a / 1000), s = Math.sin(a / 1000); return [[-hl, -hq], [hl, -hq], [hl, hq], [-hl, hq]].flatMap(([u, v]) => [x + u * c - v * s, z + u * s + v * c]); };
@@ -288,7 +305,7 @@ function* bauen(T, d) {
   // Karte für Zusammenstöße: Rot = Hindernis, Grün = Wasser, Blau = befestigt (halb) oder Weg (voll), mit 40 m Rand
   const MP = 1024, ms = MP / (K + 80), mc = leinwand(MP, MP), mg = mc.getContext('2d', { willReadFrequently: true }); rund(mg);
   mg.fillStyle = L; mg.fillRect(0, 0, MP, MP); flaechenMalen(mg, [, , , , , , , '#000080', , '#0f0', , '#000080', , '#000080'], ms, 40); Sport.malen(mg, T, '#000080', ms, X, Z, 40, F => F.belag > 1);
-  const zaeune = d.z.map(([a, h, x1, z1, x2, z2, y1, y2]) => [a, h / 10, X + x1 / 10, Z + z1 / 10, X + x2 / 10, Z + z2 / 10, y1 / 10, y2 / 10]); T.mauern = []; const bruch = zaeune.filter(z => z[0] === 9).map(z => z.slice(2, 6)), steinwand = [], segAbstand = (x, z, x1, z1, x2, z2) => { const u = x2 - x1, v = z2 - z1, f = Math.min(1, Math.max(0, ((x - x1) * u + (z - z1) * v) / (u * u + v * v || 1))); return Math.hypot(x - x1 - u * f, z - z1 - v * f); };
+  const zaeune = Wahrzeichen.mauern(d.z.map(([a, h, x1, z1, x2, z2, y1, y2]) => [a, h / 10, X + x1 / 10, Z + z1 / 10, X + x2 / 10, Z + z2 / 10, y1 / 10, y2 / 10])); T.mauern = []; const bruch = zaeune.filter(z => z[0] === 9).map(z => z.slice(2, 6)), steinwand = [], segAbstand = (x, z, x1, z1, x2, z2) => { const u = x2 - x1, v = z2 - z1, f = Math.min(1, Math.max(0, ((x - x1) * u + (z - z1) * v) / (u * u + v * v || 1))); return Math.hypot(x - x1 - u * f, z - z1 - v * f); };
   mg.strokeStyle = '#f00'; mg.lineCap = 'butt'; for (const [a, , x1, z1, x2, z2, y1] of zaeune) { if (y1 && a !== 9) continue; mg.beginPath(); mg.moveTo((x1 - X + 40) * ms, (z1 - Z + 40) * ms); mg.lineTo((x2 - X + 40) * ms, (z2 - Z + 40) * ms); mg.lineWidth = (a ? .55 : .9) * ms; mg.stroke(); } mg.lineCap = 'round'; Gaerten.malen(mg, T, '#f00', ms, X, Z, 40, 'zaun'); Gaerten.malen(mg, T, '#f00', ms, X, Z, 40, 'haus');
   mg.fillStyle = '#f00'; mg.lineWidth = 1.2 * ms; for (const b of d.b) if (b[3] < 3 || b[3] === 5) { pfad(mg, umriss(b), ms, 40); mg.fill('evenodd'); mg.stroke(); } // mit Rand, damit niemand in schmalen Spalten zwischen Häusern steckt
   const tief = [], hochoben = []; for (const w of T.wege) if (w.h) for (let i = 1; i < w.p.length; i++) (Math.min(w.h[i - 1] - H(...w.p[i - 1]), w.h[i] - H(...w.p[i])) < 2.6 ? tief : hochoben).push([w, w.p[i - 1], w.p[i]]);
@@ -305,7 +322,7 @@ function* bauen(T, d) {
   const M = T.maske = new Uint8Array(MP * MP); T.ms = ms; T.MP = MP; { const q = mg.getImageData(0, 0, MP, MP).data; for (let i = 0; i < M.length; i++) { const b = q[i * 4 + 2]; M[i] = b > 200 ? (b > 240 ? 44 : 12) : /* 8: Weg, 32: ebenerdiger Weg */ (q[i * 4] > 127 ? 1 : 0) | (q[i * 4 + 1] > 127 ? 2 : 0) | (b > 90 ? 4 : 0); } }
   const stelle = (x, z) => ((z - Z + 40) * ms | 0) * MP + ((x - X + 40) * ms | 0), sperren = (x, z, r2 = .3) => { for (let a = -r2; a <= r2 + .01; a += .5) for (let b = -r2; b <= r2 + .01; b += .5) { const i = stelle(x + a, z + b); if (!(M[i] & 8)) M[i] = 1; } };
   for (const p of Radnetz.inKachel(kx, kz)) sperren(p.x, p.z, .05);
-  Gaerten.reservieren(T, M, stelle); Trog.reservieren(T, M, stelle); Unten.reservieren(T, M, stelle, X, Z);
+  Gaerten.reservieren(T, M, stelle); Friedhof.reservieren(T, M, stelle); Trog.reservieren(T, M, stelle); Unten.reservieren(T, M, stelle, X, Z);
   yield;
 
   for (const [w, [ax, az], [bx, bz]] of [...hochoben, ...tief]) { // 16: hier liegt eine Rampe oder Brücke darüber
@@ -354,10 +371,10 @@ function* bauen(T, d) {
     for (const [i, p] of q.entries()) {
       if (w.h) { const hoch = p.h - H(p.x, p.z); if (hoch > 2.3 || hoch < -.3) continue; }
       if (w.h && p.s > lam) { const o = -seite * (w.b / 2 + 1.5), x = p.x + p.qx * o, z = p.z + p.qz * o, y = standhoehe(x, z, 5.6); if (y != null && Math.abs(y - p.h) < .3 && !(M[stelle(x, z)] & 33) && !nahEcke(x, z, 7) && !Radnetz.verdeckt(x, z)) { seite = -seite; lam = p.s + 30; if (!osmL.some(l => (l[0] - x) ** 2 + (l[1] - z) ** 2 < 600)) { ding('laterne', x, y, z, Math.atan2(p.qz * seite, -p.qx * seite)); sperren(x, z, .05); } } }
-      else if (p.s > lam) { const o = -seite * (w.b / 2 + 1.55), x = p.x + p.qx * o, z = p.z + p.qz * o; if (!(M[stelle(x, z)] & 25) && !Radnetz.verdeckt(x, z)) { seite = -seite; lam = p.s + 30; if (!osmL.some(l => (l[0] - x) ** 2 + (l[1] - z) ** 2 < 600)) { ding('laterne', x, H(x, z), z, Math.atan2(p.qz * seite, -p.qx * seite)); sperren(x, z, .05); } } }
+      else if (p.s > lam) { const steig = seite > 0 ? w.gl : w.gr; if (!steig && !T.nummern.some(n => (n[0] - p.x) ** 2 + (n[1] - p.z) ** 2 < 900)) { seite = -seite; lam = p.s + 6; continue; } const o = -seite * (w.b / 2 + (steig ? 1.55 : .6)), x = p.x + p.qx * o, z = p.z + p.qz * o; if (!(M[stelle(x, z)] & 25) && !Radnetz.verdeckt(x, z)) { seite = -seite; lam = p.s + 30; if (!osmL.some(l => (l[0] - x) ** 2 + (l[1] - z) ** 2 < 600)) { ding('laterne', x, H(x, z), z, Math.atan2(p.qz * seite, -p.qx * seite)); sperren(x, z, .05); } } }
       if (w.k !== WOHN || w.b < 4.5 || p.s < 9 || p.s > lang - 9) continue;
       for (const s of [1, -1]) {
-        if (r() > .42) continue; const o = s * (w.b >= 7 ? w.b / 2 - 1.05 : w.b / 2 + .2), x = p.x + p.qx * o, z = p.z + p.qz * o;
+        if (r() > .42 || !(s < 0 ? w.gl : w.gr)) continue; const o = s * (w.b >= 7 ? w.b / 2 - 1.05 : w.b / 2 + .2), x = p.x + p.qx * o, z = p.z + p.qz * o;
         if ((w.h ? nahEcke : nahKreuz)(x, z, 9) || quer.some(e => (e[1] - x) ** 2 + (e[2] - z) ** 2 < 90) || M[stelle(x + p.qx * s, z + p.qz * s)] & (w.h ? 1 : 17) || x - X < 3 || z - Z < 3 || X + K - x < 3 || Z + K - z < 3 || aufWeg(x, z, p.tx, p.tz, nr)) continue;
         if (haltL.some(l => (l[0] - x) ** 2 + (l[1] - z) ** 2 < 300) || taxis.some(l => (l[0] - x) ** 2 + (l[1] - z) ** 2 < 32) || Fahrplan.busweg(p.x, p.z) && (s < 0 || w.b < 12)) continue; // Linienbusse brauchen Platz
         const a = Math.atan2(-p.tz, p.tx) + (s > 0 ? 0 : Math.PI), c = Math.cos(a), t = Math.sin(a), art = r(); if (stammDort(x, z, c, t)) continue; let v, h; if (w.h) { const e = q[Math.max(0, i - 1)], g = q[Math.min(q.length - 1, i + 1)], n = (g.h - e.h) / Math.max(1, g.s - e.s) * 1.3 * s; if (Math.abs(n) > .16) continue; v = p.h + n; h = p.h - n; } else { v = H(x + c * 1.3, z - t * 1.3); h = H(x - c * 1.3, z + t * 1.3); }
@@ -381,12 +398,12 @@ function* bauen(T, d) {
   const gitter = (P, Q2, y0, y1, s0, s1, art, f) => { for (const t of [1, -1]) { Y.art = [E.beton, 8, 0, art]; Y.wand = [s1 - s0, y1 - y0, 0, 0]; const hin = [(Q2[2] - P[2]) * t, 0, (P[0] - Q2[0]) * t]; Y.platte([[P[0], P[1] + y0, P[2]], [Q2[0], Q2[1] + y0, Q2[2]], [Q2[0], Q2[1] + y1, Q2[2]], [P[0], P[1] + y1, P[2]]], hin, f, [[s0, 0], [s1, 0], [s1, y1 - y0], [s0, y1 - y0]]); } };
   Gleisbett.bauen(T, N, S[0]);
   for (const w of T.wege) {
-    const h = w.b / 2, steig = istStrasse(w.k) && w.k !== AUTOBAHN && w.n, [art, ton] = belag(w.k, h, w.z, w.belag), geh = [w.z < .75 ? E.gehweg : E.verbund, 5, h + 1.9, w.z], ST = [E.beton, 4, 0, 0];
+    const h = w.b / 2, steig = w.gl || w.gr, [art, ton] = belag(w.k, h, w.z, w.belag), geh = [w.z < .75 ? E.gehweg : E.verbund, 5, h + 1.9, w.z], ST = [E.beton, 4, 0, 0];
     if (!w.h) {
       const q = bodenzug(w, h + (steig ? 1.9 : 0), w.enden); if (q.length < 2) continue; const enden = [q[0], q[q.length - 1]].filter(p => !rand(p) && !glatt(w, p)); for (const p of q) p.frei = nahKreuz(p.x, p.z, h + 5.5) ? 0 : 1;
-      if (steig) { band(N, S[0], q, -h - 1.9, h + 1.9, .1, WEISS, geh); enden.forEach(p => kappe(N, S[0], p, h + 1.9, .1, WEISS, geh)); for (const s of [-1, 1]) band(N, S[1], q, s > 0 ? h - .05 : -h - .14, s > 0 ? h + .14 : -h + .05, .1, WEISS, [E.beton, 3, h + .14, w.z]); }
+      if (steig) { band(N, S[0], q, -h - w.gl, h + w.gr, .1, WEISS, geh); if (w.gl && w.gr) enden.forEach(p => kappe(N, S[0], p, h + 1.9, .1, WEISS, geh)); for (const s of [-1, 1]) if (s < 0 ? w.gl : w.gr) band(N, S[1], q, s > 0 ? h - .05 : -h - .14, s > 0 ? h + .14 : -h + .05, .1, WEISS, [E.beton, 3, h + .14, w.z]); }
       if ((w.belag & 25) === 25 && w.b < 6) band(N, S[1], q, -h - 1, h + 1, .1, hell('#fff', .62), [E.schotter, 5, h + 1, w.z]); // alter Abschnitt des RS1: Schotterstreifen neben der Fahrbahn
-      if (w.k === TREPPE) stufen(B, w, h, .11); else if (w.k !== TRAM) { const s = S[w.k === ZUFAHRT ? 3 : w.k === WOHN ? 4 : w.k <= HAUPT ? 5 : 2]; band(N, s, q, -h, h, .11, ton, art); if (w.k !== BAHN) enden.forEach(p => kappe(N, s, p, h, .11, ton, art)); }
+      if (w.k === TREPPE) stufen(B, w, h, .11, T.wege); else if (w.k !== TRAM) { const s = S[w.k === ZUFAHRT ? 3 : w.k === WOHN ? 4 : w.k <= HAUPT ? 5 : 2]; band(N, s, q, -h, h, .11, ton, art); if (w.k !== BAHN) enden.forEach(p => kappe(N, s, p, h, .11, ton, art)); }
       if (w.k >= BAHN) for (const o of [-.72, .72]) band(N, S[7], q, o - .035, o + .035, .13, WEISS, ST);
       const M2 = [E.asphalt, 2, h, w.z];
       if (w.k === AUTOBAHN) autobahnLinien(N, S[6], w, h, .12, M2, T.wege); else if (w.k === HAUPT && w.b >= 6) {
@@ -395,12 +412,13 @@ function* bauen(T, d) {
       rs1Linien(N, S[6], w, h, .12);
     } else {
       // Brücken und Rampen
-      const q = zug(w.p, w.h, 6, w.enden), lose = [w.p[0], w.p[w.p.length - 1]].map(p => !T.wege.some(v => v !== w && v.p.some(e => Math.abs(e[0] - p[0]) + Math.abs(e[1] - p[1]) < .3))), g = steig ? 1.7 : w.bruecke ? .35 : .1, b = h + g, SEIT = [E.beton, 0, 0, 0], dick = w.bruecke ? deckDicke(w, T.wege) : 0;
+      const aufStrasse = w.k === FUSS || w.k === RADWEG || w.k === TREPPE ? strassenPruefer(w, T.wege) : null, [wp, wh] = aufStrasse ? amStrassenrand(w, aufStrasse) : [w.p, w.h];
+      const q = zug(wp, wh, 6, w.enden), lose = [w.p[0], w.p[w.p.length - 1]].map(p => !T.wege.some(v => v !== w && v.p.some(e => Math.abs(e[0] - p[0]) + Math.abs(e[1] - p[1]) < .3))), g = steig ? 1.7 : w.bruecke ? .35 : .1, b = h + g, SEIT = [E.beton, 0, 0, 0], dick = w.bruecke ? deckDicke(w, T.wege) : 0;
       // Gleise auf einer angehobenen Fahrbahn brauchen keine eigene Platte
       const nr = d.bs ? d.bs.findIndex((v, i) => !(i % 2) && T.wege[v] === w) : -1, ohneRand = nr < 0 ? 0 : d.bs[nr + 1];
-      const drauf = q.map(p => (w.k === FUSS || w.k === RADWEG) && streifen.length > 0 && aufBelag(p.x, p.z, p.h) || w.k === TRAM && (p.h - H(p.x, p.z) < .45 && M[stelle(p.x, p.z)] & 8 || aufFahrbahn(p.x, p.z, p.h))), ohne = i => drauf[i - 1] && drauf[i];
+      const drauf = q.map(p => (w.k === FUSS || w.k === RADWEG) && (streifen.length > 0 && aufBelag(p.x, p.z, p.h)) || aufStrasse && aufStrasse(p.x, p.z, p.h) || w.k === TRAM && (p.h - H(p.x, p.z) < .45 && M[stelle(p.x, p.z)] & 8 || aufFahrbahn(p.x, p.z, p.h))), ohne = i => drauf[i - 1] && drauf[i];
       for (let i = 1, j; i < q.length; i = j) { j = i + 1; while (j < q.length && ohne(j) === ohne(i)) j++; if (!ohne(i)) band(B, B.i, q.slice(i - 1, j), ohneRand & 1 ? -h : -b, ohneRand & 2 ? h : b, w.k === TREPPE ? -.02 : .08, WEISS, steig ? geh : [E.beton, 5, 0, w.z]); }
-      if (w.k === TREPPE) { stufen(B, w, h, .12); for (const s of [-1, 1]) band(B, B.i, q, s < 0 ? -b : h, s < 0 ? -h : b, .1, WEISS, [E.beton, 5, 0, w.z]); } else if (w.k !== TRAM && !drauf.some(Boolean)) band(B, B.i, q, -h, h, .12, ton, art); else for (let i = 1, j; i < q.length; i = j) { j = i + 1; while (j < q.length && ohne(j) === ohne(i)) j++; if (!ohne(i)) band(B, B.i, q.slice(i - 1, j), -h, h, .12, ton, art); } // Straßenbahn auf eigener Brücke oder Rampe: Schotter, auf der Fahrbahn nicht
+      if (w.k === TREPPE) { stufen(B, w, h, .12, T.wege); for (let i = 1, j; i < q.length; i = j) { j = i + 1; while (j < q.length && ohne(j) === ohne(i)) j++; if (!ohne(i)) for (const s of [-1, 1]) band(B, B.i, q.slice(i - 1, j), s < 0 ? -b : h, s < 0 ? -h : b, .1, WEISS, [E.beton, 5, 0, w.z]); } } else if (w.k !== TRAM && !drauf.some(Boolean)) band(B, B.i, q, -h, h, .12, ton, art); else for (let i = 1, j; i < q.length; i = j) { j = i + 1; while (j < q.length && ohne(j) === ohne(i)) j++; if (!ohne(i)) band(B, B.i, q.slice(i - 1, j), -h, h, .12, ton, art); } // Straßenbahn auf eigener Brücke oder Rampe: Schotter, auf der Fahrbahn nicht
       if (!w.bruecke && w.k <= ZUFAHRT) { // liegt die Rampe kaum über dem Boden, schaut er stellenweise hindurch: dort denselben Belag auch auf ihn legen
         const u = bodenzug(w, b, w.enden), lang = [0], s = S[w.k === ZUFAHRT ? 3 : w.k === WOHN ? 4 : 5]; for (let i = 1; i < w.p.length; i++) lang.push(lang[i - 1] + Math.hypot(w.p[i][0] - w.p[i - 1][0], w.p[i][1] - w.p[i - 1][1]));
         const flach = p => { let i = 1; while (i < lang.length - 1 && lang[i] < p.s) i++; const f = Math.min(1, (p.s - lang[i - 1]) / (lang[i] - lang[i - 1] || 1)), y = w.h[i - 1] + (w.h[i] - w.h[i - 1]) * f; return [-1, -.6, -.3, 0, .3, .6, 1].some(o => H(p.x + p.qx * o * b, p.z + p.qz * o * b) > y - .12); };
@@ -506,8 +524,8 @@ function* bauen(T, d) {
   yield;
 
   // Hecken, Mauern, Zäune
-  Baeche.bauen(T, gr, G, (x, z) => gruen[4 * (((z - Z + 40) * ws | 0) * WN + ((x - X + 40) * ws | 0))] > 127); G.wand = [0, 0, 0, 0]; for (const [q, hin, s0, s1] of steinwand) { const M = .42; G.art = [E.kopfstein, 0, -1, 0]; G.platte(q, hin, Leinpfad.STEIN, q.map((p, i) => [(i % 3 ? s1 : s0) * M, p[1] * M])); }
-  for (const [a, h, x1, z1, x2, z2, y1, y2] of zaeune) {
+  Hafen.bauen(T, G, X, Z); Baeche.bauen(T, gr, G, (x, z) => gruen[4 * (((z - Z + 40) * ws | 0) * WN + ((x - X + 40) * ws | 0))] > 127); G.wand = [0, 0, 0, 0]; for (const [q, hin, s0, s1] of steinwand) { const M = .42; G.art = [E.kopfstein, 0, -1, 0]; G.platte(q, hin, Leinpfad.STEIN, q.map((p, i) => [(i % 3 ? s1 : s0) * M, p[1] * M])); }
+  for (const [a, h, x1, z1, x2, z2, y1, y2] of zaeune) { if (!h && a === 1) continue;
     if (a > 7) { Leinpfad.stueck(G, a, h, x1, z1, x2, z2, y1, y2); continue; } if (a > 2) { Autobahn.zaun(G, a, h, x1, z1, x2, z2, y1, y2); continue; }
     const l = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.round(l / 3)), ux = (x2 - x1) / (l || 1), uz = (z2 - z1) / (l || 1), z = Math.round(r() * 996) / 997, b = a ? .12 : .36; if (l < .3) continue;
     for (let i = 0; i < n; i++) {
@@ -533,7 +551,9 @@ function* bauen(T, d) {
       G.art = [E.beton, 7, -1, 0]; for (let i = 0; i < 16; i += 2) { const A = pt(i, 0), v = [-(A[2] - mz) / rr * .15, (A[0] - mx) / rr * .15]; G.platte([[A[0] - v[0], unten, A[2] - v[1]], [A[0] + v[0], unten, A[2] + v[1]], [A[0] + v[0], A[1], A[2] + v[1]], [A[0] - v[0], A[1], A[2] - v[1]]], [A[0] - mx, 0, A[2] - mz], STAHL); }
       continue;
     }
-    let stock = 1, sh = hw; const wt = typ === 1 || typ === 2 ? 0 : halle ? 4 : fahne & 1 ? 2 : 1, felder = l => Math.max(1, Math.floor(l / (wt === 4 ? 4.6 : 2.35 + .55 * (z * 3.7 % 1)) + .35));
+    if (!D && Wahrzeichen.doppelt(R[0], X, Z)) continue;
+    const bekannt = D && Wahrzeichen.suchen(R[0], X, Z), mk = bekannt && bekannt.mass || 1; if (bekannt) { Wahrzeichen.bauen(bekannt, G, base, D, R[0]); if (bekannt.ersetzt) continue; [eb, fw] = bekannt.wand; } // bekanntes Gebäude, nach Fotos gebaut
+    let stock = 1, sh = hw; const wt = bekannt ? +!!bekannt.fenster : typ === 1 || typ === 2 ? 0 : halle ? 4 : fahne & 1 ? 2 : 1, felder = l => Math.max(1, Math.floor(l / (wt === 4 ? 4.6 : 2.35 + .55 * (z * 3.7 % 1)) + .35));
     // Seiten sammeln: a und e in Laufrichtung der Fassade (links nach rechts, von außen gesehen)
     const seiten = D ? D.seiten : []; if (!D) R.forEach((ring, ri) => { let fl = 0; for (let i = 0; i < ring.length; i++) { const p = ring[i], q = ring[(i + 1) % ring.length]; fl += p[0] * q[1] - q[0] * p[1]; } const o = (fl > 0 ? 1 : -1) * (ri ? -1 : 1); for (let i = 0; i < ring.length; i++) { const p = ring[i], q = ring[(i + 1) % ring.length], dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz); if (l < .1) continue; const n = [dz * o / l, -dx * o / l], vor = dx * n[1] - dz * n[0] > 0; seiten.push({ a: vor ? p : q, e: vor ? q : p, n, l }); } });
     if (dach === 3) { // Dach auf Pfosten
@@ -585,19 +605,19 @@ function* bauen(T, d) {
         const n = seiten.length, an = i => { const s = seiten[i], v = seiten[(i + n - 1) % n]; return s !== v && [s, v].every(w => !w.art && w !== tuer && w.l < 2.7) && Math.abs(v.e[0] - s.a[0]) + Math.abs(v.e[1] - s.a[1]) < .1 && v.n[0] * s.n[0] + v.n[1] * s.n[1] > .75 && Math.abs(v.min - s.min) < .4; };
         const eins = seiten.findIndex((_, i) => !an(i)), i0 = Math.max(0, eins); for (let k = 0; k < n;) { const l = [seiten[(i0 + k) % n]]; while (++k < n && an((i0 + k) % n)) l.push(seiten[(i0 + k) % n]); const L = l.reduce((a, w) => a + w.l, 0); if (l.length < 3 || L < 3) continue; let u = 0; for (const w of l) { w.bogen = [L, u]; u += w.l; } }
       }
-      const hwG = hw, stockG = stock; for (const s of seiten) {
-        const { a, e, n, l } = s, [lw, ub] = s.bogen || [l, 0], hw = D ? s.min - base : hwG, stock = D ? Math.max(1, Math.floor(hw / sh + .25)) : stockG, tf = s === tuer && !s.tore ? Math.floor(felder(l) * .5) : -1, hin = [n[0], 0, n[1]];
+      const hwG = hw, stockG = stock, wtG = wt; for (const s of seiten) {
+        const { a, e, n, l } = s, wt = s.blind ? 0 : wtG /* bekanntes Gebäude: eigene Fenster auf dieser Wand */, [lw, ub] = s.bogen || [l, 0], hw = D ? s.min - base : hwG, stock = D ? Math.max(1, Math.floor(hw / sh + .25)) : stockG, tf = s === tuer && !s.tore ? Math.floor(felder(l) * .5) : -1, hin = [n[0], 0, n[1]];
         if (D) { // über der niedrigsten Stelle: Giebel und schräge Oberkanten; an Nachbarhäusern ohne Fenster
           const O = s.oben, Q = (u, y) => [a[0] + (e[0] - a[0]) * u / l, y, a[1] + (e[1] - a[1]) * u / l], hg = !s.art && O.length === 3 && Math.abs(O[0][1] - O[2][1]) < .3 && Math.abs(O[1][0] - l / 2) < .13 * l ? O[1][1] - s.min : 0, yb = s.art === 3 ? Math.min(s.fuss, s.min) : s.min;
           G.art = [eb, wt === 2 ? 1 : wt, -1, hg > 1.2 ? hg : 0]; G.wand = [s.art ? 1.4 : l, hw + (hg > 1.2 ? hg * .62 : 0), sh, z];
-          for (let i = 1; i < O.length; i++) { const [u0, y0] = O[i - 1], [u1, y1] = O[i], P = [[u0, yb], [u1, yb]]; if (y1 > yb + .02) P.push([u1, y1]); if (y0 > yb + .02) P.push([u0, y0]); if (P.length > 2 && u1 - u0 > .02) G.platte(P.map(p => Q(...p)), hin, fw, P.map(([u, y]) => [u, y - base])); }
+          for (let i = 1; i < O.length; i++) { const [u0, y0] = O[i - 1], [u1, y1] = O[i], P = [[u0, yb], [u1, yb]]; if (y1 > yb + .02) P.push([u1, y1]); if (y0 > yb + .02) P.push([u0, y0]); if (P.length > 2 && u1 - u0 > .02) G.platte(P.map(p => Q(...p)), hin, fw, P.map(([u, y]) => [u * mk, (y - base) * mk])); }
           if (s.art === 1 && s.min > unten) G.platte([Q(0, unten), Q(l, unten), Q(l, s.min), Q(0, s.min)], hin, fw, [[0, unten - base], [l, unten - base], [l, hw], [0, hw]]);
           if (s.art) continue;
         }
         G.art = [eb, wt, tf, 0]; G.wand = [lw, hw, sh, z];
         // Je Fensterachse: im Hang liegende Stockwerke ohne Fenster (+), zur Talseite sichtbare Kellergeschosse mit Fenstern (-)
         const achsen = s.bogen ? 1 : felder(l), lage = []; if (wt) for (let c = 0; c < achsen; c++) { const g = [.15, .85].map(k => { const f = (c + k) / achsen; return H(a[0] + (e[0] - a[0]) * f + n[0] * .3, a[1] + (e[1] - a[1]) * f + n[1] * .3) - base; }), hoch = Math.max(...g); let k = 0; if (c !== tf) { while (k < stock && hoch > k * sh + .7) k++; if (!k && wt < 4) k = -Math.max(0, Math.floor((-hoch - .1) / sh)); } lage.push(k); }
-        const stueck = (u0, u1, y0, y1, tiefer = 0) => { if (u1 - u0 < .02 || y1 - y0 < .02) return; const q = (u, y) => [a[0] + (e[0] - a[0]) * u / l, base + y, a[1] + (e[1] - a[1]) * u / l]; G.platte([q(u0, y0), q(u1, y0), q(u1, y1), q(u0, y1)], hin, fw, [[ub + u0, y0 + tiefer], [ub + u1, y0 + tiefer], [ub + u1, y1 + tiefer], [ub + u0, y1 + tiefer]]); };
+        const stueck = (u0, u1, y0, y1, tiefer = 0) => { if (u1 - u0 < .02 || y1 - y0 < .02) return; const q = (u, y) => [a[0] + (e[0] - a[0]) * u / l, base + y, a[1] + (e[1] - a[1]) * u / l]; G.platte([q(u0, y0), q(u1, y0), q(u1, y1), q(u0, y1)], hin, fw, [[ub + u0, y0 + tiefer], [ub + u1, y0 + tiefer], [ub + u1, y1 + tiefer], [ub + u0, y1 + tiefer]].map(q => mk === 1 ? q : [q[0] * mk, q[1] * mk])); };
         const teil = (u0, u1, y0, y1) => { if (!lage.some(k => k)) return stueck(u0, u1, y0, y1); for (let c = 0, d; c < achsen; c = d) { d = c + 1; while (d < achsen && lage[d] === lage[c]) d++; const k = lage[c], p = Math.max(u0, c * l / achsen), q = Math.min(u1, d * l / achsen), y = k > 0 ? Math.max(y0, Math.min(y1, k * sh)) : y0; if (k > 0) { G.art = [eb, 0, -1, 0]; stueck(p, q, y0, y); } if (k < 0) { G.art = [eb, 1, -1, 0]; G.wand = [lw, hw - k * sh, sh, z]; } else G.art = [eb, wt, tf, 0]; stueck(p, q, y, y1, k < 0 ? -k * sh : 0); G.art = [eb, wt, tf, 0]; G.wand = [lw, hw, sh, z]; } };
         if (!s.tore) teil(0, l, unten - base, hw); else { let u = 0; for (const [t0, t1, ty] of s.tore.sort((p, q) => p[0] - q[0])) { if (t1 <= u) continue; const v = Math.max(u, t0); teil(u, v, unten - base, hw); teil(v, t1, Math.min(hw, ty - .12), hw); u = t1; } teil(u, l, unten - base, hw); }
         const ux = (e[0] - a[0]) / l, uz = (e[1] - a[1]) / l, P = (u, y, t) => [a[0] + ux * u + n[0] * t, base + y, a[1] + uz * u + n[1] * t], cw = l / felder(l);
@@ -609,27 +629,27 @@ function* bauen(T, d) {
         if ((D ? s.flach && hw > .4 : dach === 0) && typ !== 1) { G.art = [E.beton, 7, -1, 0]; G.platte([P(-.03, hw - .16, .05), P(l + .03, hw - .16, .05), P(l + .03, hw + .03, .05), P(-.03, hw + .03, .05)], hin, GRAU); }
       }
     }
-    const nurS = +rc && DACHFARBEN[0][(rc & 31) - 1], rcF = +rc ? DACHFARBEN[1][(rc >> 5) - 1] && hell(DACHFARBEN[1][(rc >> 5) - 1], 3) : rc && hell(rc, 3), zf = nurS ? hell(nurS, 3) : +rc || !rc ? wahl(DACH) : hell(rc, 3), fenster = z > .3 ? 1 : 0;
+    const nurS = +rc && DACHFARBEN[0][(rc & 31) - 1], rcF = +rc ? DACHFARBEN[1][(rc >> 5) - 1] && hell(DACHFARBEN[1][(rc >> 5) - 1], 3) : rc && hell(rc, 3), zf = bekannt ? bekannt.dach : nurS ? hell(nurS, 3) : +rc || !rc ? wahl(DACH) : hell(rc, 3), fenster = z > .3 ? 1 : 0;
     if (D) {
       const RAND = hell('#fff', .55), tief = p => [p[0], p[1] - .17, p[2]];
       for (const P of D.innen) { // Wände über einem tieferen Dach
         const n = normale(P), h = Math.hypot(n[0], n[2]); if (h < .9) continue; const e = [n[2] / h, -n[0] / h], U = P.map(p => p[0] * e[0] + p[2] * e[1]), u0 = Math.min(...U), l = Math.max(...U) - u0, y0 = Math.min(...P.map(p => p[1])), H1 = Math.max(...P.map(p => p[1])) - y0, voll = P.length === 4 && l > 3 && H1 > 2.3 && y0 > base + 1.5;
-        G.art = [eb, wt === 2 ? 1 : wt, -1, 0]; G.wand = [voll ? l : 1.4, H1, sh, z]; G.flaeche([P], n, fw, p => [p[0] * e[0] + p[2] * e[1] - u0, p[1] - (voll ? y0 - .43 : base)]);
+        G.art = [eb, wt === 2 ? 1 : wt, -1, 0]; G.wand = [voll ? l : 1.4, H1, sh, z]; G.flaeche([P], n, fw, p => [(p[0] * e[0] + p[2] * e[1] - u0) * mk, (p[1] - (voll ? y0 - .43 : base)) * mk]);
       }
       let first = null;
       for (const [R0, K0] of D.F) {
-        let n = normale(R0[0]); if (n[1] < 0) n = n.map(v => -v); const eigen = Math.hypot(n[0], n[2]) > .13 && K0.some(k => k.some(f => f)), [R, K2] = eigen ? ueberstand(R0, K0, n, typ === 1 ? .45 : 1) : [R0, K0], al = R.flat(), h = Math.hypot(n[0], n[2]), eben = n[1] > .9962, blech = !eben && (halle || typ === 3) && n[1] > .95;
+        let n = normale(R0[0]); if (n[1] < 0) n = n.map(v => -v); const eigen = Math.hypot(n[0], n[2]) > .13 && K0.some(k => k.some(f => f)), [R, K2] = eigen ? ueberstand(R0, K0, n, typ === 1 ? .45 : 1) : [R0, K0], al = R.flat(), h = Math.hypot(n[0], n[2]), eben = n[1] > .9962, helm = !eben && bekannt && bekannt.helm && bekannt.helm(R0[0], base), blech = !!helm || !eben && (halle || typ === 3) && n[1] > .95;
         if (eben) { G.art = [E.flachdach, 0, -1, 0]; G.wand = [0, 0, 0, z]; G.flaeche(R, n, rcF || hell('#fff', 1.3), p => [p[0], -p[2]]); continue; }
         const e = [n[2] / h, 0, -n[0] / h], g = [n[1] * e[2] - n[2] * e[1], n[2] * e[0] - n[0] * e[2], n[0] * e[1] - n[1] * e[0]], uv = p => [p[0] * e[0] + p[2] * e[2], p[0] * g[0] + p[1] * g[1] + p[2] * g[2]], Q2 = al.map(uv), u0 = Math.min(...Q2.map(q => q[0])), v0 = Math.min(...Q2.map(q => q[1])), br = Math.max(...Q2.map(q => q[0])) - u0, lang = Math.max(...Q2.map(q => q[1])) - v0;
         G.art = blech ? [E.flachdach, 0, -1, 0] : [E.dach, 3, -1, typ === 0 && z > .3 && al.length === 4 && Math.abs(Math.hypot(R[0][0][0] - R[0][1][0], R[0][0][2] - R[0][1][2]) - Math.hypot(R[0][2][0] - R[0][3][0], R[0][2][2] - R[0][3][2])) < .8 ? 1 : 0]; G.wand = blech ? [0, 0, 0, z] : [br, lang, 0, z];
-        G.flaeche(R, n, blech ? rcF || (nurS ? hell(nurS, 2.6) : hell('#fff', 1.15)) : zf, p => { const q = uv(p); return [q[0] - u0, q[1] - v0]; });
+        G.flaeche(R, n, helm ? helm : blech ? rcF || (nurS ? hell(nurS, 2.6) : hell('#fff', 1.15)) : zf, p => { const q = uv(p); return [q[0] - u0, q[1] - v0]; });
         if (eigen) { // Dachüberstand: Untersicht, Rinne und Ortgang
           G.art = [E.putz, 0, -1, 0]; G.wand = [0, 0, 0, z]; G.flaeche(R.map(r => r.map(tief)), n.map(v => -v), RAND, p => [p[0], -p[2]]);
           R.forEach((r, ri) => r.forEach((p, i) => { if (!K2[ri][i]) return; const q = r[(i + 1) % r.length], dx = q[0] - p[0], dz = q[2] - p[2], l = Math.hypot(dx, dz); if (l < .1) return; const rinne = Math.abs(q[1] - p[1]) < .06 * l; G.art = [rinne ? E.beton : E.putz, rinne ? 7 : 0, -1, 0]; G.platte([tief(p), tief(q), q, p], [-dz, 0, dx], rinne ? GRAU : RAND); }));
         }
         for (const r of R0) for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length], l = Math.hypot(q[0] - p[0], q[2] - p[2]); if (l > 2.4 && Math.min(p[1], q[1]) > D.first - .15 && (!first || l > first[2])) first = [p, q, l, n]; }
       }
-      if (typ === 0 && first && r() < .75) { // Schornstein neben dem First
+      if (typ === 0 && !bekannt && first && r() < .75) { // Schornstein neben dem First
         const [p, q, l, n] = first, h = Math.hypot(n[0], n[2]), c = (q[0] - p[0]) / l, s = (q[2] - p[2]) / l, f = .25 + r() * .5, w = .25 + r() * .5, cx = p[0] + (q[0] - p[0]) * f + n[0] / h * w, cz = p[2] + (q[2] - p[2]) * f + n[2] / h * w, y1 = D.first, P = (u, v, y) => [cx + u * c - v * s, y, cz + u * s + v * c];
         G.art = [E.klinker, 0, -1, 0]; G.wand = [1, 9, 0, z]; for (const [ux, uz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) G.platte([[-1, y1 - 1.4], [1, y1 - 1.4], [1, y1 + .75], [-1, y1 + .75]].map(([t, y]) => P(ux * .38 + uz * t * .38, uz * .3 + ux * t * .3, y)), [ux * c - uz * s, 0, ux * s + uz * c], hell('#fff', 1.6)); G.art = [E.beton, 0, -1, 0]; G.platte([P(-.42, -.34, y1 + .75), P(.42, -.34, y1 + .75), P(.42, .34, y1 + .75), P(-.42, .34, y1 + .75)], [0, 1, 0], WEISS);
       }
@@ -661,7 +681,7 @@ function* bauen(T, d) {
     if (++zahl % 25 === 0) yield;
   }
   if (d.v) solar(G, d.v, X, Z);
-  if (T.garten) { yield; yield* Gaerten.bauen(T, gr, { G, Y, gitter, M, stelle, sperren, dach: rc => +rc ? DACHFARBEN[1][(rc >> 5) - 1] ? hell(DACHFARBEN[1][(rc >> 5) - 1], 3) : null : rc ? hell(rc, 3) : null }); }
+  Friedhof.bauen(T, gr); if (T.garten) { yield; yield* Gaerten.bauen(T, gr, { G, Y, gitter, M, stelle, sperren, dach: rc => +rc ? DACHFARBEN[1][(rc >> 5) - 1] ? hell(DACHFARBEN[1][(rc >> 5) - 1], 3) : null : rc ? hell(rc, 3) : null }); }
   if (T.buden.length) { yield; Buedchen.bauen(T, gr, sperren); }
   if (T.leitung) { yield; Oberleitung.bauen(T, gr, sperren); }
   if (T.strasse.length) { yield; yield* Strassenbild.bauen(T, gr, sperren, (x, z) => M[stelle(x, z)] & 93); }

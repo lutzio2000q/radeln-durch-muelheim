@@ -6,7 +6,7 @@ const Leben = (() => {
   let netze = null, leute = [], hunde = [], raeder = [], voegel = [], enten = [], uhr = 0, suche = 0, zuletzt = null, klingel = 0;
   // Wie belebt ist welcher Weg? (Leute je 100 m)
   const DICHTE = { [HAUPT]: .5, [WOHN]: .45, [ZUFAHRT]: .1, [FUSS]: 1.1, [PFAD]: .8, [FUSSZONE]: 5 };
-  const gehbar = w => DICHTE[w.k] && (w.k > WOHN || w.n) && !(w.h && w.k <= WOHN && !w.n), fahrbar = (w, r = 1) => !(w.einbahn && r < 0 && w.k <= WOHN) && (w.k === RADWEG || w.k === WOHN || w.k === ZUFAHRT && w.b > 3 || w.k === HAUPT || w.k === FUSS && w.b >= 3);
+  const gehbar = w => DICHTE[w.k] && (w.k > WOHN || w.gl || w.gr), fahrbar = (w, r = 1) => !(w.einbahn && r < 0 && w.k <= WOHN) && (w.k === RADWEG || w.k === WOHN || w.k === ZUFAHRT && w.b > 3 || w.k === HAUPT || w.k === FUSS && w.b >= 3);
 
   // ---------- Formen
   const GELENK = `attribute float teil;attribute vec4 iP;varying float vTeil,vSaat;varying vec3 vO;
@@ -92,7 +92,7 @@ const Leben = (() => {
 
   // ---------- Menschen
   /** Abstand von der Wegmitte: auf dem Gehweg neben der Straße, sonst rechts auf dem Weg */
-  const spur = (q, eigen) => q.w.k <= WOHN ? (q.w.b / 2 + 1.35) * eigen.seite * q.r : Math.max(.15, Math.min(1.6, q.w.b / 2 - .45)) * eigen.streu;
+  const spur = (q, eigen) => q.w.k <= WOHN ? (q.w.b / 2 + 1.35) * (!q.w.gl === !q.w.gr ? eigen.seite * q.r : q.w.gr ? 1 : -1) : Math.max(.15, Math.min(1.6, q.w.b / 2 - .45)) * eigen.streu;
   function person(q, mit) {
     const art = Math.random() < .46 ? 'frau' : q.w.k === PFAD && Math.random() < .5 ? 'wanderer' : 'mann', P = { q, art, gr: zz(.92, 1.05) * (art === 'frau' ? .96 : 1), tempo: zz(1.05, 1.5), ph: Math.random() * 6, saat: Math.random(), seite: Math.random() < .5 ? 1 : -1, streu: zz(.25, 1), aus: 0, weite: 1, v: 0, sitz: 0 };
     if (mit) { P.zu = mit; P.tempo = mit.tempo; } const o = punkt(q), s = spur(q, P) + (mit ? .65 : 0); P.x = o.x - o.uz * s; P.z = o.z + o.ux * s; P.kurs = Math.atan2(o.ux, -o.uz); P.y = hoehe(P.x, P.z, o.h); return P;
@@ -139,7 +139,7 @@ const Leben = (() => {
   }
 
   // ---------- Andere Radfahrer
-  function radler(q) { const g = radBauen(1 + Math.random() * 7 | 0), P = { q, g, v: 0, tempo: zz(3.6, 5.6), lenk: 0, neig: 0 }, o = punkt(q); P.x = o.x; P.z = o.z; P.kurs = richtung(q); P.y = hoehe(o.x, o.z, o.h); g.visible = false; return P; }
+  function radler(q) { const g = radBauen(1 + Math.random() * 7 | 0, MeinRad.zufall()), P = { q, g, v: 0, tempo: zz(3.6, 5.6), lenk: 0, neig: 0 }, o = punkt(q); P.x = o.x; P.z = o.z; P.kurs = richtung(q); P.y = hoehe(o.x, o.z, o.h); g.visible = false; return P; }
   function radeln(P, dt, R) {
     const q = P.q, o = punkt(q), k0 = q.w.k, s = k0 <= WOHN ? Math.max(.6, q.w.b / 2 - (k0 === WOHN ? q.w.b >= 7 ? 2.7 : 1.7 : .9)) : Math.max(0, Math.min(.9, q.w.b / 2 - .7)), zx = o.x - o.uz * s, zz2 = o.z + o.ux * s, dx = zx - P.x, dz = zz2 - P.z, d = Math.hypot(dx, dz), k = Math.atan2(dx, -dz), ab = wink(k - P.kurs);
     let soll = P.tempo * Math.max(.35, 1 - Math.abs(ab) * .8); const fx = Math.sin(P.kurs), fz = -Math.cos(P.kurs); for (const e of [R, ...raeder, ...leute, ...Verkehr.fahrzeuge]) { if (e === P) continue; const ex = e.x - P.x, ez = e.z - P.z, vor = ex * fx + ez * fz, qu = Math.abs(ex * -fz + ez * fx); if ((e.bus || e.klein) && vor > .2 && vor < 9 && qu < 1.9 && Math.cos(e.kurs - P.kurs) < -.5 && Math.abs(e.y - P.y) < 2) { const l = .7 * dt, u = P.x - fz * l, v = P.z + fx * l; if (untergrund(P.x - fz * .9, P.z + fx * .9) !== 'haus') { P.x = u; P.z = v; } } if (vor > .2 && vor < 6 && qu < (e.eile ? 1.5 : .8) && Math.abs(e.y - P.y) < 2) soll = Math.min(soll, Math.max(0, (vor - (e.eile ? 3.4 : 1.7)) * 1.2)); }

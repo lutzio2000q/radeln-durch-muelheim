@@ -1,0 +1,83 @@
+'use strict';
+// Stadthafen Mülheim: Sitzstufen, Kai mit Seilgeländer, Holzsteg vor der Sandsteinmauer, Bootsstege, Pfähle und Mole.
+// Vorlagen: zwei Fotos des Nutzers, freie Fotos von Frank Vincentz und Basotxerri, Umrisse aus OpenStreetMap, Lage nach Luftbild. Das Gelände darunter senkt 2w_brueckenkopf.py ab.
+const Hafen = (() => {
+  const KAI = 32.95, WASSER = 31.9, STUFEN = 7, STEG = 32.95, FINGER = 32.42, MOLE = 33.05;
+  // Unterkante und Oberkante der Sitzstufen, Höhe des Platzes an der Oberkante und 3,4 m dahinter
+  const ZUEGE = [
+    { u: [[-3297.8, 533.5], [-3246.5, 563]], o: [[-3294.2, 531.4], [-3239.4, 559.7]], h: [34.05, 34.4, 34.5, 34.56, 34.6, 34.67, 34.72, 34.8, 34.9, 35, 35.15, 35.3, 35.5], w: [34.39, 34.55, 34.64, 34.7, 34.78, 34.9, 34.94, 35.08, 35.1, 35.26, 35.29, 35.46, 35.58] },
+    { u: [[-3246.5, 563], [-3246.9, 579.4]], o: [[-3239.4, 559.7], [-3240, 580]], h: [35.5, 35.54, 35.62, 35.76, 36.05], w: [35.58, 35.73, 35.82, 35.93, 36.12] }];
+  const RAND = [[-3301.4, 535], [-3249, 564.2], [-3249.7, 579.9]], UNTEN = [[-3297.8, 533.5], [-3246.5, 563], [-3246.9, 579.4]]; // Kai: Wasserseite, Landseite
+  const MAUER = [[-3300.6, 577.5], [-3246.9, 579.9]], OBEN = [34.2, 34.85]; // Mauer am Holzsteg, Höhe der Terrasse darüber
+  const MOLENWEG = [[-3300.3, 546.8], [-3300, 551], [-3300.2, 555], [-3301.4, 562], [-3302.4, 569.5]], RAMPE = [[-3302.4, 569.2], [-3303, 580.4]], FINGERZ = [[-3290.5, 5], [-3280.4, 9], [-3272, 9], [-3264.4, 9]];
+  const mi = (a, b, f) => a + (b - a) * f, auf = ([a, b], f) => [mi(a[0], b[0], f), mi(a[1], b[1], f)], mauerZ = x => mi(MAUER[0][1], MAUER[1][1], (x - MAUER[0][0]) / (MAUER[1][0] - MAUER[0][0]));
+  const drin = (R, x, z) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) if (R[i][1] > z !== R[j][1] > z && x < (R[j][0] - R[i][0]) * (z - R[i][1]) / (R[j][1] - R[i][1]) + R[i][0]) c = !c; return c; };
+  const STUFENFELD = [...UNTEN, [-3240, 580], [-3239.4, 559.7], [-3294.2, 531.4]], hier = (X, Z) => X === -3500 && Z === 500;
+
+  /** Der Weg auf dem Kai braucht keine eigene Rampe mit Geländer: Der Kai selbst trägt ihn */
+  function lesen(T, d, X, Z) {
+    if (!hier(X, Z)) return; const nah = (w, x, z) => w.p.some(p => Math.hypot(p[0] - x, p[1] - z) < 2.2);
+    for (const w of T.wege) if (w.h && w.k >= 4 && nah(w, -3268, 552) && nah(w, -3248, 571)) w.h = null;
+  }
+  function decks(T, X, Z) {
+    if (!hier(X, Z)) return; const D = (a, b, h0, h1, r) => T.decks.push([...a, h0, ...b, h1, r, .3, r, false]);
+    for (const z of ZUEGE) { const n = z.h.length - 1, l = Math.hypot(z.o[1][0] - z.o[0][0], z.o[1][1] - z.o[0][1]), nx = (z.o[1][1] - z.o[0][1]) / l, nz = -(z.o[1][0] - z.o[0][0]) / l; for (let i = 0; i < n; i++) { const a = auf(z.o, i / n), b = auf(z.o, (i + 1) / n); D([a[0] + nx * 1.7, a[1] + nz * 1.7], [b[0] + nx * 1.7, b[1] + nz * 1.7], (z.h[i] + z.w[i]) / 2 + .03, (z.h[i + 1] + z.w[i + 1]) / 2 + .03, 1.75); } }
+    for (let i = 0; i < 2; i++) { const a = auf([RAND[i], UNTEN[i]], .55), b = auf([RAND[i + 1], UNTEN[i + 1]], .55); D(a, b, KAI, KAI, 1.35); }
+    D([-3301, 581], [-3246.9, 582.3], 34.26, 34.95, 2.7); D([-3246.9, 582.4], [-3240, 582.4], 34.95, 36.1, 2.5); D([-3299, mauerZ(-3299) - 1.35], [-3248.5, mauerZ(-3248.5) - 1.35], STEG, STEG, 1.15); for (let i = 1; i < MOLENWEG.length; i++) D(MOLENWEG[i - 1], MOLENWEG[i], MOLE, MOLE, 1.2); D(RAMPE[0], RAMPE[1], MOLE, 34.24, 1.3);
+  }
+  /** Sitzstufen, Mauer am Steg und Geländer */
+  function blockt(x, z, y) {
+    if (x < -3306 || x > -3237 || z < 529 || z > 583) return false; if (drin(STUFENFELD, x, z)) return z < 578.6 || y > 34.5;
+    if (x > MAUER[0][0] && x < MAUER[1][0] && Math.abs(z - mauerZ(x)) < .4) return true; return false;
+  }
+
+  // ---------- Bau: alles ins Häusernetz der Kachel
+  function bauen(T, G, X, Z) {
+    if (!hier(X, Z)) return; const BETON = hell('#d9cdbb', 1.25), KANTE = hell('#e2d8c8', 1.3), PFLASTER = hell('#8d857c', 1.05), STEIN = hell('#e6d3b4', 1.2), BRETT = hell('#8a7a66', .95), PFAHL = hell('#9a8a72', .9), KAPPE = hell('#8b9196', 1.1), SPUND = hell('#3a342e', 1.1), RING = hell('#d3512c', 1.2);
+    const eben = [0, 1, 0]; G.wand = [0, 0, 0, 0]; const stoff = (eb, typ = 0, mehr = 0) => { G.art = [E[eb], typ, -1, mehr]; };
+    const kiste = (x0, x1, y0, y1, z0, z1, f) => { G.platte([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], eben, f); for (const [a, b, h] of [[[x0, z0], [x1, z0], [0, 0, -1]], [[x0, z1], [x1, z1], [0, 0, 1]], [[x0, z0], [x0, z1], [-1, 0, 0]], [[x1, z0], [x1, z1], [1, 0, 0]]]) G.platte([[a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]]], h, f); };
+    const rund = (x, z, y0, y1, r, f, kappe, n = 8) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, m = (a + b) / 2, A = [x + Math.cos(a) * r, z + Math.sin(a) * r], B = [x + Math.cos(b) * r, z + Math.sin(b) * r]; G.platte([[A[0], y0, A[1]], [B[0], y0, B[1]], [B[0], y1, B[1]], [A[0], y1, A[1]]], [Math.cos(m), 0, Math.sin(m)], f, [[i * .2, y0], [i * .2 + .2, y0], [i * .2 + .2, y1], [i * .2, y1]]); if (kappe) G.platte([[A[0], y1, A[1]], [B[0], y1, B[1]], [x, y1 + r * .35, z]], eben, kappe); } };
+    /** Band zwischen zwei Punktpaaren auf einer Höhe je Ende */
+    const band = (a, b, c, d, y0, y1, f, y2 = y0, y3 = y1) => G.platte([[a[0], y0, a[1]], [b[0], y1, b[1]], [c[0], y3, c[1]], [d[0], y2, d[1]]], eben, f);
+    // Sitzstufen
+    for (const z of ZUEGE) { const n = z.h.length - 1, l = Math.hypot(z.u[1][0] - z.u[0][0], z.u[1][1] - z.u[0][1]), vor = [-(z.u[1][1] - z.u[0][1]) / l, 0, (z.u[1][0] - z.u[0][0]) / l], lo = Math.hypot(z.o[1][0] - z.o[0][0], z.o[1][1] - z.o[0][1]), aus = [(z.o[1][1] - z.o[0][1]) / lo, -(z.o[1][0] - z.o[0][0]) / lo];
+      for (let i = 0; i < n; i++) { const P = (k, g) => { const a = auf(z.u, k / n), b = auf(z.o, k / n); return [mi(a[0], b[0], g), mi(a[1], b[1], g)]; }, Y = (k, s) => KAI + (z.h[k] - KAI) * s / STUFEN;
+        for (let s = 0; s < STUFEN; s++) { const g0 = s / STUFEN, g1 = (s + 1) / STUFEN, a = P(i, g0), b = P(i + 1, g0), c = P(i + 1, g1), d = P(i, g1), y0 = Y(i, s + 1), y1 = Y(i + 1, s + 1); stoff('beton'); G.platte([[a[0], Y(i, s) - .02, a[1]], [b[0], Y(i + 1, s) - .02, b[1]], [b[0], y1, b[1]], [a[0], y0, a[1]]], vor, KANTE);
+          if (s === 1) { stoff('kopfstein'); band(a, b, c, d, y0, y1, PFLASTER); } else band(a, b, c, d, y0, y1, BETON); }
+        const a = auf(z.o, i / n), b = auf(z.o, (i + 1) / n), q = (p, r) => [p[0] + aus[0] * r, p[1] + aus[1] * r]; stoff('beton'); band(a, b, q(b, .9), q(a, .9), z.h[i] + .03, z.h[i + 1] + .03, KANTE, mi(z.h[i], z.w[i], .26) + .03, mi(z.h[i + 1], z.w[i + 1], .26) + .03); stoff('gehweg'); band(q(a, .9), q(b, .9), q(b, 3.5), q(a, 3.5), mi(z.h[i], z.w[i], .26) + .03, mi(z.h[i + 1], z.w[i + 1], .26) + .03, hell('#fff', .9), z.w[i] + .02, z.w[i + 1] + .02); } }
+    stoff('beton'); { const a = ZUEGE[0].u[0], b = ZUEGE[0].o[0]; G.platte([[a[0], WASSER - .4, a[1]], [b[0], WASSER - .4, b[1]], [b[0], ZUEGE[0].h[0], b[1]], [a[0], KAI, a[1]]], [-1, 0, -.6], BETON); const c = ZUEGE[1].u[1], d = ZUEGE[1].o[1]; G.platte([[c[0], KAI - 1, c[1]], [d[0], KAI - 1, d[1]], [d[0], ZUEGE[1].h[4], d[1]], [c[0], KAI, c[1]]], [0, 0, 1], BETON); }
+    // Kai mit heller Kante, Pfosten und zwei Seilen, Leitern und Rettungsringen
+    for (let i = 0; i < 2; i++) { const a = RAND[i], b = RAND[i + 1], c = UNTEN[i + 1], d = UNTEN[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, vor = [-uz, 0, ux], f = .55 / 2.6; stoff('beton');
+      band(a, b, auf([b, c], f), auf([a, d], f), KAI + .04, KAI + .04, KANTE); G.platte([[a[0], WASSER - .5, a[1]], [b[0], WASSER - .5, b[1]], [b[0], KAI + .04, b[1]], [a[0], KAI + .04, a[1]]], vor, BETON); stoff('gehweg'); band(auf([a, d], f), auf([b, c], f), c, d, KAI, KAI, hell('#fff', .85));
+      const n = Math.round(l / 3.6), P = s => [a[0] + ux * s - vor[0] * .42, a[1] + uz * s - vor[2] * .42]; stoff('beton', 7);
+      for (let k = 0; k <= n; k++) { const [x, z] = P(mi(.3, l - .3, k / n)); rund(x, z, KAI, KAI + 1, .035, KAPPE, KAPPE, 5); if (k) for (const h of [.5, .92]) { const [q, r] = P(mi(.3, l - .3, (k - 1) / n)), m = [(x + q) / 2, (z + r) / 2]; for (const [e, g, y0, y1] of [[[q, r], m, h, h - .07], [m, [x, z], h - .07, h]]) for (const t of [1, -1]) G.platte([[e[0], KAI + y0, e[1]], [g[0], KAI + y1, g[1]], [g[0], KAI + y1 + .03, g[1]], [e[0], KAI + y0 + .03, e[1]]], [vor[0] * t, 0, vor[2] * t], KAPPE); } }
+      for (const s of i ? [7] : [14, 38]) for (const t of [-.22, .22]) { const x = a[0] + ux * (s + t) + vor[0] * .06, z = a[1] + uz * (s + t) + vor[2] * .06; rund(x, z, WASSER - .2, KAI + .75, .025, KAPPE, KAPPE, 5); }
+      for (const s of i ? [3] : [24]) { const [x, z] = P(s); stoff('beton', 7); rund(x - vor[0] * .3, z - vor[2] * .3, KAI, KAI + 1.5, .04, KAPPE, KAPPE, 5); stoff('putz'); const X0 = x - vor[0] * .24, Z0 = z - vor[2] * .24; for (let k = 0; k < 10; k++) { const w = [k, k + 1].map(q => q / 10 * 6.2832), R = (v, r) => [X0 + ux * Math.cos(v) * r, KAI + 1.15 + Math.sin(v) * r, Z0 + uz * Math.cos(v) * r]; for (const t of [1, -1]) G.platte([R(w[0], .2), R(w[1], .2), R(w[1], .36), R(w[0], .36)], [vor[0] * t, 0, vor[2] * t], RING); } } }
+    // Mauer aus hellem Sandstein, davor der Holzsteg mit Bodenlichtern, oben Terrasse und Geländer
+    { const n = 10, x0 = MAUER[0][0], x1 = MAUER[1][0], M = .42; for (let i = 0; i < n; i++) { const a = mi(x0, x1, i / n), b = mi(x0, x1, (i + 1) / n), za = mauerZ(a), zb = mauerZ(b), ya = mi(...OBEN, i / n), yb = mi(...OBEN, (i + 1) / n);
+        stoff('kopfstein'); G.platte([[a, WASSER - .5, za], [b, WASSER - .5, zb], [b, yb, zb], [a, ya, za]], [0, 0, -1], STEIN, [[a * M, 0], [b * M, 0], [b * M, (yb - WASSER + .5) * M], [a * M, (ya - WASSER + .5) * M]]); stoff('beton'); G.platte([[a, ya - .14, za - .07], [b, yb - .14, zb - .07], [b, yb + .06, zb - .07], [a, ya + .06, za - .07]], [0, 0, -1], KANTE); band([a, za - .07], [b, zb - .07], [b, zb + .4], [a, za + .4], ya + .06, yb + .06, KANTE);
+        stoff('gehweg'); band([a, za + .4], [b, zb + .4], [b, 585.1], [a, 585.1], ya + .04, yb + .04, hell('#fff', .85), H(a, 585.1) + .04, H(b, 585.1) + .04);
+        stoff('beton', 7); rund(a, za + .15, ya, ya + 1.05, .03, STAHL, STAHL, 5); for (const h of [.3, .55, .8, 1.03]) for (const t of [1, -1]) G.platte([[a, ya + h, za + .15], [b, yb + h, zb + .15], [b, yb + h + .035, zb + .15], [a, ya + h + .035, za + .15]], [0, 0, t], STAHL);
+        stoff('asphalt', 10); G.platte([[a, STEG, za - 2.5], [b, STEG, zb - 2.5], [b, STEG, zb - .02], [a, STEG, za - .02]], eben, BRETT, [[a, 0], [b, 0], [b, 2.4], [a, 2.4]]); G.platte([[a, STEG - .35, za - 2.5], [b, STEG - .35, zb - 2.5], [b, STEG, zb - 2.5], [a, STEG, za - 2.5]], [0, 0, -1], SPUND);
+        const x = a + 2.2, z = mauerZ(x); stoff('beton', 7); kiste(x - .09, x + .09, STEG, STEG + .42, z - .5, z - .32, KAPPE); stoff('beton', 5); G.platte([[x - .07, STEG + .28, z - .51], [x + .07, STEG + .28, z - .51], [x + .07, STEG + .4, z - .51], [x - .07, STEG + .4, z - .51]], [0, 0, -1], WEISS); stoff('asphalt', 10); rund(a + .6, mauerZ(a) - 2.62, WASSER - 1, 35.3, .16, PFAHL, KAPPE); } }
+    stoff('gehweg'); band([-3246.9, 579.9], [-3240, 579.9], [-3240, 585.1], [-3246.9, 585.1], 34.89, 36.08, hell('#fff', .85), H(-3246.9, 585.1) + .04, H(-3240, 585.1) + .04);
+    // Bootsstege mit Pfählen am Ende, einzelne Pfähle im Becken
+    for (const [x, l] of FINGERZ) { const z1 = mauerZ(x) - 2.5, z0 = z1 - l; stoff('asphalt', 10, 1); G.platte([[x - .6, FINGER, z0], [x + .6, FINGER, z0], [x + .6, FINGER, z1], [x - .6, FINGER, z1]], eben, BRETT, [[0, z0], [1.2, z0], [1.2, z1], [0, z1]]); for (const [a, b, h] of [[[x - .6, z0], [x + .6, z0], [0, 0, -1]], [[x - .6, z0], [x - .6, z1], [-1, 0, 0]], [[x + .6, z0], [x + .6, z1], [1, 0, 0]]]) G.platte([[a[0], FINGER - .4, a[1]], [b[0], FINGER - .4, b[1]], [b[0], FINGER, b[1]], [a[0], FINGER, a[1]]], h, SPUND); stoff('asphalt', 10); rund(x + .78, z0 + .4, WASSER - 1, 35.5, .17, PFAHL, KAPPE); rund(x - .78, z0 + l * .55, WASSER - 1, 34.6, .17, PFAHL, KAPPE); }
+    stoff('asphalt', 10); for (const [x, z] of [[-3293, 562], [-3284, 559], [-3275.5, 561.5], [-3267, 563.5], [-3258, 567], [-3289, 551]]) rund(x, z, WASSER - 1, 35.4, .17, PFAHL, KAPPE);
+    boot(G, stoff, -3277.9, 571, 4.6, 1.75, farbe('#e9e7df'), hell('#2f5d8a', 1.1)); boot(G, stoff, -3269.6, 571.8, 5.2, 1.9, farbe('#efeee9'), hell('#6d7378', 1.1)); boot(G, stoff, -3262, 572.6, 4.2, 1.6, hell('#7a4a2b', 1.2), hell('#c9c4b6', 1));
+    // Mole: Spundwand, heller Betonkopf, runder Abschluss, Fahnenmast und Schifffahrtszeichen
+    { const W = 1.55, n = MOLENWEG.length, nor = i => { const a = MOLENWEG[Math.max(0, i - 1)], b = MOLENWEG[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; }, S = (i, s) => { const [x, z] = MOLENWEG[i], q = nor(i); return [x + q[0] * s, z + q[1] * s]; };
+      for (let i = 1; i < n; i++) { for (const s of [W, -W]) { const a = S(i - 1, s), b = S(i, s), q = nor(i), hin = [q[0] * s, 0, q[1] * s]; stoff('putz'); G.platte([[a[0], WASSER - .5, a[1]], [b[0], WASSER - .5, b[1]], [b[0], MOLE - .4, b[1]], [a[0], MOLE - .4, a[1]]], hin, SPUND); stoff('beton'); G.platte([[a[0], MOLE - .4, a[1]], [b[0], MOLE - .4, b[1]], [b[0], MOLE + .05, b[1]], [a[0], MOLE + .05, a[1]]], hin, KANTE); band(a, b, S(i, s * .74), S(i - 1, s * .74), MOLE + .05, MOLE + .05, KANTE); } stoff('schotter'); band(S(i - 1, W * .74), S(i, W * .74), S(i, -W * .74), S(i - 1, -W * .74), MOLE - .01, MOLE - .01, hell('#fff', .9)); }
+      { const [a, b] = RAMPE, w = 1.55, y0 = MOLE + .04, y1 = 34.25; stoff('gehweg'); band([a[0] - w, a[1]], [a[0] + w, a[1]], [b[0] + w, b[1]], [b[0] - w, b[1]], y0, y0, hell('#fff', .9), y1, y1); for (const s of [-w, w]) { stoff('beton'); G.platte([[a[0] + s, WASSER - .5, a[1]], [b[0] + s, WASSER - .5, b[1]], [b[0] + s, y1, b[1]], [a[0] + s, y0, a[1]]], [s, 0, 0], KANTE); if (s < 0) { stoff('beton', 7); for (let i = 0; i <= 4; i++) { const f = i / 4, x = mi(a[0], b[0], f) + s + .1, z = mi(a[1], b[1], f), y = mi(y0, y1, f); rund(x, z, y, y + 1.05, .03, STAHL, STAHL, 5); } for (const h of [.35, .7, 1.03]) for (const t of [1, -1]) G.platte([[a[0] + s + .1, y0 + h, a[1]], [b[0] + s + .1, y1 + h, b[1]], [b[0] + s + .1, y1 + h + .035, b[1]], [a[0] + s + .1, y0 + h + .035, a[1]]], [t, 0, 0], STAHL); } } }
+      stoff('beton'); const [mx, mz] = MOLENWEG[0]; for (let k = 0; k < 8; k++) { const w = [k, k + 1].map(q => Math.PI + q / 8 * Math.PI), A = w.map(v => [mx + Math.cos(v) * W, mz + Math.sin(v) * W]), m = (w[0] + w[1]) / 2; G.platte([[A[0][0], WASSER - .5, A[0][1]], [A[1][0], WASSER - .5, A[1][1]], [A[1][0], MOLE + .05, A[1][1]], [A[0][0], MOLE + .05, A[0][1]]], [Math.cos(m), 0, Math.sin(m)], KANTE); G.platte([[A[0][0], MOLE + .05, A[0][1]], [A[1][0], MOLE + .05, A[1][1]], [mx, MOLE + .05, mz]], eben, KANTE); }
+      stoff('beton', 7); rund(mx - .6, mz, MOLE, MOLE + 8.6, .05, KAPPE, KAPPE, 6); stoff('putz'); for (const t of [1, -1]) { for (const [y0, y1, f] of [[4.2, 7.1, hell('#e8c21e', 1.1)], [7.1, 8.4, hell('#d8707c', 1.1)]]) G.platte([[mx - .52, MOLE + y0, mz], [mx + .5, MOLE + y0, mz + .1], [mx + .5, MOLE + y1, mz + .1], [mx - .52, MOLE + y1, mz]], [0, 0, t], f); }
+      const zx = mx + .3, zz2 = mz + 2.2; for (let i = 0; i < 5; i++) rund(zx, zz2, MOLE + i * .5, MOLE + (i + 1) * .5, .06, i % 2 ? WEISS : ROT, WEISS, 6); for (const t of [1, -1]) { G.platte([[zx - .42, MOLE + 2, zz2 - .08 * t], [zx + .42, MOLE + 2, zz2 - .08 * t], [zx + .42, MOLE + 2.84, zz2 - .08 * t], [zx - .42, MOLE + 2.84, zz2 - .08 * t]], [0, 0, -t], hell('#c4322b', 1.1)); G.platte([[zx - .3, MOLE + 2.12, zz2 - .09 * t], [zx + .3, MOLE + 2.12, zz2 - .09 * t], [zx + .3, MOLE + 2.72, zz2 - .09 * t], [zx - .3, MOLE + 2.72, zz2 - .09 * t]], [0, 0, -t], WEISS); } }
+    G.art = [0, 0, 0, 0]; G.wand = [0, 0, 0, 0];
+  }
+  /** Kleines Boot unter der Winterplane, Bug nach Norden */
+  function boot(G, stoff, x, z, l, b, f, plane) {
+    const R = [[0, -l / 2], [b * .36, -l * .3], [b / 2, 0], [b * .46, l / 2], [-b * .46, l / 2], [-b / 2, 0], [-b * .36, -l * .3]], y0 = WASSER - .15, y1 = WASSER + .55; stoff('putz');
+    for (let i = 0; i < 7; i++) { const p = R[i], q = R[(i + 1) % 7], m = [(p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2]; G.platte([[x + p[0] * .82, y0, z + p[1] * .9], [x + q[0] * .82, y0, z + q[1] * .9], [x + q[0], y1, z + q[1]], [x + p[0], y1, z + p[1]]], m, f); G.platte([[x + p[0], y1, z + p[1]], [x + q[0], y1, z + q[1]], [x + q[0] * .1, y1 + .5, z + q[1] * .72], [x + p[0] * .1, y1 + .5, z + p[1] * .72]], [m[0], .8, m[2]], plane); }
+  }
+  return { lesen, decks, bauen, blockt };
+})();

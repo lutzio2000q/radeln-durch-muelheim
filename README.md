@@ -48,7 +48,14 @@ Los geht es auf dem Heißener Marktplatz. Von dort fährst du, wohin du willst: 
 | Leertaste | bremsen | `R` | zurück auf den Weg |
 | `B` | klingeln | `T` | zusammen fahren |
 | `M` | Stadtplan | `G` | Grafikstufe |
-| `C` | Kamera wechseln | `Esc` | anhalten und Menü |
+| `C` | Kamera wechseln | `F` | Fotomodus |
+| `E` | ein- und aussteigen | `Esc` | anhalten und Menü |
+
+**Mit dem Gamepad:** linker Stick lenkt, `RT` oder `A` tritt, `LT` oder `B` bremst. Mit `RB` trittst du kräftig, `X` steigt ein und aus, `Y` wechselt die Kamera, `LB` klingelt. Steuerkreuz hoch ändert die Tageszeit, runter öffnet den Fotomodus.
+
+**Fotomodus:** Ziehen dreht die Kamera um dein Rad, zwei Finger oder das Mausrad ändern den Abstand. Der runde Knopf macht das Foto.
+
+**Mein Rad:** Im Menü wählst du Stadtrad, E-Bike, Lastenrad oder Rennrad und die Farben für Rahmen, Jacke und Helm.
 
 ## Zusammen fahren
 

@@ -113,7 +113,7 @@ function bodenMaterial(t1, t2) {
     einsetzen(s, ACHSEN + `
     vec2 x=vWelt.xz*vec2(1.,-1.),dx=dFdx(x),dy=dFdy(x);vec3 a1=texture2D(uS1,vG).rgb,a2=texture2D(uS2,vG).rgb;
     float r1=rausch(vWelt.xz*1.7),r2=fbm(vWelt.xz*.045),r3=rausch(vWelt.xz*.35);
-    float wald=smoothstep(.3,.7,a1.r+(r1-.5)*.7),pfl=smoothstep(.38,.62,a1.g),was=smoothstep(.40,.60,a1.b+(r3-.5)*.12),ack=smoothstep(.3,.7,a2.r+(r1-.5)*.4),sand=smoothstep(.3,.7,a2.g+(r1-.5)*.5),asp=smoothstep(.36,.64,a2.b);
+    float wald=smoothstep(.3,.7,a1.r+(r1-.5)*.7),pfl=smoothstep(.38,.62,a1.g),was=smoothstep(.40,.60,a1.b+(r3-.5)*.12),ack=smoothstep(.3,.7,a2.r+(r1-.5)*.4),sand=smoothstep(.3,.7,a2.g+(r1-.5)*.5),asp=smoothstep(.36,.64,a2.b);float hang=was*(1.-smoothstep(.945,.985,N.y+(r1-.5)*.02));was-=hang;   // steiles Ufer: Steinböschung statt Wasser am Hang
     Stoff g=stoff2(0.,x/2.3,dx/2.3,dy/2.3);
     g.f=mix(g.f,vec3(dot(g.f,vec3(.3,.6,.1))),.16)*mix(vec3(.74,.66,.80),vec3(1.22,.92,1.05),r2)*mix(.84,1.12,r3);g.f=mix(g.f,g.f*vec3(1.35,1.08,.75),smoothstep(.58,.8,fbm(vWelt.xz*.13+9.))*.55);
     if(ack>.01){Stoff s=stoff2(15.,x/4.,dx/4.,dy/4.);float fu=sin(dot(vWelt.xz,vec2(.6,.8))*7.);s.f*=.8+.2*fu;float gr=smoothstep(.35,.6,fbm(vWelt.xz*.09+3.));s.f=mix(s.f,g.f*vec3(1.1,1.15,.8),gr*.75);g=mische(g,s,ack);}
@@ -121,6 +121,7 @@ function bodenMaterial(t1, t2) {
     if(sand>.01)g=mische(g,stoff2(2.,x/2.4,dx/2.4,dy/2.4),sand);
     if(asp>.01){Stoff s=stoff2(4.,x/2.6,dx/2.6,dy/2.6);s.f*=mix(.85,1.3,r2)*mix(.94,1.05,r3);g=mische(g,s,asp);}
     if(pfl>.01){Stoff s=stoffG(8.,x/1.6,dx/1.6,dy/1.6);s.f*=mix(.82,1.12,r3)*mix(.9,1.1,r2);s.f=mix(vec3(dot(s.f,vec3(.35,.5,.15)))*vec3(.80,.81,.83),s.f,smoothstep(.78,.92,a1.g/max(pfl,.01)));g=mische(g,s,pfl);}
+    if(hang>.01){Stoff s=stoffG(5.,x/2.1,dx/2.1,dy/2.1);s.f=vec3(dot(s.f,vec3(.35,.5,.15)))*mix(vec3(.62,.60,.55),vec3(.92,.90,.84),r3);g=mische(g,s,hang);}
     if(uJahr.x+uJahr.y+uJahr.z>.01){float gr=(1.-wald)*(1.-ack)*(1.-sand)*(1.-asp)*(1.-pfl),lb=max(uJahr.x,uJahr.y*.75),bl=smoothstep(.62,.80,rausch(vWelt.xz*5.7)*.6+rausch(vWelt.xz*11.3+5.)*.4)*lb;vec3 lf=mix(vec3(.30,.13,.035),vec3(.38,.24,.06),rausch(vWelt.xz*7.1+2.));
       g.f=mix(g.f,g.f*mix(vec3(1.),vec3(1.10,.92,.80),uJahr.y),gr);g.f=mix(g.f,g.f*vec3(.92,1.12,.80),gr*uJahr.z*.8);g.f=mix(g.f,g.f*mix(vec3(1.6,1.10,.70),vec3(1.15,.95,.78),uJahr.y)+lf*mix(.07,.03,uJahr.y),wald*lb);lf=mix(lf,vec3(dot(lf,vec3(.4,.5,.1)))*vec3(1.05,.86,.66),uJahr.y*.75);g.f=mix(g.f,lf,bl*(wald*.42+gr*.26*smoothstep(.50,.72,r2)));}
     gSchnee=(1.-smoothstep(.02,.25,was))*mix(1.,.72,max(asp,pfl)*smoothstep(.35,.65,r3));alb=g.f;float hart=max(asp,pfl);ra=max(g.r,mix(.92,.66,hart));vec2 nt=g.n;
@@ -240,6 +241,8 @@ const HAUSCODE = ACHSEN + `
   else if(typ==11){ // Laubenfenster mit Sprossen und Gardinen
     vec2 d=min(vU,vWand.xy-vU);float ra1=min(min(d.x,d.y),abs(vU.x-vWand.x*.5)+.022);nt*=0.;if(ra1<.05){alb=vec3(.74,.73,.70);ra=.45;}else{vec2 q=vU-Vt.xy/Vt.z*.10;float gard=step(vWand.x*.5-abs(q.x-vWand.x*.5),vWand.x*.20)+step(vWand.y-q.y,.16);alb=mix(vec3(.018),vec3(.32,.29,.25)*(.8+.2*sin(q.x*62.)),min(gard,1.)*.8);ra=.06;gGlanz=.12;em=mix(vec3(1.,.72,.40),vec3(.9,.45,.2),min(gard,1.)*.5)*.42*step(.5,uNacht)*step(.8,z);}
   }
+  else if(typ==13&&vArt.w>2.5){alb=vColor;ra=.06;gGlanz=.14;nt*=0.;em=vec3(1.,.72,.42)*mix(.16,.42,hash(floor(vWelt.xz*.33)+floor(vWelt.y*.3)))*uNacht;} // Glas, nachts erleuchtet
+  else if(typ==13){float st=vArt.w<1.5?1.:.8;alb*=mix(.84,1.06,fbm(vU*.5+z*9.));em=alb*(vArt.w<1.5?mix(vec3(1.5,.88,.27),vec3(1.05,.55,.15),clamp((vWelt.y-39.)/11.,0.,1.)):vec3(1.05,.90,.86))*st*uNacht;} // angestrahlter Stein, 1: gelb von unten, 2: weiß
   else if(typ==9){vec2 k=fract(vU/vWand.xy),d=min(k,1.-k)*vWand.xy;float ra1=min(d.x,d.y),sf=1.-smoothstep(15.,45.,ent);vec2 zc=abs(fract(vU/vec2(.171,.166))-.5);alb=mix(vec3(.024,.028,.044),ra1<.022?vec3(.42):vec3(.009,.012,.026)*(1.+.9*step(.46,max(zc.x,zc.y))*(1.-smoothstep(6.,18.,ent))),sf);ra=ra1<.022?.4:.09;gGlanz=.07;nt*=0.;} // Solarmodule, vWand.xy: Größe eines Moduls
   else if(typ==8){bool la=vArt.w>1.5;vec2 ab=la?vec2(.135,9.):vArt.w>.5?vec2(.12,9.):vec2(.055,.2),st=la?vec2(.09,.08):vArt.w>.5?vec2(.016,.05):vec2(.006,.009),q=vec2(abs(fract(vU.x/ab.x)-.5)*ab.x,vArt.w>.5?max(min(vU.y,vWand.y-vU.y),0.):abs(fract(vU.y/ab.y)-.5)*ab.y),fw=fwidth(vU)*.5;
     float de=max(clamp((st.x*.5-q.x)/max(fw.x,.0008)+.5,0.,1.)*min(1.,st.x/max(fw.x*2.,.0001)),clamp((st.y*.5-q.y)/max(fw.y,.0008)+.5,0.,1.)*min(1.,st.y/max(fw.y*2.,.0001)));de=max(de,smoothstep(.02,.12,fw.x/ab.x)*st.x/ab.x*1.6);

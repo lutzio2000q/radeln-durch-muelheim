@@ -56,7 +56,7 @@ body.tippen #lenk,body.tippen #gas{bottom:28px}body.tippen #bremse{bottom:42px}
 body.tippen #leiste button,body.tippen #bremse{background:#ffffffa6}body.tippen #gas{background:#ffd21fbf}
 .blatt{position:fixed;inset:0;display:grid;place-items:center;padding:16px}
 @media(max-height:520px){body.tippen #karte{width:96px;height:96px}body.tippen #leiste{top:16px;right:124px;left:calc(28vw + 34px);flex-direction:row;flex-wrap:wrap;justify-content:flex-end;gap:6px}body.tippen #leiste button{padding:4px 10px;font-size:14px}body.tippen #schild{max-width:28vw;padding:5px 12px 3px}body.tippen #strasse{font-size:17px}body.tippen #tacho{bottom:28px}body.tippen #tun{bottom:84px}#g-zeig{font-size:32px}}
-@media(max-height:640px) and (orientation:portrait){body.tippen #leiste{display:grid;grid-template-columns:auto auto;gap:6px}body.tippen #leiste button{padding:4px 8px;font-size:15px}}
+@media(max-height:700px) and (orientation:portrait){body.tippen #leiste{display:grid;grid-template-columns:auto auto;gap:6px}body.tippen #leiste button{padding:4px 8px;font-size:15px}}
 #start{padding:0;overflow:hidden;color:#fff;place-items:stretch start;background:linear-gradient(90deg,#072c5ef0,#072c5eb0 30%,#072c5e00 62%)}
 #m-tafeln{width:min(500px,48vw);height:100%;padding:clamp(20px,6vh,64px) 0 0 max(24px,5vw);display:flex;flex-direction:column;overflow:hidden}
 h1{font-size:clamp(32px,5.4vh,52px);line-height:1.05;margin:0 0 10px;font-weight:800;text-wrap:balance}
@@ -76,6 +76,9 @@ h1{font-size:clamp(32px,5.4vh,52px);line-height:1.05;margin:0 0 10px;font-weight
 #m-seite header{display:flex;align-items:center;gap:14px;background:var(--blau);color:#fff;padding:9px;border-radius:10px 10px 0 0}#m-seite header button{color:var(--tinte)}#m-seite h2{padding-top:4px}
 #m-inhalt{background:#fff;border-radius:0 0 10px 10px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;padding:0 20px 20px}
 #m-inhalt section{padding-top:18px}#m-inhalt p{margin:8px 0 0;font-size:15px;max-width:62ch}h3{font-size:18px;margin:0 0 8px;font-weight:800}
+#foto{position:fixed;inset:0;z-index:4}#foto[hidden]{display:none}#f-flaeche{position:absolute;inset:0;touch-action:none;cursor:grab}#f-leiste{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:12px}#f-leiste button{min-width:92px;white-space:nowrap;background:#ffffffd9}@media(max-width:480px){#f-leiste{gap:8px}#f-leiste button{min-width:0;padding-left:12px;padding-right:12px}}#f-leiste #f-los{min-width:0;width:70px;height:70px;border-radius:50%;padding:0;background:#fff;border:5px solid #fff;box-shadow:0 0 0 3px #0008,inset 0 0 0 3px #072c5e}
+#f-bild{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#04162fd9;padding:16px}#f-bild[hidden]{display:none}#f-schau{max-width:min(92vw,1100px);max-height:calc(100dvh - 130px);border:8px solid #fff;border-radius:3px;box-shadow:0 8px 30px #000a}#f-bild div{display:flex;gap:12px}#f-sichern{background:var(--gelb)}
+.m-raeder .m-wahl button{flex:1 0 40%}@media(min-width:600px){.m-raeder .m-wahl button{flex-basis:0}}.m-farben{display:flex;flex-wrap:wrap;gap:10px}.m-farben button{width:46px;height:46px;min-width:0;padding:0;border-radius:50%;box-shadow:inset 0 0 0 1px #0003}.m-farben [aria-pressed=true]{outline:4px solid var(--blau);outline-offset:3px}
 .m-wahl{display:flex;flex-wrap:wrap;gap:6px}.m-wahl button{background:#dbe7f7;flex:1 0 auto}.m-wahl [aria-pressed=true]{background:var(--blau);color:#fff}
 .m-regler{display:flex;gap:16px;align-items:center}.m-regler output{width:3.6em;font-weight:600;font-variant-numeric:tabular-nums}
 input[type=range]{flex:1;appearance:none;-webkit-appearance:none;height:44px;background:none;margin:0;touch-action:none;cursor:pointer}
@@ -116,7 +119,7 @@ h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#
   <div id="herkunft" hidden></div>
   <canvas id="karte" width="368" height="368" title="Stadtplan öffnen (M)"></canvas>
   <div id="tacho"><div><b id="kmh">0</b> <span>km/h</span></div><span id="weg">0,0 km</span><span id="hoehe">0 m ü. NHN</span></div>
-  <div id="leiste"><button id="b-menue">Menü</button><button id="b-plan">Stadtplan</button><button id="b-licht">Tag</button><button id="b-kamera">Kamera</button><button id="b-klingel">Klingel</button><button id="b-gruppe">Gruppe</button></div>
+  <div id="leiste"><button id="b-menue">Menü</button><button id="b-plan">Stadtplan</button><button id="b-licht">Tag</button><button id="b-kamera">Kamera</button><button id="b-foto">Foto</button><button id="b-klingel">Klingel</button><button id="b-gruppe">Gruppe</button></div>
   <div id="jahr"></div><div id="jahre" hidden></div><button id="b-landen" hidden>Aussteigen</button>
   <div id="quelle">© OpenStreetMap · Stadt Mülheim an der Ruhr</div>
   <button id="tun" hidden><span></span><kbd>E</kbd></button>
@@ -137,7 +140,7 @@ h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#
     <button id="m-t-einstellungen" disabled><b>Einstellungen</b><span></span></button>
     <button id="m-t-steuerung"><b>Steuerung</b><span></span></button>
   </nav>
-  <p id="m-fuss">Karte © OpenStreetMap-Mitwirkende <button id="m-t-quellen">Quellen und Lizenzen</button> <span id="m-fassung">Version 29.12.2026, 00:34 Uhr</span></p>
+  <p id="m-fuss">Karte © OpenStreetMap-Mitwirkende <button id="m-t-quellen">Quellen und Lizenzen</button> <span id="m-fassung">Version 29.12.2026, 05:27 Uhr</span></p>
 </div>
 <div id="m-seite" hidden>
   <header><button id="m-zurueck">Zurück</button><h2 id="m-titel"></h2></header>
@@ -151,6 +154,7 @@ h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#
         <dt><kbd>M</kbd></dt><dd>Stadtplan mit Straßensuche</dd>
         <dt><kbd>C</kbd></dt><dd>Kamera wechseln</dd>
         <dt><kbd>L</kbd></dt><dd>Tageszeit und Wetter wechseln</dd>
+        <dt><kbd>F</kbd></dt><dd>Fotomodus: ziehen dreht die Kamera, Mausrad oder zwei Finger ändern den Abstand</dd>
         <dt><kbd>B</kbd></dt><dd>klingeln</dd>
         <dt><kbd>E</kbd></dt><dd>ein- und aussteigen, wenn der Knopf erscheint: Bus, Straßenbahn, S-Bahn, Schiff, Aufzug, Luftschiff. Treten und bremsen macht das Luftschiff schneller und langsamer, bis es in der Luft steht. Bus, Straßenbahn, U 18, Zug und Schiff kannst du an der Haltestelle jederzeit rufen</dd>
         <dt><kbd>J</kbd></dt><dd>im Luftschiff: Luftbilder von heute bis 1926</dd>
@@ -158,6 +162,13 @@ h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#
         <dt><kbd>N</kbd> <kbd>G</kbd></dt><dd>Ton an und aus, Grafikstufe</dd>
         <dt class="g-taste"><kbd>T</kbd></dt><dd class="g-taste">zusammen fahren</dd>
         <dt><kbd>Esc</kbd></dt><dd>anhalten und dieses Menü öffnen</dd></dl></section>
+      <section><h3>Mit dem Gamepad</h3><dl>
+        <dt>Linker Stick</dt><dd>lenken</dd>
+        <dt>RT oder A</dt><dd>treten, mit RB kräftig</dd>
+        <dt>LT oder B</dt><dd>bremsen, im Stand rückwärts</dd>
+        <dt>X, Y, LB</dt><dd>ein- und aussteigen, Kamera, klingeln</dd>
+        <dt>Steuerkreuz</dt><dd>hoch: Tageszeit, runter: Fotomodus</dd>
+        <dt>Start, Zurück</dt><dd>Menü, Stadtplan</dd></dl></section>
     </div>
     <div data-seite="quellen" hidden><section id="m-quellen"><dl>
       <dt>Karte</dt><dd>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a> (ODbL)</dd>
@@ -178,6 +189,8 @@ h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#
   </div>
 </div>
 </div>
+<div id="foto" hidden><div id="f-flaeche"></div><div id="f-leiste"><button id="f-zu">Zurück</button><button id="f-licht">Licht</button><button id="f-los" aria-label="Foto machen"></button><button id="f-rad">Ohne Rad</button></div>
+  <div id="f-bild" hidden><img id="f-schau" alt="Dein Foto"><div><button id="f-weg">Verwerfen</button><button id="f-sichern">Sichern</button></div></div></div>
 <div id="gruppe" class="blatt" hidden><div>
   <header><h2>Zusammen fahren</h2><button id="g-zu">Schließen</button></header>
   <section id="g-rein">
@@ -202,7 +215,7 @@ h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#
 <script type="importmap">{"imports":{"three":"./fremd/three.module.min.js","csm":"./fremd/CSM.js"}}</script>
 <script type="module">import * as T from 'three'; import { CSM } from 'csm'; window.THREE = { ...T, CSM };</script>
 <script defer src="fremd/peerjs.min.js"></script>
-<script defer src="grafik.js"></script><script defer src="welt.js"></script><script defer src="natur.js"></script><script defer src="rad.js"></script><script defer src="klang.js"></script><script defer src="leben.js"></script>
+<script defer src="grafik.js"></script><script defer src="welt.js"></script><script defer src="natur.js"></script><script defer src="rad.js"></script><script defer src="meinrad.js"></script><script defer src="foto.js"></script><script defer src="gamepad.js"></script><script defer src="klang.js"></script><script defer src="leben.js"></script>
 <script defer src="tiere.js"></script><script defer src="jahreszeit.js"></script><script defer src="fahrplan.js"></script><script defer src="autobahn.js"></script><script defer src="mitnahme.js"></script><script defer src="flughafen.js"></script><script defer src="luftbild.js"></script><script defer src="planbild.js"></script><script defer src="luftschiff.js"></script><script defer src="aufzug.js"></script><script defer src="fahrgast.js"></script><script defer src="flotte.js"></script><script defer src="baeche.js"></script><script defer src="oberleitung.js"></script><script defer src="wehre.js"></script><script defer src="leinpfad.js"></script><script defer src="linien.js"></script><script defer src="dienste.js"></script><script defer src="rettung.js"></script><script defer src="sport.js"></script>
-<script defer src="buedchen.js"></script><script defer src="gaerten.js"></script><script defer src="strassenbild.js"></script><script defer src="trog.js"></script><script defer src="ubahn.js"></script><script defer src="bahnsteige.js"></script><script defer src="unten.js"></script><script defer src="unten_orte.js"></script><script defer src="gleisbett.js"></script><script defer src="stadtbahn.js"></script><script defer src="fernzug.js"></script><script defer src="verkehr.js"></script><script defer src="mitfahren.js"></script><script defer src="radnetz.js"></script><script defer src="menue.js"></script><script defer src="spiel.js"></script>
+<script defer src="wahrzeichen.js"></script><script defer src="hafen.js"></script><script defer src="buedchen.js"></script><script defer src="gaerten.js"></script><script defer src="friedhof.js"></script><script defer src="strassenbild.js"></script><script defer src="trog.js"></script><script defer src="ubahn.js"></script><script defer src="bahnsteige.js"></script><script defer src="unten.js"></script><script defer src="unten_orte.js"></script><script defer src="gleisbett.js"></script><script defer src="stadtbahn.js"></script><script defer src="fernzug.js"></script><script defer src="verkehr.js"></script><script defer src="mitfahren.js"></script><script defer src="radnetz.js"></script><script defer src="menue.js"></script><script defer src="spiel.js"></script>
 </body></html>

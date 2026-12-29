@@ -62,7 +62,7 @@ const Tiere = (() => {
 
   // ---------- Bewegen
   /** Boden unter den Pfoten: Straßen und Wege liegen als Band etwas über dem Gelände, Plätze nicht */
-  const band = (x, z) => { const w = naechsterWeg(x, z, w => !w.h && w.k !== BAHN, 9); return w && w.d < w.w.b / 2 + (w.w.n && w.w.k <= WOHN && w.w.k !== AUTOBAHN ? 1.9 : 0) ? .11 : .015; };
+  const band = (x, z) => { const w = naechsterWeg(x, z, w => !w.h && w.k !== BAHN, 9); return w && w.d < w.w.b / 2 + (w.w.gl || w.w.gr) ? .11 : .015; };
   const hoehe = (x, z) => H(x, z) + band(x, z), offen = (x, z) => { const u = untergrund(x, z); return u !== 'haus' && u !== 'wasser'; };
   const bahn = (x, z) => { const w = naechsterWeg(x, z, w => w.k <= ZUFAHRT || w.k >= BAHN, 9); return !!w && w.d < w.w.b / 2 + .4; };
   /** Freie Strecke von l Metern in Richtung a? */
@@ -98,7 +98,7 @@ const Tiere = (() => {
       const l = []; for (const T of kacheln.values()) if (T.fertig && T.mauern && abstand(T, R.x, R.z) < bis) for (const m of T.mauern) { const d = Math.hypot(m[0] - R.x, m[2] - R.z); if (d > ab && d < bis) l.push(m); }
       if (l.length) { const [x, y, z, laengs] = nehmen(l); if (!katzen.some(K => Math.hypot(K.x - x, K.z - z) < 12)) { const pose = Math.random() < .5 ? 'L' : 'S'; return neueKatze(x, z, { y, mauer: y, pose, kurs: laengs + (pose === 'L' ? Math.random() < .5 ? 0 : Math.PI : (Math.random() < .5 ? 1 : -1) * Math.PI / 2) }); } }
     }
-    const q = Leben.stelle(R.x, R.z, ab, bis, w => (w.k === WOHN || w.k === ZUFAHRT) && !w.h ? 1 : 0); if (!q) return null; const o = Leben.punkt(q), s = (q.w.b / 2 + (q.w.n ? 1.9 : .4) + zz(-.3, 3.2)) * (Math.random() < .5 ? 1 : -1), x = o.x - o.uz * s, z = o.z + o.ux * s;
+    const q = Leben.stelle(R.x, R.z, ab, bis, w => (w.k === WOHN || w.k === ZUFAHRT) && !w.h ? 1 : 0); if (!q) return null; const o = Leben.punkt(q), s = (q.w.b / 2 + (q.w.gl || q.w.gr || .4) + zz(-.3, 3.2)) * (Math.random() < .5 ? 1 : -1), x = o.x - o.uz * s, z = o.z + o.ux * s;
     if (!offen(x, z) || !offen(x + .4, z) || !offen(x - .4, z) || !offen(x, z + .4) || !offen(x, z - .4) || bahn(x, z)) return null; if (katzen.some(K => Math.hypot(K.x - x, K.z - z) < 14)) return null; return neueKatze(x, z);
   }
   /** führt der Weg (Richtung a, Länge l) durch das Rad? */

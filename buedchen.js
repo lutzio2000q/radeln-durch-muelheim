@@ -77,7 +77,7 @@ const Buedchen = (() => {
   }
   const stielForm = (f, voll) => form([[kiste, '#dcc08c', [0, -.045, 0], [.012, .11, .005], HOLZ], [kiste, f, [0, .02 + .055 * voll, 0], [.05, Math.max(.008, .115 * voll), .024], [.35, 0, 0]], ...(voll > .5 ? [[kiste, '#f3e2ae', [0, .02 + .118 * voll, 0], [.046, .008, .021], PLA]] : [])]);
   const tuetenForm = () => { const t = [], F = ['#d3302a', '#f2b705', '#35a04c', '#e55a9c', '#24262a', '#f07a22']; for (let i = 0; i < 7; i++) t.push([kiste, i % 2 ? '#f6f2ea' : '#e0566f', [-.054 + i * .018, -.12, 0], [.018, .2, .06], PLA]); for (let i = 0; i < 9; i++) t.push([kugelF, F[i % 6], [-.045 + i % 5 * .022, -.018 + i % 2 * .012, (i % 3 - 1) * .015], [.014, .012, .014], [.35, 0, 0]]); t.push([rohr, '#f6f2ea', [0, .0, 0], [.004, .06, .004], PLA]); return form(t); };
-  function anbringen(was, geo) { const h = haende[was]; if (h.m) { h.m.geometry.dispose(); h.m.geometry = geo; return; } h.m = new THREE.Mesh(geo, dingMat); h.m.castShadow = true; h.m.position.set(...(was === 'eis' ? [.29, 1.125, .1] : [-.335, 1.0, .15])); rad.lenker.add(h.m); }
+  function anbringen(was, geo) { const h = haende[was]; if (h.m) { h.m.geometry.dispose(); h.m.geometry = geo; return; } h.m = new THREE.Mesh(geo, dingMat); h.m.castShadow = true; h.m.userData.inDerHand = true; h.m.position.set(...(was === 'eis' ? [.29, 1.125, .1] : [-.335, 1.0, .15])).add(rad.griff); rad.lenker.add(h.m); }
   function weg(was) { const h = haende[was]; if (h && h.m) { h.m.parent && h.m.parent.remove(h.m); h.m.geometry.dispose(); } haende[was] = null; }
   const LANG = { eis: 210, stiel: 150, tuete: 330 };
   function essen(dt, R) {
