@@ -114,6 +114,37 @@ const Zentrum = (() => {
 
   /** Grüne Sitzinsel mit Pflanzkübel */
   function sitzinsel(T, O, u, v, y, farbe = '#a9c81e', pflanze = true) { for (const [a, b] of [[-1.25, 0], [1.25, 0]]) T.kasten(O, u + a - .5, v + b - .45, u + a + .5, v + b + .45, y, y + .46, farbe); T.kasten(O, u - .45, v - .4, u + .45, v + .4, y, y + .62, '#b5babd'); T.sperren(O, u - 1.75, v - .45, u + 1.75, v + .45, y); if (pflanze) T.busch(O, u, v, y + .6, .55); }
+  /** Große Löcher im Gelände in Kästen von höchstens 14 m zerlegt */
+  const raster = loch => loch.flatMap(([a, b, c, d]) => { const l = [], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 14), m = Math.ceil(Math.hypot(d[0] - a[0], d[1] - a[1]) / 14), p = (i, j) => [a[0] + (b[0] - a[0]) * i / n + (d[0] - a[0]) * j / m, a[1] + (b[1] - a[1]) * i / n + (d[1] - a[1]) * j / m]; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) l.push([p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)]); return l; });
+
+  // ---------- Parkdeck auf dem Dach
+  const klein = form([[kiste, '#ffffff', [0, .62, 0], [4.2, .6, 1.72], [.5, .3, 0]], [kiste, '#4a545c', [-.15, 1.12, 0], [2.3, .46, 1.5], [.3, .4, 0]], [kiste, '#26282a', [0, .3, 0], [3.6, .3, 1.6], [.8, 0, 0]]]), M4 = new THREE.Matrix4();
+  /** D: Höhe der Fahrbahn, box: [t0, q0, t1, q1] des Hauses, tor: Stellen, von denen aus man hineinsieht. bau stellt Autos auf die Plätze [t, q, umgedreht]; teilen zeichnet nur, was man von der jeweiligen Ebene aus sehen kann: unten die Läden, oben die Autos, nahe genau und ferne als Klötzchen */
+  function parkdeck(Z, P, D, box, tor, o = {}) { // o: tief (so weit unter D gilt man als drinnen), linie, stoff [innen, außen]; Plätze eines Parkhauses tragen zusätzlich Höhe, drinnen und Belegung
+    let autos = [], netze = null, suche = 0; const [x0, z0] = P(0, 0), [x1, z1] = P(1, 0), u = x1 - x0, v = z1 - z0, lage = (x, z) => [(x - x0) * u + (z - z0) * v, (z - z0) * u - (x - x0) * v];
+    return {
+      bau(T, w, plaetze, saat) {
+        const { G, O, platte, mx, mz } = w, r = zufall(saat), [a, b] = P(0, 1), w0 = -Math.atan2(b - z0, a - x0); autos = []; netze = null; suche = 0; if (!vorrat.fern0) return;
+        const strich = (t0, q0, t1, q1, y, innen) => platte(!innen, (o.stoff || ['glatt', 'glattA'])[innen ? 0 : 1], [[t0, q0], [t1, q0], [t1, q1], [t0, q1]].map(([t, q]) => { const [x, z] = P(t, q); return [x, y + .012, z]; }), [0, 1, 0], o.linie || '#e4e2da', [[0, 0], [1, 0], [1, 1], [0, 1]]), id = (t, q, y) => t.toFixed(1) + q.toFixed(1) + y, da = new Set(plaetze.map(([t, q, , y = D]) => id(t, q, y)));
+        for (const [t, q, um, y = D, innen, voll = .56] of plaetze) { strich(t - 1.31, q - 2.4, t - 1.19, q + 2.4, y, innen); if (!da.has(id(t + 2.5, q, y))) strich(t + 1.19, q - 2.4, t + 1.31, q + 2.4, y, innen); const wahl = r(), i = r() * 4 | 0, f = r(), [x, z] = P(t, q); if (wahl > voll || O.klotz.some(([a, b, R, h, , auto]) => h === y && !auto && Math.hypot(x - a, z - b) < R + 2.4)) continue; const c = vorrat['fern' + i].c; autos.push({ x, z, y, w: w0 + (um ? Math.PI : 0), i, c: new THREE.Color(c[f * c.length | 0]) }); T.sperren(P, t - .85, q - 2.1, t + .85, q + 2.1, y, .2); O.klotz[O.klotz.length - 1].push(1); }
+        netze = [0, 1, 2, 3, 4].map(i => { const v = i < 4 ? vorrat['fern' + i].m : { geometry: klein, material: dingMat }, m = new THREE.InstancedMesh(v.geometry, v.material, i < 4 ? 60 : Math.max(1, autos.length)); m.userData.geliehen = true; m.setColorAt(0, new THREE.Color()); m.count = 0; m.castShadow = i < 4; m.receiveShadow = true; m.frustumCulled = false; G.add(m); return m; });
+      },
+      teilen(R, dt) {
+        if ((suche -= dt) > 0) return; suche = .4; const tief = o.tief || 2.5, unten = R.y < D - tief, drin = unten && !!Unten.innen(R), [t, q] = lage(R.x, R.z), nah = drin || unten && t > box[0] && t < box[2] && q > box[1] && q < box[3] || tor.some(([x, z]) => Math.hypot(R.x - x, R.z - z) < (FERN ? 40 : 70)); Z.g.traverse(m => { if (m.userData.innen) m.visible = nah; }); if (!netze) return;
+        for (const m of netze) m.count = 0; const weit = FERN ? 38 : 85; for (const A of autos) { if (drin ? Math.abs(A.y - R.y) > 2.3 : A.y < D - tief) continue; const m = Math.hypot(A.x - R.x, A.z - R.z) < weit && netze[A.i].count < 60 ? netze[A.i] : netze[4]; M4.makeRotationY(A.w); M4.setPosition(A.x - Z.m[0], A.y + .02, A.z - Z.m[1]); m.setMatrixAt(m.count, M4); m.setColorAt(m.count++, A.c); } for (const m of netze) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
+      }
+    };
+  }
+  /** Laub aus schrägen Blättern statt aus Kugeln; r: Größe der Krone */
+  const blatt = new THREE.OctahedronGeometry(1, 0), laub = (w, T, x, y, z, r, n, farben) => { const f = T.zufall; for (let i = 0; i < n; i++) { const a = i * 2.4 + f(), h = (i + .5) / n, k = Math.sqrt(1 - (h * 1.7 - .75) ** 2 * .9 || .1) * r; w.teile.push([blatt, farben[i % farben.length], [x - w.mx + Math.cos(a) * k * .62, y + h * r * 1.5, z - w.mz + Math.sin(a) * k * .62], [r * .36, r * .13, r * .2], [.8, 0, .34], [f() * .9 - .45, -a, .35 + f() * .5]]); } };
+  /** Ein Tisch mit zwei bis vier Stühlen, manchmal sitzt jemand daran */
+  function tischgruppe(w, T, P, t, q, y, leute, f = '#a3a8ab', st = '#c9b27a') { const { teile, mx, mz } = w, [x, z] = P(t, q); teile.push([rohr, f, [x - mx, y + .73, z - mz], [.42, .04, .42], [.4, .3, .1]], [rohr, '#6c7276', [x - mx, y + .36, z - mz], [.04, .72, .04], MET]); for (const [a, b] of [[.72, 0], [-.72, 0], [0, .72], [0, -.72]].slice(0, 2 + (Math.abs(t * 7 + q * 3) | 0) % 3)) { T.kasten(P, t + a - .2, q + b - .2, t + a + .2, q + b + .2, y + .42, y + .47, st); T.kasten(P, t + a * 1.24 - (a ? .02 : .2), q + b * 1.24 - (b ? .02 : .2), t + a * 1.24 + (a ? .02 : .2), q + b * 1.24 + (b ? .02 : .2), y + .47, y + .88, st); T.kasten(P, t + a - .03, q + b - .03, t + a + .03, q + b + .03, y, y + .42, '#6c7276'); } T.sperren(P, t - .4, q - .4, t + .4, q + .4, y); if (T.zufall() < .5) leute.push({ O: P, u: t + .72, v: q, y, blick: [-1, 0], sitz: 1 }); }
+  /** Menschen und Laufwege eines Hauses übergeben: wege = [Höhe, [innen, außen], [t, q], …] */
+  function beleben(T, P, leute, gaenge) {
+    wege.length = 0; for (const [y, b, ...p] of gaenge) for (const s of [1, -1]) wege.push({ y, b: [b[0] * s, b[1] * s].sort((a, b) => a - b), p: p.map(([t, q]) => P(t, q)) });
+    orte.length = 0; orte.push(...leute.map(l => { const [x, z] = l.O(l.u, l.v), n = T.naht(l.O, ...l.blick); return { x, z, y: l.y, kurs: Math.atan2(n[0], -n[2]), sitz: l.sitz, wirt: l.wirt }; }));
+  }
+
   // ---------- Kundschaft: steht in den Läden, sitzt an Tischen und schlendert durch die Gänge
   const orte = [], wege = []; let leute = [], bummler = [], uhr = 0, suche = 0;
   const mensch = o => { const mann = Math.random() < .46; return { art: mann ? 'mann' : 'frau', gr: mann ? .96 + Math.random() * .08 : .92 + Math.random() * .07, ph: 0, weite: 0, sitz: 0, saat: Math.random(), von: 'zentrum', nick: 0, ...o }; };
@@ -125,5 +156,5 @@ const Zentrum = (() => {
     for (const P of bummler) { const [a, b] = [P.w.p[P.i], P.w.p[P.i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l * P.r, uz = (b[1] - a[1]) / l * P.r, nah = Math.hypot(P.x + ux * .9 - R.x, P.z + uz * .9 - R.z) < 1.1 && Math.abs(P.y - R.y) < 1.5; P.v += ((nah ? 0 : P.tempo) - P.v) * Math.min(1, dt * 4); P.f += P.v * dt * P.r; if (P.f > l || P.f < 0) { const j = P.i + P.r; if (j >= 0 && j < P.w.p.length - 1) { P.i = j; P.f = P.r > 0 ? 0 : Math.hypot(P.w.p[j + 1][0] - P.w.p[j][0], P.w.p[j + 1][1] - P.w.p[j][1]); } else { P.r = -P.r; P.f = Math.max(0, Math.min(l, P.f)); } }
       const zx = a[0] + (b[0] - a[0]) / l * P.f - uz * P.q, zz = a[1] + (b[1] - a[1]) / l * P.f + ux * P.q, k = Math.min(1, dt * 3); P.x += (zx - P.x) * k; P.z += (zz - P.z) * k; const z = Math.atan2(ux, -uz); P.kurs += Math.atan2(Math.sin(z - P.kurs), Math.cos(z - P.kurs)) * Math.min(1, dt * 5); P.weite += (Math.min(1.2, P.v) - P.weite) * Math.min(1, dt * 5); P.ph += P.v * dt * 4.1 / P.gr; }
   }
-  return { ecken, flur, laeden, werkzeug, einrichten, stoffe, terrazzo, sitzinsel, orte, wege, bild, get leute() { return leute.length || bummler.length ? [...leute, ...bummler] : []; }, ARTEN };
+  return { ecken, flur, laeden, werkzeug, einrichten, stoffe, terrazzo, sitzinsel, parkdeck, raster, laub, tischgruppe, beleben, orte, wege, bild, get leute() { return leute.length || bummler.length ? [...leute, ...bummler] : []; }, ARTEN };
 })();

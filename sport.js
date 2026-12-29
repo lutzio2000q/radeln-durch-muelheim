@@ -163,7 +163,7 @@ const Sport = (() => {
   }
 
   // ---------- Menschen
-  const TEAM = [0, 1, 2, 3, 4, 5], mensch = (x, z, extra) => { const W = { art: Math.random() < .5 ? 'mann' : 'frau', gr: 1, ph: Math.random() * 6, weite: 0, v: 0, sitz: 0, kurs: zz(0, 6.28), x, z, y: H(x, z) + .05, saat: Math.random(), von: true, ab: .05, ...extra }; leute.push(W); return W; };
+  const TEAM = [0, 1, 2, 3, 4, 5], mensch = (x, z, extra) => { const W = { art: Math.random() < .5 ? 'mann' : 'frau', gr: 1, ph: Math.random() * 6, weite: 0, v: 0, sitz: 0, kurs: zz(0, 6.28), x, z, y: (extra && extra.boden || H(x, z)) + .05, saat: Math.random(), von: true, ab: .05, ...extra }; leute.push(W); return W; };
   /** Kinder: kleiner, in bunter Kleidung */
   const kind = (x, z, extra) => mensch(x, z, { gr: zz(.62, .80), saat: 12 + Math.random() * .98, ...extra });
   /** W mit dem Gesäß auf (x, y, z) setzen, um nick nach hinten gelehnt */
@@ -172,17 +172,17 @@ const Sport = (() => {
     const dx = zx - W.x, dz = zz2 - W.z, d = Math.hypot(dx, dz), soll = d < .15 ? 0 : Math.min(tempo, d * 2.6); W.v += (soll - W.v) * Math.min(1, dt * 5); if (d > .1) W.kurs += wink(Math.atan2(dx, -dz) - W.kurs) * Math.min(1, dt * drehe);
     const g = Math.min(d, W.v * dt); if (d > .01) { W.x += dx / d * g; W.z += dz / d * g; } schritt(W, dt); return d;
   }
-  function schritt(W, dt) { W.ph += W.v * dt * (W.v > 2.4 ? 3.1 : 4.3) / W.gr; W.weite += (Math.min(1.5, W.v / 1.9 + (W.v > .2 ? .2 : 0)) - W.weite) * Math.min(1, dt * 8); W.y = H(W.x, W.z) + W.ab + (W.sprung || 0); }
+  function schritt(W, dt) { W.ph += W.v * dt * (W.v > 2.4 ? 3.1 : 4.3) / W.gr; W.weite += (Math.min(1.5, W.v / 1.9 + (W.v > .2 ? .2 : 0)) - W.weite) * Math.min(1, dt * 8); W.y = (W.boden || H(W.x, W.z)) + W.ab + (W.sprung || 0); }
   const steh = (W, dt, blick) => { W.v = 0; if (blick != null) W.kurs += wink(blick - W.kurs) * Math.min(1, dt * 5); schritt(W, dt); };
   const ort = (F, u, v) => [F.x + Math.cos(F.a) * u - Math.sin(F.a) * v, F.z + Math.sin(F.a) * u + Math.cos(F.a) * v], hin = (F, x, z) => [(x - F.x) * Math.cos(F.a) + (z - F.z) * Math.sin(F.a), -(x - F.x) * Math.sin(F.a) + (z - F.z) * Math.cos(F.a)];
   const ton = (was, R, x, z) => { const d = Math.hypot(x - R.x, z - R.z); if (d < 75) Klang.rufen(was, d, Math.sin(Math.atan2(x - R.x, -(z - R.z)) - R.kurs)); };
 
   /** Fußball, Hockey und Bolzplatz: beide Mannschaften halten ihre Ordnung, die nächsten gehen zum Ball, gespielt wird nach vorn */
   function mannschaft(F) {
-    const L = F.tor || F.l / 2, B = F.b / 2, n = F.l > 78 ? VIEL ? 5 : 7 : F.l > 40 ? 5 : 3, jung = F.art === BOLZ || F.art === OHNE && F.belag !== 0 || F.l < 60 || Math.random() < .45, t1 = Math.random() * 5 | 0, t2 = (t1 + 1 + Math.random() * 4 | 0) % 5 + (F.art === HOCKEY ? 0 : 0), S = [];
+    const L = F.tor || F.l / 2, B = F.b / 2, n = F.l > 78 ? VIEL ? 5 : 7 : F.l > 40 ? 5 : 3, halle = F.halle ? { boden: F.y } : null, jung = F.art === BOLZ || F.art === OHNE && F.belag !== 0 || F.l < 60 || Math.random() < .45, t1 = Math.random() * 5 | 0, t2 = (t1 + 1 + Math.random() * 4 | 0) % 5 + (F.art === HOCKEY ? 0 : 0), S = [];
     const PLAETZE = n > 5 ? [[-.97, 0], [-.6, -.45], [-.6, .45], [-.3, 0], [-.15, -.55], [-.12, .55], [.12, 0]] : n > 3 ? [[-.97, 0], [-.55, -.4], [-.55, .4], [-.15, .1], [.1, -.2]] : [[-.95, 0], [-.4, -.35], [-.2, .35]];
-    for (const [r, t] of [[1, t1], [-1, t2]]) PLAETZE.forEach(([u, v], i) => { const [x, z] = ort(F, u * r * L * .8, v * B); S.push(mensch(x, z, { art: 'mann', gr: jung ? zz(.72, .92) : zz(.96, 1.04), saat: F.art === BOLZ ? 12 + Math.random() * .98 : 5 + (i ? t : 5) + Math.random() * .98, r, pu: u, pv: v, tw: !i, stock: F.art === HOCKEY, tempo: jung ? zz(3.6, 4.6) : zz(4.6, 6) })); });
-    const ball = { x: F.x, z: F.z, y: 0, vx: 0, vy: 0, vz: 0, r: F.art === HOCKEY ? .04 : .11, f: F.art === HOCKEY ? [.8, .5, .05] : [.75, .75, .72] };
+    for (const [r, t] of [[1, t1], [-1, t2]]) PLAETZE.forEach(([u, v], i) => { const [x, z] = ort(F, u * r * L * .8, v * B); S.push(mensch(x, z, { art: 'mann', gr: jung ? zz(.72, .92) : zz(.96, 1.04), saat: F.art === BOLZ ? 12 + Math.random() * .98 : 5 + (i ? t : 5) + Math.random() * .98, r, pu: u, pv: v, tw: !i, stock: F.art === HOCKEY, ...halle, tempo: jung ? zz(3.6, 4.6) : zz(4.6, 6) })); });
+    const ball = { x: F.x, z: F.z, y: 0, ...halle, vx: 0, vy: 0, vz: 0, r: F.art === HOCKEY ? .04 : .11, f: F.art === HOCKEY ? [.8, .5, .05] : [.75, .75, .72] };
     return { F, S, ball, L, B, ruhe: 1.5, bei: null, takt(dt, R) {
       const b = ball, [bu, bv] = hin(F, b.x, b.z); this.ruhe -= dt;
       if (this.ruhe > 0) { b.vx = b.vz = 0; for (const W of S) { const [x, z] = ort(F, W.pu * W.r * L * .8, W.pv * B); if (lauf(W, x, z, 2.6, dt) < .4) W.kurs += wink(Math.atan2(b.x - W.x, -(b.z - W.z)) - W.kurs) * Math.min(1, dt * 4); } if (this.ruhe < dt * 2) this.bei = null; return; }
@@ -201,16 +201,26 @@ const Sport = (() => {
         const [wu, wv] = hin(F, W.x, W.z), zt = [W.r * L - wu, -wv]; const [x, z] = ort(F, wu + zt[0], wv + zt[1] * .6 + Math.sin(uhr + W.saat * 9) * 4); lauf(W, x, z, W.tempo * .82, dt * .6, 4); if (W.haelt < 0) this.spielen(W, wu, wv, R); }
       else { const br = Math.exp(-dt * (b.y > .02 ? .12 : .75)); b.vx *= br; b.vz *= br; b.vy -= 9.8 * dt; b.y += b.vy * dt; if (b.y < 0) { b.y = 0; b.vy = b.vy < -1.6 ? -b.vy * .5 : 0; } b.x += b.vx * dt; b.z += b.vz * dt; }
       b.dreh = (b.dreh || 0) + Math.hypot(b.vx, b.vz) * dt / b.r;
-      const [u, v] = hin(F, b.x, b.z); if (Math.abs(u) > L) { const h = F.l > 78 && F.art !== HOCKEY ? 3.6 : F.art === BOLZ ? 1.45 : F.art === HOCKEY ? 1.8 : 2.45; if (Math.abs(v) < h && b.y < F.hoch) { ton(jung ? 'jubelkind' : 'jubel', R, b.x, b.z); this.ruhe = 5; this.bei = null; const g = Math.sign(u); for (const W of S) if (W.r === g) W.freut = 3; setTimeout(() => { [b.x, b.z] = [F.x, F.z]; b.y = 0; }, 1600); } else { this.aus(Math.sign(u) * L * .92, klemme(v, -B * .5, B * .5) * .5); } }
+      const [u, v] = hin(F, b.x, b.z); if (Math.abs(u) > L) { const h = F.halle ? 1.42 : F.l > 78 && F.art !== HOCKEY ? 3.6 : F.art === BOLZ ? 1.45 : F.art === HOCKEY ? 1.8 : 2.45; if (Math.abs(v) < h && b.y < F.hoch) { ton(jung ? 'jubelkind' : 'jubel', R, b.x, b.z); this.ruhe = 5; this.bei = null; const g = Math.sign(u); for (const W of S) if (W.r === g) W.freut = 3; setTimeout(() => { [b.x, b.z] = [F.x, F.z]; b.y = 0; }, 1600); } else { this.aus(Math.sign(u) * L * .92, klemme(v, -B * .5, B * .5) * .5); } }
       else if (Math.abs(v) > B) this.aus(u, Math.sign(v) * (B - .3));
       for (const W of S) if (W.freut > 0) { W.freut -= dt; W.sprung = Math.abs(Math.sin(uhr * 7 + W.saat * 9)) * .28; } else W.sprung = 0;
     }, ballan(W, bu, bv, R) { if (this.bei && this.bei.r === W.r) return; if (this.bei) { if (Math.random() < .6) { W.sperre = .8; return; } this.bei.sperre = 1; } this.bei = W; W.haelt = W.tw ? .7 : zz(.35, 2.1); if (Math.hypot(ball.vx, ball.vz) > 7) ton('schuss', R, W.x, W.z); },
     spielen(W, u, v, R) { // Schuss aufs Tor oder Pass zum am besten stehenden Mitspieler
       this.bei = null; W.sperre = .7; const b = ball, weit = W.r * L - u, los = (zu, zv, hoch, tempo) => { const [x, z] = ort(F, zu, zv), d = Math.hypot(x - b.x, z - b.z) || 1, t = klemme(tempo, 5, 24); b.vx = (x - b.x) / d * t; b.vz = (z - b.z) / d * t; b.vy = hoch; W.kurs = Math.atan2(b.vx, -b.vz); ton('schuss', R, b.x, b.z); };
-      if (Math.abs(weit) < Math.min(20, L * .5) && !W.tw) { los(W.r * L * 1.03, zz(-1, 1) * (F.l > 78 ? 5 : 3), zz(0, 4.5), zz(15, 22) * (jung ? .8 : 1)); return; }
+      if (Math.abs(weit) < Math.min(20, L * .5) && !W.tw) { los(W.r * L * 1.03, zz(-1, 1) * (F.halle ? 2 : F.l > 78 ? 5 : 3), zz(0, 4.5), zz(15, 22) * (jung ? .8 : 1)); return; }
       let wahl = null, g = -1e9; for (const M of S) if (M.r === W.r && M !== W && !M.tw) { const [mu, mv] = hin(F, M.x, M.z), d = Math.hypot(mu - u, mv - v); if (d < 4 || d > 42) continue; let eng = 9; for (const Q of S) if (Q.r !== W.r) eng = Math.min(eng, Math.hypot(Q.x - M.x, Q.z - M.z)); const w = (mu - u) * W.r * .6 + eng * 1.4 - Math.abs(d - 15) * .4 + Math.random() * 7; if (w > g) { g = w; wahl = [mu + W.r * 2.5, mv, d]; } }
       if (wahl) los(wahl[0], wahl[1], wahl[2] > 22 ? zz(4, 6.5) : 0, 4.5 + wahl[2] * .72); else los(W.r * L * .8, zz(-.6, .6) * B, 4, 14);
     }, aus(u, v) { [ball.x, ball.z] = ort(F, u, v); ball.vx = ball.vy = ball.vz = ball.y = 0; this.bei = null; if (Math.random() < .35) ton('pfiff', RR, ball.x, ball.z); } };
+  }
+
+  /** Training in der Sporthalle, zu jeder Tages- und Nachtzeit: Trainingsspiel, der Trainer geht am Rand mit, zwei laufen sich zwischen den Hütchen warm */
+  const HALLEN = [];
+  function training(F) {
+    const m = mannschaft(F), da = (u, v, extra) => { const [x, z] = ort(F, u, v); return mensch(x, z, { boden: F.y, art: 'mann', ...extra }); }, trainer = da(0, -11.75, { gr: 1.02, saat: .37 }), warm = [0, 1].map(i => da(-14 + i * 6, 11.9, { gr: .97, saat: 5 + i * 2 + .4, u: -14 + i * 6, r: 1, tempo: 2.9 - i * .25 })); let pfeife = 9;
+    return { F, S: [...m.S, trainer, ...warm], teile: [m], takt(dt, R) {
+      m.takt(dt, R); const b = m.ball, [bu] = hin(F, b.x, b.z), zu = klemme(bu * .6, -11, 11), [tu] = hin(F, trainer.x, trainer.z); if (Math.abs(zu - tu) > (trainer.v > .3 ? .5 : 3)) lauf(trainer, ...ort(F, zu, -11.75), 1.5, dt); else steh(trainer, dt, Math.atan2(b.x - trainer.x, -(b.z - trainer.z))); if ((pfeife -= dt) < 0) { pfeife = zz(18, 40); ton('pfiff', R, trainer.x, trainer.z); }
+      for (const W of warm) { W.u += W.r * W.tempo * dt; if (Math.abs(W.u) > 17) { W.r = -Math.sign(W.u); W.u = 17 * Math.sign(W.u); } lauf(W, ...ort(F, W.u + W.r * .8, 11.95 + Math.sin(W.u * 1.571) * .3), W.tempo, dt); }
+    } };
   }
 
   /** Hin und her über ein Netz: Tennis, Beachvolleyball, Tischtennis. hoch = Scheitel über der Linie */
@@ -288,6 +298,7 @@ const Sport = (() => {
   const los = new Map(); // je Platz: Glückszahl, gilt für diese Fahrt
   function bestand(R, zeit) {
     const alt = spiele; spiele = spiele.filter(Q => Math.hypot(Q.F.x - R.x, Q.F.z - R.z) < WEIT + 40 + Q.F.l / 2 && Q.zeit === zeit); if (spiele.length !== alt.length) { const da = new Set(spiele.flatMap(Q => Q.S)); leute = leute.filter(W => da.has(W)); }
+    for (const F of HALLEN) if (Math.hypot(F.x - R.x, F.z - R.z) < 62 && !spiele.some(Q => Q.id === F.id)) { const Q = training(F); Q.id = F.id; Q.zeit = zeit; spiele.push(Q); }
     const max = VIEL ? 20 : 44; if (leute.length > max) return;
     const dabei = new Set(spiele.map(Q => Q.id)), l = [], glueck = id => { if (!los.has(id)) los.set(id, Math.random()); return los.get(id); };
     for (const T of kacheln.values()) { if (!T.fertig || !T.felder || abstand(T, R.x, R.z) > WEIT + 60) continue;
@@ -313,10 +324,10 @@ const Sport = (() => {
   function bild(dt, R, zeit) {
     if (!sitze) return; RR = R; uhr += dt; if (uhr > suche) { suche = uhr + .6; bestand(R, zeit); } const hell = zeit === 2 ? .3 : zeit === 1 ? .12 : 0; /* Flutlicht */ flut.value += (hell - flut.value) * Math.min(1, dt * .8);
     const beweglich = [baelle, sitze.schaukel, sitze.nest, sitze.wippe, schlaeger, stoecke], ax = Math.round(R.x / 200) * 200, az = Math.round(R.z / 200) * 200; for (const m of beweglich) { m.count = 0; m.position.set(ax, 0, az); }
-    for (const Q of spiele) Q.takt(dt, R); for (const p of [...spiele.flatMap(Q => Q.teile || [Q]), ...Schule.baelle.map(ball => ({ ball }))]) { if (p.ball && p.ball.y > -1) { const b = p.ball, i = setzen(baelle, b.x, H(b.x, b.z) + .05 + b.r + b.y, b.z, 0, Math.atan2(b.vx || 0, -(b.vz || 0)) * -1, 0, b.r); if (i >= 0) { const w = -(b.dreh || 0); Mx.fromArray(baelle.instanceMatrix.array, i * 16).multiply(new THREE.Matrix4().makeRotationX(w % 6.283)).toArray(baelle.instanceMatrix.array, i * 16); baelle.geometry.attributes.iF.array.set(b.f, i * 3); } } }
+    for (const Q of spiele) Q.takt(dt, R); for (const p of [...spiele.flatMap(Q => Q.teile || [Q]), ...Schule.baelle.map(ball => ({ ball }))]) { if (p.ball && p.ball.y > -1) { const b = p.ball, i = setzen(baelle, b.x, (b.boden || H(b.x, b.z)) + .05 + b.r + b.y, b.z, 0, Math.atan2(b.vx || 0, -(b.vz || 0)) * -1, 0, b.r); if (i >= 0) { const w = -(b.dreh || 0); Mx.fromArray(baelle.instanceMatrix.array, i * 16).multiply(new THREE.Matrix4().makeRotationX(w % 6.283)).toArray(baelle.instanceMatrix.array, i * 16); baelle.geometry.attributes.iF.array.set(b.f, i * 3); } } }
     for (const W of leute) { if (W.stock) { const s = Math.sin(W.kurs), c = -Math.cos(W.kurs); setzen(stoecke, W.x + s * .22 - c * .24, W.y + .95 * W.gr, W.z + c * .22 + s * .24, .42 + Math.sin(W.ph) * W.weite * .1, -W.kurs, .12, W.gr); } if (W.schlaeger) { const s = Math.sin(W.kurs), c = -Math.cos(W.kurs), h = W.hieb || 0, u = .30, v = .22 + h * .15; setzen(schlaeger, W.x + s * v - c * u, W.y + (.92 + h * .28) * W.gr, W.z + c * v + s * u, -.9 + h * .7, -W.kurs, -.5, 1); } }
     for (const T of kacheln.values()) { if (T.sportnetz) T.sportnetz.visible = abstand(T, R.x, R.z) < (FERN ? 150 : 260); if (!T.fertig || !T.geraete || !T.geraete.length || abstand(T, R.x, R.z) > 130) continue; for (const g of T.geraete) { if (g.art !== 1 && g.art !== 7 && g.art !== 4 || Math.hypot(g.x - R.x, g.z - R.z) > (g.art === 4 ? 90 : 130)) continue; if (g.art === 4) { setzen(sitze.wippe, g.x, g.y + .48, g.z, 0, -g.a, g.kipp ?? .17); continue; } for (const [u] of SITZ[g.art]) { const a = g.phase ? g.phase[u] || 0 : 0; setzen(g.art === 1 ? sitze.schaukel : sitze.nest, g.x + Math.cos(g.a) * u, g.y + 2.33, g.z + Math.sin(g.a) * u, -a, -g.a, 0); } } }
     for (const m of beweglich) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; } baelle.geometry.attributes.iF.needsUpdate = true;
   }
-  return { laden, lesen, malen, besetzt, feld, bauen, zusammen, bild, get leute() { return leute; }, get spiele() { return spiele; }, los, lauf, steh, ton };
+  return { laden, lesen, malen, besetzt, feld, bauen, zusammen, bild, HALLEN, get leute() { return leute; }, get spiele() { return spiele; }, los, lauf, steh, ton };
 })();

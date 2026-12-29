@@ -651,7 +651,7 @@ const Wahrzeichen = (() => {
   }
 
   // wand, dach, mass: Stoff der amtlichen Wände und Dächer; fenster: gewöhnliche Fenster auf den Wänden; ersetzt: das amtliche Haus gar nicht zeichnen. x, z: Mitte der Schauseite; kurs: wohin sie schaut; im: Punkt im Umriss des amtlichen Hauses, das ersetzt wird
-  const DOPPELT = [[-2591, 787], [191.3, -47.5], [-2772.4, 661], [-3695.4, 586.2], [-2293.5, 1582]];
+  const DOPPELT = [[-2591, 787], [191.3, -47.5], [-2772.4, 661], [-3695.4, 586.2], [-2293.5, 1582], [-3054, 3317]];
   const LISTE = [
     { n: 'Gnadenkirche', x: -24.7, z: 33.8, kurs: Math.PI / 2 + .1303, im: [-44, 32], ersetzt: true, bau: gnadenkirche },
     { n: 'Petrikirche', x: -2878.2, z: 691.6, kurs: Math.atan2(.37, -.93), im: [-2862, 685], wand: [E.kopfstein, hell('#e6cdaa', 1.5)], mass: .42, dach: hell('#4d4a4c', 2.6), bau: petrikirche },
