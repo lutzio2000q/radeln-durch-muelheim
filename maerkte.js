@@ -17,7 +17,7 @@ const Maerkte = (() => {
     g.fillStyle = 'rgba(190,208,216,.16)'; for (let k = 0; k < 7; k++) { const x = 60 + k * 150; g.beginPath(); g.moveTo(x + 60, y); g.lineTo(x + 105, y); g.lineTo(x + 5, y + h); g.lineTo(x - 40, y + h); g.fill(); }
     g.fillStyle = '#d9dcda'; g.fillRect(0, y, 1024, 9); g.fillRect(0, y + h - 12, 1024, 12); g.fillRect(0, y + 58, 1024, 6); for (let k = 0; k <= 12; k++) if (Math.abs(k * 85.3 - 512) > 90 || k === 6) g.fillRect(k * 85.3 - 3.5, y, 7, h); for (const x of [400, 616]) g.fillRect(x, y, 9, h);
     g.fillStyle = 'rgba(255,255,255,.85)'; for (const x of [424, 528]) for (let k = 0; k < 6; k++) g.fillRect(x + k * 14, y + 142, 8, 5); g.fillStyle = '#2f8a4e'; g.fillRect(480, y + 66, 65, 20); g.fillStyle = '#fff'; g.font = '700 14px Overpass,sans-serif'; g.fillText('Eingang', 512, y + 77);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+    const t = einmal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
   }
   const bild = () => stoff ||= pbr({ map: tafel(), roughness: .35, emissive: '#fff', emissiveIntensity: 1 }, s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance=texture2D(map,vMapUv).rgb*(.02+uNacht*.75);'); }, 'maerkte');
 

@@ -10,7 +10,7 @@ const Tanken = (() => {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); g.textBaseline = 'middle';
     NAMEN.forEach((n, i) => { const [a, b, s] = MARKE[n], x = i % 4 * 256, y = (i / 4 | 0) * 96; g.fillStyle = a; g.fillRect(x, y, 256, 96); g.fillStyle = b; g.fillRect(x, y + 82, 256, 14); g.fillStyle = s; g.font = '800 58px Overpass,sans-serif'; g.textAlign = 'center'; g.fillText(n, x + 128, y + 46, 236); g.fillStyle = a; g.fillRect(528 + i * 44, 300, 40, 157); g.fillStyle = b; g.fillRect(528 + i * 44, 457, 40, 37); });
     [[1.699, 1.639, 1.579], [1.729, 1.669, 1.599], [1.689, 1.629, 1.569], [1.719, 1.659, 1.609]].forEach((p, i) => { const x = i * 128; g.fillStyle = '#eceeec'; g.fillRect(x, 288, 128, 224); ['Super', 'Super E10', 'Diesel'].forEach((s, k) => { const y = 294 + k * 73; g.fillStyle = '#23272b'; g.font = '700 17px Overpass,sans-serif'; g.textAlign = 'left'; g.fillText(s, x + 8, y + 11); g.fillStyle = '#121416'; g.fillRect(x + 7, y + 22, 114, 44); g.fillStyle = '#ffd9a0'; g.font = '700 40px Overpass,sans-serif'; g.textAlign = 'right'; g.fillText(p[k].toFixed(2).replace('.', ','), x + 101, y + 47); g.font = '700 21px Overpass,sans-serif'; g.fillText('9', x + 116, y + 36); }); });
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+    const t = einmal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
   }
   const bild = () => stoff ||= pbr({ map: tafel(), roughness: .5, emissive: '#fff', emissiveIntensity: 1 }, s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance=texture2D(map,vMapUv).rgb*(.02+uNacht*.6);'); }, 'tanken');
 

@@ -26,7 +26,7 @@ const Buedchen = (() => {
     { const [x, y] = TAFEL.zeitung; g.fillStyle = '#efece4'; g.fillRect(x, y, 128, 120); g.fillStyle = '#17191c'; g.font = '700 20px Georgia,serif'; g.fillText('Ruhrblatt', x + 64, y + 16); g.fillStyle = '#8f9499'; g.fillRect(x + 10, y + 32, 62, 42); g.fillStyle = '#5a5e62'; for (let i = 0; i < 9; i++) { g.fillRect(x + 80, y + 34 + i * 9, 38 - i % 3 * 5, 3); if (i < 4) g.fillRect(x + 10, y + 82 + i * 9, 60 - i % 2 * 9, 3); } }
     { const [x, y] = TAFEL.eiskarte; g.fillStyle = '#e9f4fb'; g.fillRect(x, y, 96, 120); g.fillStyle = '#c12f5a'; g.font = '700 18px Overpass,sans-serif'; g.fillText('Eis', x + 48, y + 14); ['#4a2a1a', '#e8798f', '#f2b705', '#35a04c', '#f3e2ae', '#8a4fd0'].forEach((f, i) => { const u = x + 18 + i % 3 * 30, v = y + 32 + (i / 3 | 0) * 46; g.fillStyle = f; g.beginPath(); g.roundRect(u - 8, v, 16, 26, 7); g.fill(); g.fillStyle = '#d9b77f'; g.fillRect(u - 2, v + 26, 4, 10); }); }
     { const [x, y] = TAFEL.eisbecher; g.fillStyle = '#2a2320'; g.fillRect(x, y, 288, 120); g.fillStyle = '#f3e2ae'; g.font = '600 15px Georgia,serif'; g.textAlign = 'left'; SORTEN.slice(0, 10).forEach(([n], i) => g.fillText(n, x + 14 + (i / 5 | 0) * 140, y + 18 + i % 5 * 21)); }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+    const t = einmal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
   }
   const bild2 = () => stoff ||= pbr({ map: tafel(), roughness: .55, emissive: '#fff', emissiveIntensity: 1, side: THREE.DoubleSide }, s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance=texture2D(map,vMapUv).rgb*(.05+uNacht*.55);'); }, 'buedchen');
 

@@ -14,12 +14,22 @@ let stufe = merk.lies('radgrafik'); if (!STUFEN[stufe]) { // ohne eigene Wahl na
   stufe = FERN ? 'niedrig' : /Intel|UHD|Iris|Vega \d|SwiftShader|llvmpipe|Basic Render/i.test(karte) && !/Arc/i.test(karte) ? 'mittel' : 'hoch';
 }
 const Q = { ...STUFEN[stufe] };
+if (HANDY) { Q.tex = Q.boden = 512; Q.karte = Math.min(Q.karte, 1536); Q.msaa = Math.min(Q.msaa, 2); Q.sicht = Math.min(Q.sicht, 600); } // auch bei höherer Wahl: ein Telefon beendet die Seite, wenn ihr Speicher zu groß wird
+if (FERN) { // Wurde das Spiel zuletzt mittendrin beendet, war der Speicher zu knapp: eine Woche lang sparsamer
+  if (merk.lies('radlauf')) merk.setz('radabbruch', Date.now()); const da = an => merk.setz('radlauf', an ? 1 : ''); da(!document.hidden); document.addEventListener('visibilitychange', () => da(!document.hidden)); addEventListener('pagehide', () => da(false));
+  if (Date.now() - merk.lies('radabbruch') < 6048e5) for (const [k, v] of Object.entries({ sicht: 330, punkte: 1.1, karte: 1024, msaa: 0, boden: 512 })) Q[k] = Math.min(Q[k], v);
+}
 
 const holen = async n => { const r = await fetch('daten/' + n); if (!r.ok) throw Error(n + ' ' + r.status); return r.json(); };
 const fortschritt = { alle: 0, da: 0 };
 const zaehlen = p => { fortschritt.alle++; return p.then(v => { fortschritt.da++; return v; }); };
 const json = u => zaehlen(fetch(u).then(r => { if (!r.ok) throw Error(u); return r.json(); }));
 const foto = u => zaehlen(new Promise((ja, nein) => { const b = new Image(); b.onload = () => ja(b); b.onerror = () => nein(Error(u)); b.src = u; }));
+const handybild = n => foto('bilder/' + (HANDY ? 'klein/' : '') + n); // halb so große Fassung für Telefone (3b_handybilder.py)
+/** Nach dem Hochladen zur Grafikkarte braucht niemand mehr das Bild im Arbeitsspeicher */
+function einmal(t) { t.onUpdate = () => { const { width, height } = t.image; t.image = { width, height }; t.onUpdate = null; }; return t; }
+/** Auf Handy und Tablet auch die Netzdaten; nur für Netze, die später niemand mehr liest oder ändert */
+function sparsam(g) { if (!FERN) return; if (!g.boundingSphere) g.computeBoundingSphere(); for (const a of [...Object.values(g.attributes), g.index]) a?.onUpload(function () { this.array = null; }); }
 function zufall(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function leinwand(w, h, f, lesen) { const c = document.createElement('canvas'); c.width = w; c.height = h; if (f) f(c.getContext('2d', lesen ? { willReadFrequently: true } : undefined), w, h); return c; }
 function auspacken(s, Typ) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Typ(u.buffer); }
@@ -284,7 +294,7 @@ const ZEITEN = [
   { n: 'Regen', b: 'regen', az: 200, hoch: 48, licht: '#dfe7f0', kraft: 1.1, himmel: .95, um: 1.0, bel: .74, nebel: [.44, .49, .55, .0024], hof: [.05, .05, .05], wolken: 0, nacht: .30, nass: 1, boden: [.13, .14, .13], raum: .8, saett: .96 }];
 let zeit = 0, umgebung = null, HI = null; const himmelBilder = {};
 async function tageszeit(n) {
-  const nr = n % ZEITEN.length, z = ZEITEN[nr]; let hell = 1; if (!himmelBilder[z.b]) { const t = new THREE.Texture(await foto(`bilder/himmel_${z.b}.jpg`)); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; himmelBilder[z.b] = t; }
+  const nr = n % ZEITEN.length, z = ZEITEN[nr]; let hell = 1; if (!himmelBilder[z.b]) { const t = einmal(new THREE.Texture(await handybild(`himmel_${z.b}.jpg`))); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; himmelBilder[z.b] = t; }
   zeit = nr; const h = HI[z.b], ho = (z.hoch || h.sonne_hoch) / 57.29578, a = z.az / 57.29578; U.uSonne.value.set(Math.sin(a) * Math.cos(ho), Math.sin(ho), -Math.cos(a) * Math.cos(ho));
   HIM.uBild.value = himmelBilder[z.b]; for (const m of [himmel.material, umSzene.children[0].material]) { m.uniforms.uBild.value = himmelBilder[z.b]; m.uniforms.uDreh.value = (z.az - h.sonne_az) / 360; m.uniforms.uStaerke.value = z.himmel; }
   umSzene.children[0].material.uniforms.uStaerke.value = z.um; HIM.uBodenfarbe.value.setRGB(...z.boden); if (nr === 2) HIM.uBodenfarbe.value.multiplyScalar(.12); HIM.uScheibe.value.set(z.licht).multiplyScalar(nr === 3 ? 0 : nr === 2 ? .02 : 1);

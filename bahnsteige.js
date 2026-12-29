@@ -22,7 +22,7 @@ const Bahnsteige = (() => {
   function blockt(x, z, y) {
     for (const h of HALTE) if (Math.abs(x - h.m[0]) < 60 && Math.abs(z - h.m[1]) < 60) for (const D of h.daecher) { const [ax, az] = D.dach, t = (x - ax) * D.ux + (z - az) * D.uz, q = -(x - ax) * D.uz + (z - az) * D.ux; if (t < 0 || t > D.l || Math.abs(q) > D.b / 2 || Math.abs(y - H(x, z)) > 1.6) continue; for (const [a, c, l, w] of D.fest) if (Math.abs(t - a) < l + .25 && Math.abs(q - c) < w + .25) return true; } return false;
   }
-  function tafel(text) { const c = leinwand(1024, 128, g => { g.fillStyle = '#16337a'; g.fillRect(0, 0, 1024, 128); g.fillStyle = '#fff'; g.font = '600 76px Overpass, "Helvetica Neue", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 512, 68, 984); }), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return pbr({ map: t, roughness: .5 }); }
+  function tafel(text) { const c = leinwand(1024, 128, g => { g.fillStyle = '#16337a'; g.fillRect(0, 0, 1024, 128); g.fillStyle = '#fff'; g.font = '600 76px Overpass, "Helvetica Neue", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 512, 68, 984); }), t = einmal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return pbr({ map: t, roughness: .5 }); }
   function bauen(h) {
     const [mx, mz] = h.m, G = new THREE.Group(), teile = [], schilder = [];
     for (const D of h.daecher) {

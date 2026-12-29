@@ -27,9 +27,15 @@ function H(x, z) {
 }
 
 // ---------- Netz-Sammler: art = (Ebene, Typ, Zusatz, Zusatz), wand = (Länge, Höhe, Stockhöhe, Zufall), quer = (x, z, Rinne)
+/** Zahlenreihe, die beim Anhängen wächst: braucht viel weniger Speicher als ein Array und lässt sich direkt hochladen */
+class Reihe {
+  constructor(Typ) { this.f = new Typ(96); this.length = 0; }
+  push() { const m = arguments.length; let n = this.length, f = this.f; if (n + m > f.length) { f = new f.constructor(Math.max(f.length * 2, n + m)); f.set(this.f); this.f = f; } for (let i = 0; i < m; i++) f[n++] = arguments[i]; this.length = n; }
+  get fertig() { return this.f.slice(0, this.length); }
+}
 class Netz {
-  constructor() { this.p = []; this.n = []; this.c = []; this.u = []; this.a = []; this.w = []; this.q = []; this.i = []; this.art = [0, 0, 0, 0]; this.wand = [0, 0, 0, 0]; this.quer = [1, 0, 0]; }
-  ecke(x, y, z, nx, ny, nz, f, u = x, v = -z) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.c.push(f.r, f.g, f.b); this.u.push(u, v); this.a.push(...this.art); this.w.push(...this.wand); this.q.push(...this.quer); return this.p.length / 3 - 1; }
+  constructor() { for (const k of 'pcuawq') this[k] = new Reihe(Float32Array); this.n = new Reihe(Int8Array); this.i = new Reihe(Uint32Array); this.art = [0, 0, 0, 0]; this.wand = [0, 0, 0, 0]; this.quer = [1, 0, 0]; }
+  ecke(x, y, z, nx, ny, nz, f, u = x, v = -z) { this.p.push(x, y, z); this.n.push(Math.round(nx * 127), Math.round(ny * 127), Math.round(nz * 127)); this.c.push(f.r, f.g, f.b); this.u.push(u, v); this.a.push(...this.art); this.w.push(...this.wand); this.q.push(...this.quer); return this.p.length / 3 - 1; }
   /** Vieleck mit Hinweis, wohin die Außenseite zeigt; ohne uv in Metern entlang der Fläche */
   platte(P, hin, f, uv) {
     const a = P[0], b = P[1], c = P[2], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
@@ -47,9 +53,9 @@ class Netz {
     for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(R[0], R.slice(1))) { const A = al2[a], B = al2[b], C = al2[c], d = (B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x); if (Math.abs(d) < 1e-7) continue; d > 0 ? this.i.push(i0 + a, i0 + b, i0 + c) : this.i.push(i0 + a, i0 + c, i0 + b); }
   }
   mesh(mat, weg) {
-    if (!this.i.length) return null; const g = new THREE.BufferGeometry(), F = (n, a, s) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, s));
-    F('position', this.p, 3); g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(this.n, v => Math.round(v * 127)), 3, true)); F('farbe', this.c, 3); F('uvm', this.u, 2); F('art', this.a, 4); weg ? F('quer', this.q, 3) : F('wand', this.w, 4);
-    g.setIndex(this.i); return new THREE.Mesh(g, mat);
+    if (!this.i.length) return null; const g = new THREE.BufferGeometry(), F = (n, a, s, norm) => g.setAttribute(n, new THREE.BufferAttribute(a.fertig, s, norm));
+    F('position', this.p, 3); F('normal', this.n, 3, true); F('farbe', this.c, 3); F('uvm', this.u, 2); F('art', this.a, 4); weg ? F('quer', this.q, 3) : F('wand', this.w, 4);
+    g.setIndex(new THREE.BufferAttribute(this.p.length > 196605 ? this.i.fertig : Uint16Array.from(this.i.fertig), 1)); sparsam(g); Object.assign(this, new Netz()); /* sonst bleiben die Rohdaten jedes Viertels liegen */ return new THREE.Mesh(g, mat);
   }
 }
 let DACHFARBEN = [[], []]; // aus dem Luftbild: Schrägdächer und Flachdächer
@@ -296,7 +302,7 @@ function* bauen(T, d) {
   const k2 = leinwand(512, 512, g => { rund(g); g.fillStyle = L; g.fillRect(0, 0, 512, 512); flaechenMalen(g, [L, '#f00', L, L, '#00c', L, L, L, '#0f0', L, L, '#00f', L, L], s2, 0); g.strokeStyle = L; haeuserPflastern(g, s2); });
   yield;
   {
-    const tex = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; return t; }, n = K / HR + 1, p = [], no = [], u = [], ix = [], loch = Unten.schneiden(T, X, Z, Trog.schneiden(T, X, Z));
+    const tex = c => { const t = einmal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; return t; }, n = K / HR + 1, p = [], no = [], u = [], ix = [], loch = Unten.schneiden(T, X, Z, Trog.schneiden(T, X, Z));
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const x = X + i * HR, z = Z + j * HR, v = new THREE.Vector3(H(x - 7.5, z) - H(x + 7.5, z), 15, H(x, z - 7.5) - H(x, z + 7.5)).normalize();
       p.push(x, H(x, z), z); no.push(v.x, v.y, v.z); u.push(i / (n - 1), 1 - j / (n - 1));
@@ -314,7 +320,7 @@ function* bauen(T, d) {
   const frei = (stein, haus) => { wg.strokeStyle = wg.fillStyle = L; for (const w of T.wege) { linie(wg, w, ws, 40); wg.lineWidth = (w.b + (istStrasse(w.k) && w.n ? 3.8 : .2) + stein) * ws; wg.stroke(); if (haus > 4 && w.h && w.k !== AUTOBAHN && w.k < BAHN) { wg.lineWidth = (w.b + 10) * ws; for (let i = 1; i < w.p.length; i++) if (Math.max(w.h[i - 1] - H(...w.p[i - 1]), w.h[i] - H(...w.p[i])) > .6) { linie(wg, { p: [w.p[i - 1], w.p[i]] }, ws, 40); wg.stroke(); } } /* keine Kronen im Deck */ } for (const b of d.b) { pfad(wg, umriss(b), ws, 40); wg.fill(); wg.lineWidth = haus * ws; wg.stroke(); } };
   rund(wg); wg.fillStyle = L; wg.fillRect(0, 0, WN, WN); flaechenMalen(wg, ['#0f0', L, L, '#f00', L, '#0f0', L, L, L, L, '#0ff', L, '#00f', L], ws, 40); frei(3, 5); Baeche.malen(wg, T, L, ws, X, Z, 40, 1.4); const gruen = wg.getImageData(0, 0, WN, WN).data; yield;
   wg.fillStyle = '#707070'; wg.fillRect(0, 0, WN, WN); flaechenMalen(wg, ['#6a6a6a', '#1c1c1c', '#c0c0c0', '#2c2c2c', '#242424', '#707070', '#484848', L, L, L, '#a0a0a0', L, '#3c3c3c', L], ws, 40); Sport.malen(wg, T, L, ws, X, Z, 40); Golf.malen(wg, T, L, ws, 40); Gaerten.malen(wg, T, L, ws, X, Z, 40, 'wiese'); Baeche.wuchs(wg, T, ws, X, Z, 40); frei(.4, 3.4); Trog.malen(wg, T, L, ws, X, Z, 40); Unten.malen(wg, L, ws, X, Z, 40); Gleisbett.malen(wg, T, L, ws, X, Z, 40);
-  { const q = wg.getImageData(0, 0, WN, WN).data, W = T.wuchs = new Uint8Array(WN * WN); T.wuchsN = WN; for (let i = 0; i < W.length; i++) W[i] = q[i * 4]; }
+  { const q = wg.getImageData(0, 0, WN, WN).data, W = T.wuchs = new Uint8Array(WN * WN); T.wuchsN = WN; for (let i = 0; i < W.length; i++) W[i] = q[i * 4]; wc.width = wc.height = 0; }
   yield;
 
   // Karte für Zusammenstöße: Rot = Hindernis, Grün = Wasser, Blau = befestigt (halb) oder Weg (voll), mit 40 m Rand
@@ -334,7 +340,7 @@ function* bauen(T, d) {
   mg.strokeStyle = '#00f'; for (const w of [...T.wege, ...rand9]) if (!w.h && !(w.k >= BAHN)) { linie(mg, w, ms, 40); mg.lineWidth = Math.max(1.8, w.b) * ms; mg.stroke(); }
   if (d.u) { mg.fillStyle = '#00f'; for (let i = 0; i < d.u.length; i += 8) { mg.beginPath(); for (let j = 0; j < 8; j += 2) mg.lineTo((d.u[i + j] / 20 + 40) * ms, (d.u[i + j + 1] / 20 + 40) * ms); mg.fill(); } }
   if (d.i) { mg.fillStyle = '#00f'; for (const [x, z, ri, ra] of d.i) { mg.beginPath(); mg.arc((x / 20 + 40) * ms, (z / 20 + 40) * ms, ra / 10 * ms, 0, 7); if (ri) mg.arc((x / 20 + 40) * ms, (z / 20 + 40) * ms, ri / 10 * ms, 0, 7); mg.fill('evenodd'); } } // auf Kreiseln stehen weder Bäume noch Laternen im Asphalt
-  const M = T.maske = new Uint8Array(MP * MP); T.ms = ms; T.MP = MP; { const q = mg.getImageData(0, 0, MP, MP).data; for (let i = 0; i < M.length; i++) { const b = q[i * 4 + 2]; M[i] = b > 200 ? (b > 240 ? 44 : 12) : /* 8: Weg, 32: ebenerdiger Weg */ (q[i * 4] > 127 ? 1 : 0) | (q[i * 4 + 1] > 127 ? 2 : 0) | (b > 90 ? 4 : 0); } }
+  const M = T.maske = new Uint8Array(MP * MP); T.ms = ms; T.MP = MP; { const q = mg.getImageData(0, 0, MP, MP).data; for (let i = 0; i < M.length; i++) { const b = q[i * 4 + 2]; M[i] = b > 200 ? (b > 240 ? 44 : 12) : /* 8: Weg, 32: ebenerdiger Weg */ (q[i * 4] > 127 ? 1 : 0) | (q[i * 4 + 1] > 127 ? 2 : 0) | (b > 90 ? 4 : 0); } mc.width = mc.height = 0; }
   const stelle = (x, z) => ((z - Z + 40) * ms | 0) * MP + ((x - X + 40) * ms | 0), sperren = (x, z, r2 = .3) => { for (let a = -r2; a <= r2 + .01; a += .5) for (let b = -r2; b <= r2 + .01; b += .5) { const i = stelle(x + a, z + b); if (!(M[i] & 8)) M[i] = 1; } };
   for (const p of Radnetz.inKachel(kx, kz)) sperren(p.x, p.z, .05);
   for (const [x, z] of Wahrzeichen.staemme) if (x > X - 38 && x < X + K + 38 && z > Z - 38 && z < Z + K + 38) sperren(x, z, .05);
@@ -527,7 +533,7 @@ function* bauen(T, d) {
   for (const s of S.slice(0, 6)) for (let i = 0; i < s.length; i += 3) N.i.push(s[i], s[i + 1], s[i + 2]);
   const wm = N.mesh(wegMat, true); if (wm) {
     wm.renderOrder = 2; wm.receiveShadow = true; gr.add(wm);
-    if (S[6].length + S[7].length) { const g = new THREE.BufferGeometry(); g.attributes = wm.geometry.attributes; g.setIndex([...S[6], ...S[7]]); const o = new THREE.Mesh(g, wegMat); o.renderOrder = 2.1; o.receiveShadow = true; gr.add(T.linien = o); } // Linien und Schienen erst nach dem Asphalt aller Kacheln, sonst deckt die Nachbarkachel sie am Rand zu
+    if (S[6].length + S[7].length) { const g = new THREE.BufferGeometry(); g.attributes = wm.geometry.attributes; g.boundingSphere = wm.geometry.boundingSphere; g.setIndex([...S[6], ...S[7]]); sparsam(g); const o = new THREE.Mesh(g, wegMat); o.renderOrder = 2.1; o.receiveShadow = true; gr.add(T.linien = o); } // Linien und Schienen erst nach dem Asphalt aller Kacheln, sonst deckt die Nachbarkachel sie am Rand zu
   }
   const bm = B.mesh(deckMat, true); if (bm) { bm.castShadow = bm.receiveShadow = true; gr.add(bm); }
   yield;
@@ -751,7 +757,7 @@ function weiterbauen(ms, x, z) {
   const ende = performance.now() + ms;
   while (bauliste.length && performance.now() < ende) {
     let T = bauliste[0]; for (const q of bauliste) if (abstand(q, x, z) < abstand(T, x, z)) T = q;
-    if (T.weg || T.bau.next().done) { bauliste.splice(bauliste.indexOf(T), 1); if (!T.weg) { szene.add(T.gruppe); T.gruppe.traverse(o => { o.updateMatrixWorld(); if (o.isMesh) o.matrixAutoUpdate = false; }); kachelStand++; } }
+    if (T.weg || T.bau.next().done) { bauliste.splice(bauliste.indexOf(T), 1); T.bau = null; if (!T.weg) { szene.add(T.gruppe); T.gruppe.traverse(o => { o.updateMatrixWorld(); if (o.isMesh) o.matrixAutoUpdate = false; }); kachelStand++; } }
   }
 }
 const fertigUm = (x, z, r) => { for (const T of kacheln.values()) if (!T.fertig && abstand(T, x, z) < r) return false; return !!kachelBei(x, z); };

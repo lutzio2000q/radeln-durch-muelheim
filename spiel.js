@@ -25,13 +25,13 @@ function ferne(ueb) {
   for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const x = HX + Math.min(i * f, HN - 1) * HR, z = HZ + Math.min(j * f, HM - 1) * HR; p.push(x, H(x, z) - 3, z); u.push((x - HX) / b, 1 - (z - HZ) / h); if (i && j) { const D = j * (n + 1) + i, C = D - 1, B = D - n - 1, A = B - 1; ix.push(A, C, B, B, C, D); } }
   const tr = [...(ueb.find(e => e[0] === 'troege')?.[1] || []), ...Unten.kaesten()], w = f * HR; for (let t = 0; t < tr.length; t += 4) for (let j = Math.floor((tr[t + 1] - HZ) / w); j <= Math.ceil((tr[t + 3] - HZ) / w); j++) for (let i = Math.floor((tr[t] - HX) / w); i <= Math.ceil((tr[t + 2] - HX) / w); i++) { const k = (j * (n + 1) + i) * 3; if (p[k + 1] != null) p[k + 1] = H(p[k], p[k + 2]) - 11; } // unter den Gleiströgen tiefer, sonst schaute es darin heraus
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals();
-  const c = leinwand(2048, 2048, k => {
-    const N = 2048, zug = p => { k.beginPath(); for (let i = 0; i < p.length; i += 2) k[i ? 'lineTo' : 'moveTo']((p[i] - HX) / b * N, (p[i + 1] - HZ) / h * N); }; k.lineCap = k.lineJoin = 'round';
+  const N = HANDY ? 1024 : 2048, c = leinwand(N, N, k => {
+    const zug = p => { k.beginPath(); for (let i = 0; i < p.length; i += 2) k[i ? 'lineTo' : 'moveTo']((p[i] - HX) / b * N, (p[i + 1] - HZ) / h * N); }; k.lineCap = k.lineJoin = 'round';
     k.fillStyle = '#4c6227'; k.fillRect(0, 0, N, N); const r = zufall(5); for (let i = 0; i < 5000; i++) { k.fillStyle = ['#566a2c40', '#43582340', '#6b6a3a30', '#3d512040'][r() * 4 | 0]; k.beginPath(); k.ellipse(r() * N, r() * N, 5 + r() * 26, 5 + r() * 18, r() * 3, 0, 7); k.fill(); }
     const strich = (a, f, w) => { k.strokeStyle = f; k.lineWidth = w; for (const e of ueb) if (e[0] === a) { zug(e[1]); k.stroke(); } }, mal = (a, f) => { k.fillStyle = f; for (const e of ueb) if (e[0] === a) { zug(e[1]); k.fill(); } };
     strich('wohn', '#7d705f', 9); strich('wohn', '#53632f', 4); mal('wald', '#2f4319'); mal('wasser', '#2b3a33'); strich('strasse', '#4d4f50', 2.5); strich('autobahn', '#55585a', 4);
   });
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const t = einmal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   const nah = { value: SICHT * .8 }, mat = pbr({ map: t, roughness: .95 }, s => { s.uniforms.uSicht = nah; s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uSicht;void main() {').replace('#include <map_fragment>', 'if(distance(vWelt.xz,uRad.xz)<uSicht)discard;\n#include <map_fragment>\ndiffuseColor.rgb*=mix(.75,1.2,fbm(vWelt.xz*.02));\n{float gr=smoothstep(.0,.05,diffuseColor.g-max(diffuseColor.r,diffuseColor.b)),wa=smoothstep(.0,.06,diffuseColor.b-diffuseColor.g);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*mix(vec3(1.),vec3(1.5,.95,.65),max(uJahr.x,uJahr.y*.7)),gr);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.545,.60,.68)*mix(1.,.55,gr*fbm(vWelt.xz*.05)),uJahr.w*.9*(1.-wa));}'); }, 'ferne');
   const M = new THREE.Mesh(g, mat); M.frustumCulled = false; M.name = 'ferne'; M.userData.sicht = nah; szene.add(M);
 }
@@ -45,7 +45,7 @@ function schildBild(n) {
   if (!schildTex.has(n)) {
     if (schildTex.size > 90) { const [k, v] = schildTex.entries().next().value; schildTex.delete(k); v.map.dispose(); v.dispose(); }
     const c = leinwand(512, 80, g => { g.fillStyle = '#0b4a9c'; g.fillRect(0, 0, 512, 80); g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeRect(5, 5, 502, 70); g.fillStyle = '#fff'; g.font = '600 46px Overpass,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 256, 44, 474); });
-    const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; schildTex.set(n, pbr({ map: t, roughness: .35 }, null, 'schild'));
+    const t = einmal(new THREE.CanvasTexture(c)); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; schildTex.set(n, pbr({ map: t, roughness: .35 }, null, 'schild'));
   } const m = schildTex.get(n); schildTex.delete(n); schildTex.set(n, m); return m;
 }
 for (let i = 0; i < 16; i++) {
@@ -64,7 +64,7 @@ function ladenBild(l) {
   const s = l.n + '|' + l.b; if (!ladenTex.has(s)) {
     if (ladenTex.size > 70) { const [k, v] = ladenTex.entries().next().value; ladenTex.delete(k); v.map.dispose(); v.dispose(); }
     let q = 0; for (const c of l.n) q = q * 31 + c.charCodeAt(0) | 0; const [grund, schrift] = l.art === 'pharmacy' ? ['#ffffff', '#c8102e'] : LT[Math.abs(q) % LT.length], w = Math.min(1024, Math.round(l.b / .62 * 96)), art = ['800 58px Overpass,sans-serif', '600 56px Georgia,serif', '600 60px Overpass,sans-serif', 'italic 600 56px Georgia,serif'][Math.abs(q >> 4) % 4];
-    const c = leinwand(w, 96, g => { g.fillStyle = grund; g.fillRect(0, 0, w, 96); g.fillStyle = schrift; g.font = art; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(l.n, w / 2, 52, w - 40); }), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const c = leinwand(w, 96, g => { g.fillStyle = grund; g.fillRect(0, 0, w, 96); g.fillStyle = schrift; g.font = art; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(l.n, w / 2, 52, w - 40); }), t = einmal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     ladenTex.set(s, pbr({ map: t, roughness: .3, emissive: '#fff', emissiveMap: t, emissiveIntensity: 1 }, s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance=texture2D(map,vMapUv).rgb*(.02+uNacht*.8);'); }, 'laden'));
   } const m = ladenTex.get(s); ladenTex.delete(s); ladenTex.set(s, m); return m;
 }
@@ -72,7 +72,7 @@ function ladenBild(l) {
 // Hausnummern neben den Haustüren: ein Netz für die nächsten Schilder, Ziffern aus einer Tafel
 const NR = 48, nrNetz = (() => {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#0b4a9c'; g.fillRect(0, 0, 1024, 128); g.fillStyle = '#fff'; g.font = '700 100px Overpass, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; [...'0123456789abcdef'].forEach((s, i) => g.fillText(s, i * 64 + 32, 70));
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const o = new THREE.BufferGeometry(), n = NR * 6; for (const [k, m] of [['position', 3], ['normal', 3], ['uv', 2]]) o.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * 4 * m), m).setUsage(THREE.DynamicDrawUsage));
+  const t = einmal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const o = new THREE.BufferGeometry(), n = NR * 6; for (const [k, m] of [['position', 3], ['normal', 3], ['uv', 2]]) o.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * 4 * m), m).setUsage(THREE.DynamicDrawUsage));
   const ix = []; for (let i = 0; i < n; i++) ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); o.setIndex(ix); const m = new THREE.Mesh(o, pbr({ map: t, roughness: .4, side: THREE.DoubleSide })); m.frustumCulled = false; szene.add(m); return m;
 })(); let nrStand = '';
 function nummernSetzen() {
@@ -273,6 +273,8 @@ addEventListener('resize', () => !$('plan').hidden && planZeichnen());
 
 // ---------- Ablauf
 const stand = () => ({ x: +R.x.toFixed(1), z: +R.z.toFixed(1), kurs: +R.kurs.toFixed(3), weg: Math.round(R.weg), zeit, h: R.deck ? +R.y.toFixed(1) : null });
+// Nimmt das Gerät dem Spiel die Grafikkarte weg, neu laden statt stehen bleiben (höchstens einmal je Minute)
+bild.domElement.addEventListener('webglcontextlost', () => { merken(); if (Date.now() - merk.lies('radneustart') > 6e4) { merk.setz('radneustart', Date.now()); location.reload(); } });
 const merken = () => { if (Aufzug.fahrt || Fahrgast.dabei) return; try { localStorage.setItem('radmuelheim', JSON.stringify({ ...stand(), s: strasse })); } catch {} };
 function los() { faehrt = true; Klang.wecken(); Menue.zu(); $('hud').hidden = false; kamPos = null; kamKurs = R.kurs; }
 /** Fahrt unterbrechen und das Menü zeigen */

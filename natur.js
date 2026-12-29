@@ -99,8 +99,8 @@ function autoForm(d, fern, nr) {
 }
 let blattTex, fernU, grasU;
 async function naturLaden() {
-  const tex = (b, srgb, art = 8) => { const t = new THREE.Texture(b); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = art; t.needsUpdate = true; return t; };
-  const [B, M, auto, maske, ff, fn, ...zw] = await Promise.all([json('bilder/baeume.json'), json('bilder/modelle.json'), ...['auto.jpg', 'auto_maske.png', 'fern_farbe.webp', 'fern_normale.webp', 'zweig_linde.png', 'zweig_eiche.png', 'zweig_birke.png', 'zweig_kiefer.png'].map(n => foto('bilder/' + n))]);
+  const tex = (b, srgb, art = 8) => { const t = einmal(new THREE.Texture(b)); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = art; t.needsUpdate = true; return t; };
+  const [B, M, auto, maske, ff, fn, ...zw] = await Promise.all([json('bilder/baeume.json'), json('bilder/modelle.json'), ...['auto.jpg', 'auto_maske.png', 'fern_farbe.webp', 'fern_normale.webp', 'zweig_linde.png', 'zweig_eiche.png', 'zweig_birke.png', 'zweig_kiefer.png'].map(n => /maske|normale/.test(n) ? handybild(n) : foto('bilder/' + n))]);
   BAUM = B; MOD = M; blattTex = zw.map(b => tex(b, true, 4)); const A2C = Q.msaa > 0;
 
   // Nahe Bäume

@@ -28,7 +28,7 @@ const Autobahn = (() => {
     if (art === 0) { text('Ausfahrt', 20, 58, 46, 220); text(nr, 20, 116, 40); g.lineWidth = 15; g.beginPath(); g.moveTo(222, 128); g.lineTo(286, 64); g.stroke(); g.beginPath(); g.moveTo(298, 46); g.lineTo(250, 54); g.lineTo(290, 96); g.fill(); }
     else if (art === 1) { g.lineWidth = 9; g.beginPath(); g.moveTo(44, 118); g.lineTo(44, 40); g.moveTo(44, 92); g.quadraticCurveTo(46, 70, 80, 48); g.stroke(); text(nr, 112, 82, 62); text(name, 34, 172, 62, B - 68); text(weit + ' m', 34, 246, 50); }
     else { g.lineWidth = 11; for (const w of [-1, 1]) { g.beginPath(); g.moveTo(128 + w * 26, 34); g.lineTo(128 + w * 74, 222); g.moveTo(128 + w * 11, 34); g.lineTo(128 + w * 20, 222); g.stroke(); } g.lineWidth = 15; g.beginPath(); g.moveTo(40, 100); g.lineTo(216, 100); g.stroke(); }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = { m: pbr({ map: t, roughness: .5 }), b: [2.4, 4, 1.2][art], h: [1.2, 2.5, 1.2][art] }; bilder.set(s, m); return m;
+    const t = einmal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = { m: pbr({ map: t, roughness: .5 }), b: [2.4, 4, 1.2][art], h: [1.2, 2.5, 1.2][art] }; bilder.set(s, m); return m;
   }
   /** Tafel der Schilderbrücke: Autobahn und Ziel, auf der zweiten die nächste Ausfahrt */
   function grosse(ref, ziel, nr) {
@@ -36,7 +36,7 @@ const Autobahn = (() => {
     const c = document.createElement('canvas'); c.width = 384; c.height = 256; const g = c.getContext('2d'), text = (t, x, y, p, m) => { g.font = `700 ${p}px Overpass,sans-serif`; g.fillText(t, x, y, m); }; g.fillStyle = '#fff'; g.fillRect(0, 0, 384, 256); g.fillStyle = '#0a4f9e'; g.beginPath(); g.roundRect(6, 6, 372, 244, 14); g.fill(); g.fillStyle = g.strokeStyle = '#fff'; g.textBaseline = 'middle';
     if (nr) { text(nr, 28, 54, 46); text(ziel, 28, 122, 58, 328); } else { g.lineWidth = 4; g.beginPath(); g.roundRect(26, 24, 118, 56, 10); g.stroke(); text(ref, 38, 55, 42, 96); text(ziel, 28, 122, 58, 328); }
     g.lineWidth = 11; g.save(); g.translate(192, 206); g.rotate(nr ? .8 : 0); g.beginPath(); g.moveTo(0, 32); g.lineTo(0, -14); g.stroke(); g.beginPath(); g.moveTo(0, -38); g.lineTo(-20, -8); g.lineTo(20, -8); g.fill(); g.restore();
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = pbr({ map: t, roughness: .5 }); bilder.set(s, m); return m;
+    const t = einmal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = pbr({ map: t, roughness: .5 }); bilder.set(s, m); return m;
   }
   const kasten = new THREE.BoxGeometry(1, 1, 1), flaeche = new THREE.PlaneGeometry(3.9, 2.6);
   /** Schilderbrücke über einer Fahrbahn: zwei Pfosten, Fachwerkträger und blaue Tafeln über den Spuren */
