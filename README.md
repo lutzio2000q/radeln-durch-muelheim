@@ -15,16 +15,20 @@ Los geht es auf dem Heißener Marktplatz. Von dort fährst du, wohin du willst: 
 - **Müllabfuhr und Paketboten:** Werktags stehen Tonnen am Straßenrand, ein Müllwagen holt sie ab, Boten bringen Pakete an die Tür.
 - **Tiere:** Katzen in den Wohnstraßen lassen sich streicheln, im Wald leben Rehe, Füchse und Eichhörnchen, im Witthausbusch Damwild, Ziegen, Schafe und Hühner.
 - **Sport und Spiel:** Auf Fußball- und Tennisplätzen wird gespielt, auf den Spielplätzen geschaukelt und gerutscht.
+- **Schulen:** An 36 Schulen kommen Kinder mit Ranzen über die Gehwege. Nach dem Gong gehen sie hinein, in der Pause wird auf dem Hof Fangen, Ball und Seilspringen gespielt, danach geht es nach Hause.
 - **Büdchen und Eisdielen:** Anhalten und eine gemischte Tüte oder ein Eis für unterwegs mitnehmen (Taste E oder Knopf).
 - **Kleingärten:** 70 Anlagen mit Lauben, Beeten, Hecken und Leuten, die gießen, hacken oder grillen.
 - **Bekannte Gebäude:** Wasserbahnhof, Schloß Broich, Rathaus, Alte Post, Ringlokschuppen, Bismarckturm, die Villa Josef Thyssen, die Wasserkraftwerke Kahlenberg und Raffelberg und viele Kirchen, nach Fotos auf den amtlichen Umrissen nachgebaut.
+- **Große Gebäude:** Die Hochhäuser am Hans-Böckler-Platz mit ihren umlaufenden Balkonen, die Hochschule Ruhr West mit den roten Lamellen und das Evangelische Krankenhaus.
+- **Rennbahn Raffelberg und Weiden:** Rennpferde trainieren auf der Sandbahn, die Tribünen und das Haus stehen wie auf Fotos. An der Ruhr grasen Pferde und Kühe.
 - **Am Wasser:** Stege an der Ruhr und am Entenfang, der Yachthafen mit Booten, Kranbahnen im Rhein-Ruhr-Hafen und der Schwimmanleger an der Ruhrpromenade, auf den du mit dem Rad rollen kannst.
 - **Golfplätze und Strommasten:** Bahnen, Grüns, Bunker und Fahnen der Golfplätze, dazu die Hochspannungsleitungen mit ihren Masten.
 - **Straßenbild:** Brunnen, Litfaßsäulen, Container, Ortsschilder, Freibäder, Campingplätze und Gedenksteine für alte Zechenschächte stehen dort, wo sie auch in Wirklichkeit sind. Autos halten sich an das erlaubte Tempo.
 - **Bus und Bahn nach Fahrplan:** Sie fahren zur echten Uhrzeit. An der Haltestelle siehst du die nächsten Abfahrten. Du musst aber nicht warten: Bus, Straßenbahn und Zug kannst du dort jederzeit rufen, auch nachts, und dann mitfahren. Mit den Regionalzügen geht es bis zur Stadtgrenze.
 - **Feuerwehr, Rettungsdienst und Polizei:** Meist fahren sie normal mit. Ab und zu gibt es einen Einsatz mit Blaulicht und Martinshorn, dann machen die Autos Platz und die Mannschaft läuft zur Haustür. An den echten Wachen stehen Wagen bereit.
 - **U18:** Neun Haltestellen kannst du mit dem Rad betreten, über Treppen, Rolltreppen oder den Aufzug: Rhein-Ruhr-Zentrum, Rosendeller Straße, Eichbaum, Heißen Kirche, Mühlenfeld, Christianstraße, Gracht, Von-Bock-Straße und Hauptbahnhof. Im Hauptbahnhof halten auch die Straßenbahnen, und ein Tunnel führt weiter zu den Zügen. Am Bahnsteig rufst du die Bahn jederzeit herbei, oder du wählst im Hauptmenü „U 18“ und fährst sofort mit.
-- **Autobahn:** Lärmschutzwände und Leitplanken stehen dort, wo OpenStreetMap sie verzeichnet, dazu blaue Schilder mit den echten Ausfahrten.
+- **Selbst fahren:** In der U 18 und in der Straßenbahn kannst du in den Führerstand wechseln (Taste U oder Knopf). Du gibst Strom, bremst und hältst an der Tafel „H“; dann gehen die Türen auf. Zu schnell vor einer Kurve? Dann bremst die Bahn selbst.
+- **Autobahn:** Leitplanken, Betonwände und Lärmschutzwände nach heutigen Luftbildern, dazu blaue Schilder mit den echten Ausfahrten, an jeder Auf- und Abfahrt eine Sperrfläche mit weißen Pfeilen.
 - **Aufzug am Radschnellweg:** An der Ruhrbrücke geht es mit dem Rad im Glasaufzug von der Bahnstraße hinauf und wieder hinunter (Taste E oder Knopf).
 - **Luftschiff:** Es startet tagsüber zu jeder vollen Stunde am Flughafen zu einer Runde über die Stadt. Du kannst mitfliegen: jederzeit am Flugplatz einsteigen oder im Hauptmenü „Luftschiff“ wählen. Auf dem Schild oben links steht, über welcher Straße du gerade bist. Mit Treten und Bremsen fliegt es schneller oder langsamer, bis es in der Luft steht.
 - **Radnetz zum Abfahren:** Knotenpunkte, Wegweiser und Themenrouten mit Ansage der Abbiegungen.
@@ -52,7 +56,8 @@ Los geht es auf dem Heißener Marktplatz. Von dort fährst du, wohin du willst: 
 | `B` | klingeln | `T` | zusammen fahren |
 | `M` | Stadtplan | `G` | Grafikstufe |
 | `C` | Kamera wechseln | `F` | Fotomodus |
-| `E` | ein- und aussteigen | `Esc` | anhalten und Menü |
+| `E` | ein- und aussteigen | `U` | Bahn selbst fahren |
+| `Esc` | anhalten und Menü | | |
 
 **Mit dem Gamepad:** linker Stick lenkt, `RT` oder `A` tritt, `LT` oder `B` bremst. Mit `RB` trittst du kräftig, `X` steigt ein und aus, `Y` wechselt die Kamera, `LB` klingelt. Steuerkreuz hoch ändert die Tageszeit, runter öffnet den Fotomodus.
 

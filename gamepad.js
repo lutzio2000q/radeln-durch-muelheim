@@ -12,7 +12,7 @@ const Pad = (() => {
     else if (S.frei()) {
       if (lenk || zustand.lenk) { S.tipp.lenk = lenk; zustand.lenk = !!lenk; } const gas = druck[7] || druck[0], bremse = druck[6] || druck[1], kraft = druck[5];
       if (gas !== zustand.gas) S.tipp.gas = zustand.gas = gas; if (bremse !== zustand.bremse) S.tipp.bremse = zustand.bremse = bremse; if (kraft !== zustand.kraft) { zustand.kraft = kraft; S.tasten[kraft ? 'add' : 'delete']('kraft'); }
-      if (neu(2)) S.tun(); if (neu(3)) S.kamera(); if (neu(4)) S.klingeln(); if (neu(8)) S.plan(); if (neu(9)) S.anhalten(); if (neu(12)) S.licht(); if (neu(13)) Foto.auf();
+      if (neu(2)) S.tun(); if (neu(10)) Mitnahme.uebernehmen(); if (neu(3)) S.kamera(); if (neu(4)) S.klingeln(); if (neu(8)) S.plan(); if (neu(9)) S.anhalten(); if (neu(12)) S.licht(); if (neu(13)) Foto.auf();
     } else { los(); if (neu(1) || neu(8) || neu(9)) S.planZu(); }
     alt = druck;
   }

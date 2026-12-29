@@ -13,8 +13,8 @@ const Mitnahme = (() => {
   const an = (o, a, q) => [o.x + Math.sin(o.kurs) * a + Math.cos(o.kurs) * q, o.z - Math.cos(o.kurs) * a + Math.sin(o.kurs) * q], quer = (o, x, z) => (x - o.x) * Math.cos(o.kurs) + (z - o.z) * Math.sin(o.kurs), laengs = (o, x, z) => (x - o.x) * Math.sin(o.kurs) - (z - o.z) * Math.cos(o.kurs);
   const wagen = {
     platz: () => { const o = lage(V, teil), [x, z] = an(o, o.tuer, .1); return [x, o.y + o.boden, z, o.kurs]; }, mitte: () => { const o = lage(V, V.F ? 0 : 0); return [o.x, o.y + .6, o.z, o.kurs]; },
-    get blick() { return V.F ? [[12, 6.4], [23, 13]] : V.tram ? [[17, 7.5], [32, 17]] : [[24, 9], [42, 20]]; }, bug: () => { const o = lage(V, 0), [x, z] = an(o, o.l / 2 + .25, 0); return [x, o.y + (V.F ? V.klein ? 1.4 : 2.1 : V.tram ? 2.2 : 2.7), z]; }, neig: 1.2, auge: 1.2, tempo: () => V.v,
-    titel: () => [art(L.M) + L.M.linie, L.steht ? kurz(halt(L.hi).n) : L.hi < n() ? 'Nächster Halt: ' + kurz(halt(L.hi).n) : L.M.ziel]
+    get blick() { return V.F ? [[12, 6.4], [23, 13]] : V.tram ? [[17, 7.5], [32, 17]] : [[24, 9], [42, 20]]; }, bug: () => { const o = lage(V, 0), [x, z] = an(o, o.l / 2 + .25, 0); return [x, o.y + (V.F ? V.klein ? 1.4 : 2.1 : V.tram ? 2.2 : 2.7), z]; }, neig: 1.2, auge: 1.2, tempo: () => V.v, get steuert() { return Fuehrerstand.an; },
+    titel: () => Fuehrerstand.an ? Fuehrerstand.titel : [art(L.M) + L.M.linie, L.steht ? kurz(halt(L.hi).n) : L.hi < n() ? 'Nächster Halt: ' + kurz(halt(L.hi).n) : L.M.ziel]
   };
   const grund = (x, z, y) => { const h = Leben.hoehe(x, z, y); return Math.abs(h - y) < 2.5 ? h : H(x, z); };
   /** Wo man neben der Tür steht: auf der Seite mit dem Haltestellenmast, etwa so weit vom Wagen wie er */
@@ -41,7 +41,15 @@ const Mitnahme = (() => {
     for (const v of Verkehr.linien) if (!v.F && v.linie.M.linie === 'U18' && v.linie.steht && v.linie.hi === 0 && !/Essen/.test(v.linie.M.ziel)) { const d = v.teile.map((_, t) => { const o = lage(v, t); return Math.hypot(o.x - R.x, o.z - R.z); }), t = d.indexOf(Math.min(...d)); if (d[t] > 40) continue; holt = null; einsteigen(v, t, R); return true; }
     return false;
   }
-  function weg() { if (L) L.mit = L.gast = false; V = L = null; nacht(false); }
+  function weg() { Fuehrerstand.ab(); if (L) L.mit = L.gast = false; V = L = null; nacht(false); knopf(); }
+  // ---------- Selbst fahren: zweiter Knopf neben dem zum Aussteigen
+  let text = '', tun = null; const uebernehmen = () => { if (tun) tun(); };
+  function knopf(t = '', f = null) { tun = f; if (t === text) return; text = t; const b = document.getElementById('b-fahren'); b.hidden = !t; b.firstElementChild.textContent = t; }
+  /** An der Endstation: derselbe Zug fährt in die andere Richtung zurück */
+  function wenden() {
+    const hier = kurz(halt(L.hi).n), passt = m => m.linie === L.M.linie && m.nr !== L.M.nr && m.ids.length > 2 && kurz(Fahrplan.halte[m.ids[0]][0]) === hier, M = Fahrplan.muster.filter(passt).sort((a, b) => b.ids.length - a.ids.length)[0], v = Verkehr.zuege.find(Z => passt(Z.linie.M) && Z.linie.steht && !Z.linie.hi && !Z.linie.mit) || M && Verkehr.rufen(M, 0, 1); /* steht dort schon ein Zug bereit, nimmt man den */ if (!v) { melde('Das Gegengleis ist gerade belegt, gleich geht es'); return; }
+    L.mit = L.gast = false; V = v; L = v.linie; teil = 0; L.mit = true; L.ab = L.hi; v.v = 0; ansage = -1; Fuehrerstand.nehmen(v); melde('Zurück nach ' + kurz(L.M.ziel));
+  }
   function aussteigen() {
     if (!V || !Fahrgast.sitzt) return; const o = lage(V, teil), tief = (V.F ? V.tief ? 20 : 0 : V.tief) || 0; if (tief > 8 && !Unten.schiene(o.x, o.z)) { const h = halt(L.hi); weg(); spiel.reisen(h.x ?? o.x, h.z ?? o.z, null); return; } // unter der Erde ohne gebaute Station: oben an der Haltestelle weiter
     L.gast = true; const p = draussen(o, L.hi), l = L; Fahrgast.aus(p, o.kurs, () => { l.gast = l.mit = false; if (L === l) weg(); });
@@ -73,8 +81,13 @@ const Mitnahme = (() => {
     for (const [u, o, i] of halte) { for (let z = o; z > Math.max(NAH, u); z -= 5) viereck('rgba(255,250,232,.95)', [B + .6, O - .05, z], [B + 2.2, O - .05, z], [B + 2.2, O - .05, z - 3], [B + .6, O - .05, z - 3].map((v, k) => k === 2 ? Math.max(NAH, v) : v)); const z = Math.max(4.6, o - 14); if (z > 45) continue; const [X, Y] = p(B - .3, 1.75, z), [X2, Y2] = p(B + 2.9, 1.15, z), w = X2 - X, k = Y2 - Y; g.fillStyle = '#0d3b86'; g.fillRect(X, Y, w, k); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = `700 ${k * .52}px Overpass,sans-serif`; g.fillText(kurz(halt(i).n), X + w / 2, Y + k * .54, w * .9); }
   }
 
-  function mitfahrt(dt) {
+  function mitfahrt(dt, zeit, faehrt) {
     if (Fahrgast.dabei !== wagen) return weg(); if (!Fahrgast.sitzt) return; if (L.gast) L.gast = false; const rand = Fahrplan.rand(L.M), letzter = L.hi >= n() - 1 && !rand, h = L.hi >= n() ? 'Stadtgrenze' : kurz(halt(L.hi).n); nacht((V.F ? V.tief ? 20 : 0 : V.tief) > 12); tunnel(dt);
+    if (Fuehrerstand.an) {
+      Fuehrerstand.bild(dt, zeit, faehrt, V.tief > 2 || !!Unten.schiene(V.x, V.z)); if (L.steht) { steckt = 0; Tun.biete('Aussteigen · ' + h, aussteigen); } else { steckt = V.v < .1 ? steckt + dt : 0; if (steckt > 40) Tun.biete('Hier aussteigen', aussteigen); }
+      if (L.steht && L.hi >= n() - 1) knopf('Zurückfahren', wenden); else knopf('Fahrer übernimmt', () => { Fuehrerstand.ab(); melde('Der Fahrer übernimmt wieder'); }); return;
+    }
+    if (Fuehrerstand.darf(V) && L.hi < n()) knopf('Selbst fahren', () => Fuehrerstand.nehmen(V)); else knopf();
     if (L.hi >= n() && !rand) { aussteigen(); return; } // hinter dem letzten Halt auf der Karte
     if (!L.steht && ansage !== L.hi) { ansage = L.hi; melde((letzter ? L.M.weiter ? 'Letzter Halt auf der Karte: ' : 'Endstation: ' : 'Nächster Halt: ') + h); if (Klang.gong) Klang.gong(); }
     if (L.hi >= n()) { if (V.s > L.M.lang - 40 || spiel.vonGrenze(lage(V).x, lage(V).z) > 30) absetzen(); else Tun.biete('Hier aussteigen', absetzen); return; } // Zug auf dem Weg aus der Stadt hinaus
@@ -82,7 +95,7 @@ const Mitnahme = (() => {
     steckt = V.v < .3 ? steckt + dt : 0; if (steckt > 25) Tun.biete('Hier aussteigen', aussteigen); else Tun.biete(wunsch ? 'Hält: ' + h : 'Halten · ' + h, () => { wunsch = !wunsch; if (wunsch) { melde('Wagen hält: ' + h); if (Klang.gong) Klang.gong(); } });
   }
   function bild(dt, R, zeit, faehrt) {
-    if (V) return mitfahrt(dt); if (holt && faehrt && !Fahrgast.dabei && zusteigen(dt, R)) return; tunnel(dt); if (!faehrt || Fahrgast.dabei || Aufzug.fahrt || !Fahrplan.da || Math.abs(R.v) > 5) return; let best = null;
+    if (V) return mitfahrt(dt, zeit, faehrt); if (holt && faehrt && !Fahrgast.dabei && zusteigen(dt, R)) return; tunnel(dt); if (!faehrt || Fahrgast.dabei || Aufzug.fahrt || !Fahrplan.da || Math.abs(R.v) > 5) return; let best = null;
     for (const v of Verkehr.linien) {
       const l = v.linie; if (!l.steht || l.hi >= l.M.bei.length - (Fahrplan.rand(l.M) ? 0 : 1) || v.tief > 2) continue; const zahl = v.F ? 1 : v.teile.length, nah = Fahrplan.mast && Fahrplan.mast.includes(l.M.ids[l.hi]) ? 20 : 6.5; // am richtigen Mast reicht es, dass der Wagen in der Nähe hält
       for (let t = 0; t < zahl; t++) { const o = lage(v, t), q = quer(o, R.x, R.z), a = laengs(o, R.x, R.z), d = Math.hypot(Math.max(0, Math.abs(q) - o.b), Math.max(0, Math.abs(a) - o.l / 2) * (l.M.art === 2 ? .4 : 1)); /* am Zug zählt ein Stück vor und hinter ihm noch mit */ if (d < nah && Math.abs(R.y - o.y) < 2.6 && (!best || d < best[0])) best = [d, v, t]; }
@@ -93,5 +106,5 @@ const Mitnahme = (() => {
     if ((rufTakt -= dt) < 0) { rufTakt = .8; const l = Fahrplan.rufbar(R).filter(a => !Verkehr.kommt(a.M, a.i)), oft = a => gerufen.get(a.k) || 0; wahl = l.reduce((b, a) => !b || oft(a) < oft(b) ? a : b, null); } // wer schon da war, kommt nach den anderen wieder an die Reihe
     if (wahl) { const { M, i, k, a, gleis } = wahl; Tun.biete(`${M.linie} rufen · ${kurz(M.ziel).replace(' Bahnhof', '')}`, () => { const v = Verkehr.herbei(M, i, a), n = art(M) + M.linie; gerufen.set(k, (gerufen.get(k) || 0) + 1); wahl = null; if (v) ruf = { v, i, t: 0 }; melde(v ? `${n} nach ${kurz(M.ziel)} kommt gleich${gleis ? ' auf Gleis ' + gleis : ''}` : 'Hier ist gerade kein Platz, gleich geht es'); }, 6); }
   }
-  return { bild, aussteigen, bahnsteig, abholen, melder: s => { spiel = s; melde = s.melde; }, get wagen() { return V; } };
+  return { bild, aussteigen, bahnsteig, /** für Prüfungen: sofort in diesen Zug */ probe: v => einsteigen(v, 0, spiel.R || window.spiel.R), abholen, uebernehmen, melder: s => { spiel = s; melde = s.melde; Fuehrerstand.melder(s); }, get wagen() { return V; } };
 })();

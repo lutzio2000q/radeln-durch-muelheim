@@ -102,12 +102,25 @@ function band(N, idx, q, l, r, dy, f, art) {
     vor = R;
   }
 }
-/** Autobahn: durchgezogene Randlinien und Leitlinien zwischen den Spuren, 6 m lang alle 18 m. Der Standstreifen liegt rechts; wo eine Auffahrt einmündet, bleiben die Randlinien beider Fahrbahnen weg */
+/** Autobahnspuren: [Zahl, linke Randlinie, rechte Randlinie, Spurbreite], Abstände von der Wegmitte. Der Standstreifen liegt rechts */
+const spuren = w => { const n = w.spuren || Math.max(1, Math.round((w.b - 3) / 3.7)), spur = Math.min(3.75, (w.b - 1.9) / n), li = -w.b / 2 + 1.2; return [n, li, li + n * spur, spur]; };
+/** Lage neben einer Autobahn: [Abstand nach rechts, Höhe, Richtung x, z] oder null, wenn der Punkt nicht daneben liegt */
+function neben(v, x, z) { let best = null, bd = 30; for (let i = 1; i < v.p.length; i++) { const [ax, az] = v.p[i - 1], [bx, bz] = v.p[i], l = Math.hypot(bx - ax, bz - az); if (l < .1) continue; const ux = (bx - ax) / l, uz = (bz - az) / l, t = (x - ax) * ux + (z - az) * uz, q = (z - az) * ux - (x - ax) * uz; if (t > 0 && t < l && Math.abs(q) < bd) { bd = Math.abs(q); best = [q, v.h ? v.h[i - 1] + (v.h[i] - v.h[i - 1]) * t / l : H(x, z), ux, uz]; } } return best; }
+/** Autobahn: durchgezogene Randlinien und Leitlinien zwischen den Spuren, 6 m lang alle 18 m. Wo eine Auffahrt einmündet, bleiben die Randlinien auf den Spuren der anderen Fahrbahn weg; im Keil dazwischen liegt eine Sperrfläche */
 function autobahnLinien(N, idx, w, h, dy, art, wege) {
-  const n = w.spuren || Math.max(1, Math.round((w.b - 3) / 3.7)), li = -h + 1.2, spur = Math.min(3.75, (w.b - 1.9) / n), re = li + n * spur, f = zug(w.p, w.h, 3, w.enden), andere = wege.filter(v => v !== w && v.k === AUTOBAHN);
-  const belegt = (x, z, y) => andere.some(v => { for (let i = 1; i < v.p.length; i++) { const [ax, az] = v.p[i - 1], [bx, bz] = v.p[i], l = Math.hypot(bx - ax, bz - az); if (l < .1) continue; const ux = (bx - ax) / l, uz = (bz - az) / l, t = (x - ax) * ux + (z - az) * uz; if (t > 0 && t < l && Math.abs((x - ax) * uz - (z - az) * ux) < v.b / 2 - .4 && Math.abs((v.h ? v.h[i - 1] : H(ax, az)) - y) < 3) return true; } return false; });
+  const [n, li, re, spur] = spuren(w), f = zug(w.p, w.h, 3, w.enden), andere = wege.filter(v => v !== w && v.k === AUTOBAHN);
+  const belegt = (x, z, y) => andere.some(v => { const q = neben(v, x, z), m = q && spuren(v); return q && Math.abs(q[1] - y) < 3 && q[0] > m[1] && q[0] < m[2] + .22; });
   for (const o of [li, re]) { let s = []; const ab = () => { if (s.length > 1) band(N, idx, s, o - .08, o + .08, dy, WEISS, art); s = []; }; for (const p of f) if (belegt(p.x + p.qx * o, p.z + p.qz * o, p.h ?? H(p.x, p.z))) ab(); else s.push(p); ab(); }
   for (let j = 1; j < n; j++) for (let i = 3; i + 3 < f.length; i += 6) if (f[i + 1].s - f[i].s > 1.5) band(N, idx, f.slice(i, i + 3), li + j * spur - .07, li + j * spur + .07, dy, WEISS, art);
+  const q = andere.length ? zug(w.p, w.h, .8) : f;
+  for (const v of andere) for (const ende of [0, 1]) { // Rampe rechts neben einer Fahrbahn, mit der sie einen Endpunkt teilt
+    const a = w.p[ende ? w.p.length - 1 : 0], b = v.p[ende ? v.p.length - 1 : 0]; const m = spuren(v); if (Math.hypot(a[0] - b[0], a[1] - b[1]) > .7) { // oder der Weg wechselt mitten im Keil (Kachelgrenze, Brückenende): dann muss er sich vom Ende her öffnen
+      const [g0, g1] = [1, Math.min(14, q.length - 2)].map(i => { const p = q[ende ? q.length - 1 - i : i], u = p && neben(v, p.x + p.qx * li, p.z + p.qz * li); return u && u[2] * p.tx + u[3] * p.tz > .9 ? u[0] - m[2] : NaN; }); if (!(g0 > -4 && g1 > g0 + .15)) continue; }
+    const grenze = v.b / 2 - m[2] + 1.05; let letzter = -9;
+    for (let i = 0; i < q.length; i++) { const p = q[ende ? q.length - 1 - i : i], x = p.x + p.qx * li, z = p.z + p.qz * li, u = neben(v, x, z); if (!u || Math.abs(u[1] - (p.h ?? H(x, z))) > 1) continue; const g = u[0] - m[2], s = Math.abs(p.s - (ende ? q[q.length - 1].s : 0)); if (g > grenze || s > 160) break; if (g < .75 || s - letzter < 3.1) continue; letzter = s;
+      const [, , ux, uz] = u, L = g - .16, spitze = -L * .42; N.art = art; N.quer = [-uz, ux, 1]; // Pfeile zeigen dem Verkehr entgegen
+      const e = (quer, laengs) => { const X = x + uz * quer + ux * laengs, Z = z - ux * quer + uz * laengs, uu = u[0] - quer; return p.h == null ? bodenEcke(N, X, Z, dy + .002, WEISS, uu, s + laengs) : N.ecke(X, p.h + dy + .002, Z, 0, 1, 0, WEISS, uu, s + laengs); };
+      const bein = (l, lv, rr, rv) => { const A = e(l, lv), B = e(rr, rv), C = e(l, lv + .85), D = e(rr, rv + .85); idx.push(A, B, C, B, D, C); }; bein(g - .08, 0, g / 2, spitze); bein(g / 2, spitze, .08, 0); } }
 }
 /** Treppe mit echten Stufen: Trittflächen in der Mitte der Schräge, auf der das Rad fährt, dazwischen Setzstufen, vorn eine helle Kante */
 /** Prüfer: Liegt dieser Punkt eines Weges oder einer Treppe schon auf Fahrbahn oder Gehsteig einer Straße? In den Stadtdaten reichen sie bis zur Straßenmitte. */
@@ -146,7 +159,7 @@ function kappe(N, idx, p, r, dy, f, art) {
 }
 /** Oberfläche eines Weges: [Ebene, Typ, halbe Breite, Zufall], Farbton */
 function belag(k, h, z, was) {
-  const c = was & 7; if (was & 8) return [c === 2 && h < 3 ? [E.verbund, 5, h, z] : c === 2 || c === 3 ? [E.beton, 5, h, z] : [E.asphalt, 5, h, .5], c < 2 ? hell('#fff', .62) : WEISS]; // Radschnellweg RS1: dunkler, glatter Asphalt
+  if (was === Rennbahn.SAND) return [[E.pfad, 0, h, z], hell('#a8988c', 1.12)]; const c = was & 7; if (was & 8) return [c === 2 && h < 3 ? [E.verbund, 5, h, z] : c === 2 || c === 3 ? [E.beton, 5, h, z] : [E.asphalt, 5, h, .5], c < 2 ? hell('#fff', .62) : WEISS]; // Radschnellweg RS1: dunkler, glatter Asphalt
   if (k <= WOHN && c < 2) return [[z < .82 || k < WOHN ? E.asphalt : E.asphalt_alt, 1, h, z], WEISS]; if (k === TREPPE) return [[E.beton, 5, h, z], WEISS]; if (k >= BAHN) return [[E.schotter, 6, h, z], WEISS];
   if (c === 1) return k === RADWEG ? [[E.asphalt, 5, h, z], WEISS] : [[E.asphalt_alt, k === ZUFAHRT ? 1 : 5, h, k === ZUFAHRT ? .9 : z], WEISS]; if (c === 3) return [[E.beton, 5, h, z], WEISS]; if (c === 4) return [[E.kopfstein, 5, h, z], WEISS];
   if (c === 5) return [[E.pfad, 0, h, z], hell('#f4f0ea', 1.25)]; if (c === 6) return [[E.pfad, 0, h, z], WEISS]; if (c === 7) return [[E.beton, 5, h, z], hell('#8a6a48', 1.5)];
@@ -253,6 +266,7 @@ function* bauen(T, d) {
   const [kx, kz] = [T.kx, T.kz], X = kx * K, Z = kz * K, r = zufall(kx * 7919 + kz * 104729), gr = T.gruppe, cx = X + K / 2, cz = Z + K / 2;
   const welt = fl => { const p = []; for (let i = 0; i < fl.length; i += 2) p.push([X + fl[i] / 10, Z + fl[i + 1] / 10]); return p; };
   Aufzug.wege(kx, kz, d); Bahnsteige.lesen(d, X, Z); Unten.lesen(T, d, X, Z);
+  Rennbahn.vor(d, X, Z);
   T.wege = d.w.map(([k, b, n, f, fl, hs, e0, e1], i) => ({ tempo: Strassenbild.tempo(d.t && d.t[i]), rad: !!d.t && d.t[i] === 'F', enden: e0 || e1 ? [e0, e1] : null, k, b: b / 10, n: d.n[n] || '', bruecke: f & 1, einbahn: f & 2, gasse: f & 4, belag: f >> 4 & 63, spuren: k ? 0 : f >> 10, gl: n >= 0 && (k === HAUPT || k === WOHN) && (hs || !(f >> 10 & 1)) ? 1.9 : 0, gr: n >= 0 && (k === HAUPT || k === WOHN) && (hs || !(f >> 11 & 1)) ? 1.9 : 0, // gl, gr: Breite des Gehwegs links und rechts
     // gasse: Durchfahrt, auch wenn sie genau auf der Naht zweier Häuser liegt
     p: welt(fl), h: hs ? hs.map(v => v / 10) : null, z: (r() * 64 | 0) / 64 }));
@@ -335,7 +349,7 @@ function* bauen(T, d) {
   for (const s of T.schilder) s.y = standhoehe(s.x, s.z, 2.7) ?? undefined;
 
   // Stämme gehen vor: geparkte Autos und erdachte Laternen weichen ihnen aus (64: Stamm)
-  const vermessen = typeof d.g[0] === 'string', baeume = vermessen ? baeumeLesen(d.g, X, Z, zufall(kx * 31 + kz * 977)).filter(([x, z]) => !(M[stelle(x, z)] & 26) && !Sport.besetzt(T, x, z) && !Buedchen.besetzt(T, x, z) && !Tanken.besetzt(T, x, z) && !Wahrzeichen.besetzt(x, z) && !Maerkte.besetzt(T, x, z) && !Strassenbild.besetzt(T, x, z) && !Baeche.besetzt(T, x, z)) : [];
+  const vermessen = typeof d.g[0] === 'string', baeume = vermessen ? baeumeLesen(d.g, X, Z, zufall(kx * 31 + kz * 977)).filter(([x, z]) => !(M[stelle(x, z)] & 26) && !Rennbahn.besetzt(x, z) && !Sport.besetzt(T, x, z) && !Buedchen.besetzt(T, x, z) && !Tanken.besetzt(T, x, z) && !Wahrzeichen.besetzt(x, z) && !Maerkte.besetzt(T, x, z) && !Strassenbild.besetzt(T, x, z) && !Baeche.besetzt(T, x, z)) : [];
   for (const [x, z, art] of baeume) if (art !== 4) { sperren(x, z, .05); M[stelle(x, z)] |= 64; }
   const stammDort = (x, z, c, t) => { for (let u = -2.4; u <= 2.41; u += .48) for (let k = -1; k <= 1.01; k += .5) if (M[stelle(x + c * u + t * k, z - t * u + c * k)] & 64) return true; return false; };
   yield;
@@ -426,7 +440,7 @@ function* bauen(T, d) {
         for (let i = 0, j; i < u.length; i = j + 1) { j = i; if (!flach(u[i])) continue; while (j + 1 < u.length && flach(u[j + 1])) j++; if (j === i) continue; const t = u.slice(i, j + 1); t.quer = u.quer; if (steig) band(N, S[0], t, -b, b, .1, WEISS, geh); band(N, s, t, -h, h, .11, ton, art); }
       }
       if (w.k >= BAHN) for (const o of [-.72, .72]) band(B, B.i, q, o - .035, o + .035, .16, WEISS, ST); if (w.k === AUTOBAHN) autobahnLinien(B, B.i, w, h, .145, [E.asphalt, 2, h, w.z], T.wege);
-      if (w.k <= HAUPT && w.b >= 6) { const f = zug(w.p, w.h, 3); for (let i = 1; i + 1 < f.length; i += 3) band(B, B.i, [f[i], f[i + 1]], -.06, .06, .135, WEISS, [E.asphalt, 2, h, w.z]); }
+      if (w.k === HAUPT && w.b >= 6) { const f = zug(w.p, w.h, 3); for (let i = 1; i + 1 < f.length; i += 3) band(B, B.i, [f[i], f[i + 1]], -.06, .06, .135, WEISS, [E.asphalt, 2, h, w.z]); }
       rs1Linien(B, B.i, w, h, .135); let letzter = 0; const zaun = [[], []]; // je Seite: Stücke von rund .75 m für das Geländer
       const schliessen = (A, C, s, weit, stufe) => { // Platte neben dem Rand
         const u = Math.sign(s) * (weit + .1), O = (p, k, y) => [p.x + p.qx * (s + k), y, p.z + p.qz * (s + k)]; B.art = [E.beton, 5, 0, 0]; for (const [y, n] of [[.07, 1], [-stufe, -1]]) B.platte([O(A, -u * .02, A.h + y), O(C, -u * .02, C.h + y), O(C, u, C.h + y), O(A, u, A.h + y)], [0, n, 0], WEISS);
@@ -527,7 +541,7 @@ function* bauen(T, d) {
   // Hecken, Mauern, Zäune
   Hafen.bauen(T, G, X, Z); Baeche.bauen(T, gr, G, (x, z) => gruen[4 * (((z - Z + 40) * ws | 0) * WN + ((x - X + 40) * ws | 0))] > 127); G.wand = [0, 0, 0, 0]; for (const [q, hin, s0, s1] of steinwand) { const M = .42; G.art = [E.kopfstein, 0, -1, 0]; G.platte(q, hin, Leinpfad.STEIN, q.map((p, i) => [(i % 3 ? s1 : s0) * M, p[1] * M])); }
   for (const [a, h, x1, z1, x2, z2, y1, y2] of zaeune) { if (!h && a === 1) continue;
-    if (a > 7) { Leinpfad.stueck(G, a, h, x1, z1, x2, z2, y1, y2); continue; } if (a > 2) { Autobahn.zaun(G, a, h, x1, z1, x2, z2, y1, y2); continue; }
+    if (a > 19) { Rennbahn.stueck(G, a, h, x1, z1, x2, z2, (x, z) => M[stelle(x, z)] & 8); continue; } if (a > 7) { Leinpfad.stueck(G, a, h, x1, z1, x2, z2, y1, y2); continue; } if (a > 2) { Autobahn.zaun(G, a, h, x1, z1, x2, z2, y1, y2); continue; }
     const l = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.round(l / 3)), ux = (x2 - x1) / (l || 1), uz = (z2 - z1) / (l || 1), z = Math.round(r() * 996) / 997, b = a ? .12 : .36; if (l < .3) continue;
     for (let i = 0; i < n; i++) {
       const s0 = i / n * l, s1 = (i + 1) / n * l, P = (s, q, y) => { const x = x1 + ux * s, w = z1 + uz * s; return [x - uz * q, H(x, w) + y, w + ux * q]; }; let auf = false; for (let k = 0; k <= 4; k++) { const p = P(s0 + (s1 - s0) * k / 4, 0, 0); if (M[stelle(p[0], p[2])] & 8) auf = true; } if (auf) continue; if (a === 1 && h > .35 && h < 1.6 && s1 - s0 > .9) { const p = P((s0 + s1) / 2, 0, h); T.mauern.push([...p, Math.atan2(ux, -uz)]); } // Sitzplätze für Katzen
@@ -686,7 +700,7 @@ function* bauen(T, d) {
   if (T.buden.length) { yield; Buedchen.bauen(T, gr, sperren); }
   if (T.tanken.length) { yield; Tanken.bauen(T, gr, sperren); }
   if (T.maerkte.length || T.wagenbox.length) { yield; Maerkte.bauen(T, gr, sperren); }
-  if (T.leitung) { yield; Oberleitung.bauen(T, gr, sperren); }
+  if (T.leitung) { yield; Oberleitung.bauen(T, gr, sperren); } Rennbahn.bauen(T, gr, sperren);
   if (T.strasse.length) { yield; yield* Strassenbild.bauen(T, gr, sperren, (x, z) => M[stelle(x, z)] & 93); }
   if (T.felder.length || T.geraete.length) { yield; Sport.bauen(T, gr, ding, (a, b, c, e) => { const l = Math.hypot(c - a, e - b); for (let s = 0; s <= l + .01; s += .5) sperren(a + (c - a) * s / (l || 1), b + (e - b) * s / (l || 1), .2); }); }
   const hm = G.mesh(hausMat); if (hm) { hm.castShadow = hm.receiveShadow = true; gr.add(hm); } const ym = Y.mesh(hausMat); if (ym) { ym.receiveShadow = true; gr.add(ym); }

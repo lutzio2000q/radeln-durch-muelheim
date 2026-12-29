@@ -16,7 +16,7 @@ const Leben = (() => {
     bool bein=teil>2.5&&teil<4.5,hand=teil>.5&&teil<1.5&&p_.y<1.,henkel=teil>4.5&&p_.x>.2;
     if(bein){float b=smoothstep(.99,.84,p_.y)*smoothstep(0.,.05,abs(p_.x)),k=smoothstep(.57,.43,p_.y);dr(p_,objectNormal,.50,-k*(w*(.14+1.0*pow(max(cos(ph),0.),1.5))+si*1.5));dr(p_,objectNormal,.92,b*(sin(ph)*w*.46+si*1.48));}
     else if(teil<.5||hand||henkel){float a=hand||henkel?1.:smoothstep(.165,.205,abs(p_.x))*smoothstep(1.47,1.36,p_.y)*smoothstep(.78,.82,p_.y),u=hand||henkel?1.:a*smoothstep(1.17,1.08,p_.y);dr(p_,objectNormal,1.13,u*(.16+w*.30*(1.-sh)+si*.75+sh*1.75));dr(p_,objectNormal,1.39,a*(-sin(ph)*w*.50*(1.-sh)+si*.35+sh*.35));
-      if(a<.5&&position.y<.95)dr(p_,objectNormal,.95,smoothstep(.95,.62,position.y)*(sin(iP.x)*w*.36*clamp(position.x*9.,-1.,1.)+si*1.45*smoothstep(.95,.80,position.y))*step(.5,1.-a));if(henkel&&si+sh>.5)p_=vec3(.2,1.,0.);}
+      if(a<.5&&position.y<.95)dr(p_,objectNormal,.95,smoothstep(.95,.62,position.y)*(sin(iP.x)*w*.36*clamp(position.x*9.,-1.,1.)+si*1.45*smoothstep(.95,.80,position.y))*step(.5,1.-a));if(henkel&&(si+sh>.5||iP.w>=12.))p_=vec3(.2,1.,0.);}
     p_.y-=w*.028*pow(sin(iP.x),2.)+si*.42;}`;
   const FLUG = `vec3 objectNormal=normal,p_=position;vTeil=teil;vSaat=iP.w;vO=position;{float f=iP.y;
     if(teil>2.5){float s=p_.x<0.?-1.:1.,l=abs(p_.x)-.03,a=sin(iP.x)*.95+.15;vec3 zu=vec3(s*(.046+l*.02),.142-l*.05,-.03+l*.52+position.z*.35),of=vec3(s*(.03+l*cos(a)),p_.y+l*sin(a),p_.z);p_=mix(zu,of,f);objectNormal=normalize(mix(vec3(s,.6,0.),vec3(-s*sin(a),cos(a),0.),f));}
@@ -38,7 +38,7 @@ const Leben = (() => {
     else if(t==2){alb=HR[hi]*(.75+.5*fbm(vec2(atan(vO.x,vO.z)*14.,vO.y*5.)));ra=.55;}
     else if(t==3){alb=(warn?mix(vec3(.75,.15,.008),vec3(.62),step(min(abs(vO.y-.38),abs(vO.y-.26)),.024)):blau?vec3(.025,.028,.034):HO[int(fract(z*11.9)*5.)])*(.85+.3*fbm(vO.xy*30.));ra=.9;}
     else if(t==4){alb=fract(z*17.)<.4?vec3(.42,.41,.38):vec3(.035,.025,.02);if(vO.y<.02)alb=vec3(.3);ra=.6;}
-    else{alb=J[int(fract(z*23.3)*10.)]*.8;ra=.6;}`;
+    else{alb=ki?KI[int(fract(z*23.3)*8.)]:J[int(fract(z*23.3)*10.)]*.8;ra=.6;}`;
   const GEFIEDER = {
     ente: 'bool er=fract(z*7.)<.55;if(t==0){alb=er?mix(vec3(.30,.29,.27),vec3(.10,.045,.03),smoothstep(-.03,-.10,vO.z)):vec3(.17,.105,.06)*(.6+.8*step(.5,fbm(vO.xz*60.)));if(vO.z>.16)alb=er?vec3(.03):alb*1.4;}else if(t==1)alb=er?mix(vec3(.6),vec3(.01,.09,.045),smoothstep(.168,.176,vO.y)):vec3(.16,.10,.06);else alb=er?vec3(.42,.36,.05):vec3(.36,.17,.04);ra=.5;',
     schwan: 'alb=t==0?vec3(.80,.79,.75)*(.9+.12*fbm(vO.zy*24.)):mix(vec3(.62,.19,.03),vec3(.02),step(-.525,vO.z));ra=.7;',
@@ -56,7 +56,7 @@ const Leben = (() => {
     fertig() { const m = this.m; m.position.set(this.x, 0, this.z); m.count = this.n; m.visible = this.n > 0; if (this.n) { m.instanceMatrix.needsUpdate = true; this.iP.needsUpdate = true; } }
   }
   async function laden() {
-    const D = await json('bilder/leute.json'), me = stoff('mensch', GANG, MENSCH), T = {}; for (const a of ['mann', 'frau', 'wanderer']) { T[a] = new Truppe(D[a], me, a === 'wanderer' ? 16 : 24); T[a + 'F'] = new Truppe(D[a + 'F'], me, a === 'wanderer' ? MAX : MAX + 40); }
+    const D = await json('bilder/leute.json'), me = stoff('mensch', GANG, MENSCH), T = {}; for (const a of ['mann', 'frau', 'wanderer', 'schuelerin']) { const ranzen = a === 'wanderer' || a === 'schuelerin'; T[a] = new Truppe(D[a], me, ranzen ? 16 : 24); T[a + 'F'] = new Truppe(D[a + 'F'], me, ranzen ? MAX : MAX + 40); }
     for (const [a, b, n] of [['ente', RUHE, 14], ['schwan', RUHE, 4], ['taube', FLUG, 30], ['hund', LAUF, 6]]) T[a] = new Truppe(D[a], stoff(a, b, GEFIEDER[a]), n);
     const s = T.schirm = new THREE.InstancedMesh(form([[new THREE.CylinderGeometry(.03, .56, .2, 10, 1, true), '#ffffff', [.12, 2.04, -.09], [1, 1, 1], [.5, 0, 0], [.12, 0, .08]], [rohr, '#22262a', [.18, 1.69, -.205], [.008, .86, .008], [.4, .6, 0], [.268, 0, .143]]]), dingMat.clone(), MAX); s.material = schirmStoff(); s.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3); s.frustumCulled = false; s.castShadow = true; s.count = 0; s.visible = false; szene.add(s); netze = T;
   }
@@ -66,7 +66,7 @@ const Leben = (() => {
   const stueck = (w, i) => Math.hypot(w.p[i + 1][0] - w.p[i][0], w.p[i + 1][1] - w.p[i][1]);
   /** Zufällige Stelle auf passenden Wegen zwischen a und b Metern Entfernung, nach Belebtheit gewichtet */
   function stelle(x, z, a, b, gewicht) {
-    let sum = 0, wahl = null; for (const T of kacheln.values()) { if (!T.fertig || !T.wege || abstand(T, x, z) > b) continue; for (const w of T.wege) { const g = gewicht(w); if (!g) continue; for (let i = 0; i < w.p.length - 1; i++) { const p = w.p[i], q = w.p[i + 1], mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2, d = Math.hypot(mx - x, mz - z); if (d < a || d > b) continue; const m = g * Math.min(60, stueck(w, i)); sum += m; if (Math.random() * sum < m) wahl = { T, w, i }; } } }
+    let sum = 0, wahl = null; for (const T of kacheln.values()) { if (!T.fertig || !T.wege || abstand(T, x, z) > b) continue; for (const w of T.wege) { const g = w.belag === Rennbahn.SAND ? 0 : gewicht(w); if (!g) continue; for (let i = 0; i < w.p.length - 1; i++) { const p = w.p[i], q = w.p[i + 1], mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2, d = Math.hypot(mx - x, mz - z); if (d < a || d > b) continue; const m = g * Math.min(60, stueck(w, i)); sum += m; if (Math.random() * sum < m) wahl = { T, w, i }; } } }
     if (wahl) { wahl.f = Math.random() * stueck(wahl.w, wahl.i); wahl.r = Math.random() < .5 ? 1 : -1; wahl.dichte = sum / 100; } return wahl;
   }
   /** Am Ende eines Weges: welcher geht hier weiter? */
@@ -126,7 +126,7 @@ const Leben = (() => {
     if (Math.abs(R.v) > .8 && vor > -.5 && vor < warn && Math.abs(quer) < 1.35 && Math.abs(P.y - R.y) < 2) flucht = 1; if (flucht) { const s = quer < 0 ? -1 : 1, n = 1.9 - Math.abs(quer); zx = P.x - fz * s * n; zz2 = P.z + fx * s * n; if (untergrund(zx, zz2) === 'haus' || untergrund(zx, zz2) === 'wasser') { zx = P.x + fz * s * n; zz2 = P.z - fx * s * n; } dx = zx - P.x; dz = zz2 - P.z; d = Math.hypot(dx, dz); }
     const soll = flucht ? 2.3 : Math.min(P.tempo * 1.7, d * 2.5 + (P.zu ? P.zu.v : 0) * .6), halt = d > .02 ? autoWarten(P, dx / d, dz / d, dt) : 0, geht = halt === 1 ? 0 : Math.min(d, soll * dt); if (halt === 2) { P.x += P.wegX * dt * 2; P.z += P.wegZ * dt * 2; } if (d > .02) { P.x += dx / d * geht; P.z += dz / d * geht; const k = Math.atan2(dx, -dz); P.kurs += wink((d > .15 || flucht ? k : P.kurs) - P.kurs) * Math.min(1, dt * (flucht ? 9 : 5)); }
     if (rd < .62 && Math.abs(P.y - R.y) < 1.6) { const l = rd || 1; P.x = R.x + rx / l * .62; P.z = R.z + rz / l * .62; } // niemand steckt im Rad
-    P.v += ((dt ? geht / dt : 0) - P.v) * Math.min(1, dt * 8); P.weite += (Math.min(1.15, P.v / 1.25) - P.weite) * Math.min(1, dt * 7); P.ph += P.v * dt * 4.3 / P.gr; if (!P.zu && d < 1.1 && !flucht) { if (P.platz) { q.f += P.tempo * dt; if (q.f > stueck(q.w, 0) - .3) { const p = platzweg(P.x, P.z, 34); if (p) { q.w.p = p; q.f = 0; } else P.weg = true; } } else if (!weiter(q, P.tempo * dt, gehbar)) P.weg = true; }
+    P.v += ((dt ? geht / dt : 0) - P.v) * Math.min(1, dt * 8); P.weite += (Math.min(1.15, P.v / 1.25) - P.weite) * Math.min(1, dt * 7); P.ph += P.v * dt * 4.3 / P.gr; if (!P.zu && d < 1.1 && !flucht) { if (P.platz) { q.f += P.tempo * dt; if (q.f > stueck(q.w, 0) - .3) { const p = platzweg(P.x, P.z, 34); if (p) { q.w.p = p; q.f = 0; } else P.weg = true; } } else if (!weiter(q, P.tempo * dt, gehbar, !!q.ziel)) { if (q.ziel) q.ziel = null; else P.weg = true; } }
     const y = P.platz ? H(P.x, P.z) + .02 : hoehe(P.x, P.z, h); P.y += (y - P.y) * Math.min(1, dt * 10); if (Math.abs(y - P.y) > 2.5) P.y = y;
   }
   /** Leute, die sitzen oder warten: auf Bänken und an Haltestellen */
@@ -185,7 +185,7 @@ const Leben = (() => {
   function bild(dt, R, zeit) {
     if (!netze) return; uhr += dt; klingel = Math.max(0, klingel - dt * .7); if (uhr > suche) { suche = uhr + .5; bestand(R, zeit); }
     const T = netze; for (const k in T) if (k !== 'schirm') T[k].leer(R.x, R.z); const sm = T.schirm; let sn = 0; sm.position.set(T.mann.x, 0, T.mann.z);
-    for (const P of [...Dienste.leute, ...Sport.leute, ...Buedchen.leute, ...Gaerten.leute, ...Flotte.leute, ...leute]) { if (!P.von) gehen(P, dt, R); const d = Math.hypot(P.x - kam.position.x, P.z - kam.position.z), g = T[P.art + (d < NAH ? '' : 'F')].n < T[P.art + (d < NAH ? '' : 'F')].max ? T[P.art + (d < NAH ? '' : 'F')] : T[P.art + 'F']; const schirm = zeit === 3 && !P.sitz && !P.von && P.saat < .8; g.dazu(P.x, P.y, P.z, P.kurs, P.gr, P.ph, P.weite, P.sitz || (schirm ? -1 : 0), P.saat, P.nick || 0);
+    for (const P of [...Dienste.leute, ...Sport.leute, ...Buedchen.leute, ...Gaerten.leute, ...Schule.leute, ...Flotte.leute, ...leute]) { if (!P.von) gehen(P, dt, R); const d = Math.hypot(P.x - kam.position.x, P.z - kam.position.z), g = T[P.art + (d < NAH ? '' : 'F')].n < T[P.art + (d < NAH ? '' : 'F')].max ? T[P.art + (d < NAH ? '' : 'F')] : T[P.art + 'F']; const schirm = zeit === 3 && !P.sitz && !P.von && P.saat < .8; g.dazu(P.x, P.y, P.z, P.kurs, P.gr, P.ph, P.weite, P.sitz || (schirm ? -1 : 0), P.saat, P.nick || 0);
       if (schirm && sn < MAX) { const A = sm.instanceMatrix.array, k = sn * 16, c = Math.cos(P.kurs), s = Math.sin(P.kurs); A.set([c, 0, s, 0, 0, P.gr, 0, 0, -s, 0, c, 0, P.x - sm.position.x, P.y, P.z - sm.position.z, 1], k); const f = SCHIRME[P.saat * 60 % 6 | 0]; sm.instanceColor.array.set([f.r, f.g, f.b], sn * 3); sn++; } }
     sm.count = sn; sm.visible = sn > 0; if (sn) { sm.instanceMatrix.needsUpdate = true; sm.instanceColor.needsUpdate = true; }
     for (const h of hunde) { const L = h.zu, c = Math.cos(L.kurs), s = Math.sin(L.kurs), zx = L.x + c * .75 + s * .7, zz2 = L.z + s * .75 - c * .7, dx = zx - h.x, dz = zz2 - h.z, d = Math.hypot(dx, dz), v = Math.min(3, d * 2.2), g = Math.min(d, v * dt); if (d > .05) { h.x += dx / d * g; h.z += dz / d * g; h.kurs += wink((d > .2 ? Math.atan2(dx, -dz) : L.kurs) - h.kurs) * Math.min(1, dt * 6); } h.v += ((dt ? g / dt : 0) - h.v) * Math.min(1, dt * 8); h.ph += h.v * dt * 8 / h.gr; const y = hoehe(h.x, h.z, L.h); h.y += (y - h.y) * Math.min(1, dt * 10); T.hund.dazu(h.x, h.y, h.z, h.kurs, h.gr, h.ph, Math.min(1.2, h.v), 0, h.saat); }
@@ -194,5 +194,5 @@ const Leben = (() => {
     for (const k in T) if (k !== 'schirm') T[k].fertig();
   }
   const klingeln = () => { klingel = 1; };
-  return { laden, bild, klingeln, get leute() { return leute; }, get raeder() { return raeder; }, get enten() { return enten; }, get voegel() { return voegel; }, get hunde() { return hunde; }, get netze() { return netze; }, hoehe, punkt, weiter, stelle, spur };
+  return { laden, bild, klingeln, get leute() { return leute; }, get raeder() { return raeder; }, get enten() { return enten; }, get voegel() { return voegel; }, get hunde() { return hunde; }, get netze() { return netze; }, hoehe, punkt, weiter, stelle, spur, gehbar, person, dazu: P => leute.push(P) };
 })();

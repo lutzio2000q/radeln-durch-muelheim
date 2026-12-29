@@ -10,7 +10,7 @@ const Fahrgast = (() => {
   /** Aussteigen: über die Punkte in weg an Land, dort in Richtung kurs stehen */
   function aus(weg, kurs, fertig) { if (!m || m.s !== 'mit') return; m.s = 'aus'; m.t = 0; m.weg = [m.wagen.platz(), ...weg]; m.ende = kurs; m.fertig = fertig; m.dauer = Math.max(2.5, lang(m.weg).at(-1) / 2.6 + 1); }
   /** true, solange jemand anderes das Rad führt. Lenken dreht dabei die Kamera um das Fahrzeug. */
-  function schritt(dt, R, lenk) { if (!m) return false; R.v = R.tritt = 0; R.lenk = 0; R.brems = false; R.neig *= 1 - Math.min(1, dt * 6); R.nick *= 1 - Math.min(1, dt * 6); R.hub *= 1 - Math.min(1, dt * 9); R.deck = true; R.steht = m.s === 'mit'; seite = dreh(seite + lenk * dt * 1.5); return true; }
+  function schritt(dt, R, lenk) { if (!m) return false; R.v = R.tritt = 0; R.lenk = 0; R.brems = false; R.neig *= 1 - Math.min(1, dt * 6); R.nick *= 1 - Math.min(1, dt * 6); R.hub *= 1 - Math.min(1, dt * 9); R.deck = true; R.steht = m.s === 'mit'; seite = m.wagen.steuert ? Math.max(-1.25, Math.min(1.25, seite + (lenk ? lenk * 1.6 : -seite * 3) * dt)) : dreh(seite + lenk * dt * 1.5); /* im Führerstand geht der Blick von selbst wieder nach vorn */ return true; }
   /** Nach den Fahrzeugen: Rad an seinen Platz setzen */
   function bild(dt, R) {
     if (!m) return; m.t += dt; const P = m.wagen.platz(); if (m.s === 'mit') { [R.x, R.y, R.z, R.kurs] = P; return; }
