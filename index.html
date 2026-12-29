@@ -61,17 +61,18 @@ body.tippen #leiste button,body.tippen #bremse{background:#ffffffa6}body.tippen 
 #m-tafeln{width:min(500px,48vw);height:100%;padding:clamp(20px,6vh,64px) 0 0 max(24px,5vw);display:flex;flex-direction:column;overflow:hidden}
 h1{font-size:clamp(32px,5.4vh,52px);line-height:1.05;margin:0 0 10px;font-weight:800;text-wrap:balance}
 #m-stand{margin:0 0 clamp(14px,3.4vh,34px);max-width:32em}
-#m-schilder{position:relative;display:grid;gap:clamp(6px,1.1vh,10px);filter:drop-shadow(0 3px 5px #0007)}
+#m-schilder{position:relative;display:flex;flex-direction:column;flex:0 1 auto;min-height:0;gap:clamp(4px,1.1vh,10px);filter:drop-shadow(0 3px 5px #0007)}
 #m-schilder::before{content:"";position:absolute;left:26px;width:18px;top:-14px;height:200vh;border-radius:3px 3px 0 0;background:linear-gradient(90deg,#6d747b,#dfe4e8 35%,#aab1b8 60%,#565d64)}
-#m-schilder button{position:relative;display:flex;align-items:center;gap:14px;height:clamp(36px,6vh,58px);border-radius:0;padding:5px 40px 0 18px;text-align:left;background:#fff;color:#b3101a;clip-path:polygon(4px 0,calc(100% - 26px) 0,100% 50%,calc(100% - 26px) 100%,4px 100%,0 calc(100% - 4px),0 4px);transition:transform .12s}
-#m-schilder b{font-size:clamp(19px,2.9vh,24px);font-weight:800;white-space:nowrap}
+#m-schilder button{position:relative;display:flex;align-items:center;gap:14px;flex:0 1 clamp(36px,6vh,58px);min-height:27px;border-radius:0;padding:4px 40px 0 18px;line-height:1.1;text-align:left;background:#fff;color:#b3101a;clip-path:polygon(4px 0,calc(100% - 26px) 0,100% 50%,calc(100% - 26px) 100%,4px 100%,0 calc(100% - 4px),0 4px);transition:transform .12s}
+#m-schilder b{font-size:clamp(18px,2.9vh,24px);font-weight:800;white-space:nowrap}
 #m-schilder span{flex:1;text-align:right;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#m-schilder #los{background:#b3101a;color:#fff;height:clamp(46px,8vh,74px)}#m-schilder #los b{font-size:clamp(23px,3.8vh,31px)}
+#m-schilder #los{background:#b3101a;color:#fff;flex-basis:clamp(46px,8vh,74px);min-height:36px}#m-schilder #los b{font-size:clamp(23px,3.8vh,31px)}
 #m-schilder #los:not(.da){background:linear-gradient(90deg,#b3101a var(--da,0%),#7d3a40 var(--da,0%))}
 #m-schilder button:disabled{cursor:wait}#m-schilder button:disabled:not(#los){background:#d9dde1;color:#8b5a5e}
 @media(hover:hover){#m-schilder button:not(:disabled):hover{transform:translateX(8px)}}
 #m-schilder button:focus-visible,#m-schilder #los:focus-visible{background:var(--gelb);color:var(--tinte);outline:0;transform:translateX(8px)}
-#m-fassung{white-space:nowrap;opacity:.8}#m-fuss{position:relative;margin:auto 0 0;padding:0 0 10px 54px;font-size:14px}#m-fuss button{background:none;color:#fff;font-size:14px;font-weight:600;text-decoration:underline;padding:4px;margin-left:-4px;min-height:44px}
+#m-fassung{white-space:nowrap;opacity:.8}#m-fuss{position:relative;flex:none;margin:auto 0 0;padding:6px 0 10px 54px;font-size:14px;line-height:1.35}#m-fuss button{background:none;color:#fff;font-size:14px;font-weight:600;text-decoration:underline;padding:4px;margin-left:-4px;min-height:36px}@media(hover:hover) and (pointer:fine){#m-fuss button{min-height:0}}
+@media(max-height:900px) and (orientation:landscape){#m-tafeln{padding-top:clamp(14px,4vh,36px)}h1{font-size:clamp(28px,4.2vh,38px);white-space:nowrap}#m-stand{margin-bottom:clamp(12px,2.4vh,24px)}} /* alle Schilder müssen ganz zu sehen sein: sie werden flacher, wenn das Fenster niedrig ist */
 #m-seite{width:min(640px,58vw);height:100%;padding:clamp(10px,3vh,32px) 0 clamp(10px,3vh,32px) max(16px,3vw);display:grid;color:var(--tinte);grid-template-rows:auto minmax(0,1fr)}
 #m-seite header{display:flex;align-items:center;gap:14px;background:var(--blau);color:#fff;padding:9px;border-radius:10px 10px 0 0}#m-seite header button{color:var(--tinte)}#m-seite h2{padding-top:4px}
 #m-inhalt{background:#fff;border-radius:0 0 10px 10px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;padding:0 20px 20px}
@@ -96,9 +97,10 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:9px 18px;margin:0;align-items
 kbd{display:inline-block;font:600 14px Overpass,"Segoe UI",sans-serif;border:1px solid #8fa3b8;border-bottom-width:3px;border-radius:5px;padding:4px 7px 1px;min-width:28px;text-align:center;background:#f5f8fb}
 #m-inhalt a{color:var(--blau)}#m-quellen dt{font-weight:800;white-space:normal}#m-quellen dl{grid-template-columns:minmax(0,9.5em) 1fr;font-size:15px}[data-seite=steuerung]{display:flex;flex-direction:column}body:not(.tippen) [data-seite=steuerung] section:first-child{order:2}
 @media(orientation:portrait) and (max-width:900px){#start{place-items:end stretch;background:linear-gradient(0deg,#072c5ef5,#072c5ed0 46%,#072c5e00 78%)}
-h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#m-schilder #los b{font-size:clamp(23px,7vw,31px)}#m-schilder span{font-size:15px}#m-schilder button{padding-right:34px}#m-tafeln{width:100%;height:auto;max-height:100%;padding:0 18px 0 18px}#m-seite{width:100%;height:68%;padding:0}#m-inhalt,#m-seite header{border-radius:0}#m-fuss{padding:10px 0 4px 52px}}
-@media(max-height:520px) and (orientation:landscape){#start{background:linear-gradient(90deg,#072c5ef0,#072c5ec0 60%,#072c5e40)}#m-tafeln{width:min(640px,76vw);padding-top:12px}h1{font-size:28px;margin:0 0 4px}#m-stand{font-size:14px;margin-bottom:10px}#m-schilder{grid-template-columns:1fr 1fr}#m-schilder::before{display:none}#m-schilder #los{grid-column:1/-1}#zusammen span{display:none}#m-fuss{padding-left:0}#m-seite{width:min(640px,76vw);padding-block:8px}}
+h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#m-schilder #los b{font-size:clamp(23px,7vw,31px)}#m-schilder span{font-size:15px}#m-schilder button{padding-right:34px}#m-tafeln{width:100%;height:auto;max-height:100%;padding:calc(12px + env(safe-area-inset-top)) 18px 0 18px}#m-seite{width:100%;height:68%;padding:0}#m-inhalt,#m-seite header{border-radius:0}#m-fuss{padding:10px 0 4px 52px}}
+@media(max-height:520px) and (orientation:landscape){#start{background:linear-gradient(90deg,#072c5ef0,#072c5ec0 60%,#072c5e40)}#m-tafeln{width:min(640px,76vw);padding-top:12px}h1{font-size:28px;margin:0 0 4px}#m-stand{font-size:14px;margin-bottom:10px}#m-schilder{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto;grid-auto-rows:minmax(27px,42px)}#m-schilder span{font-size:14px}#m-schilder button{gap:8px}#m-tafeln{overflow-y:auto;touch-action:pan-y}#m-fuss{padding-block:2px 4px}#m-fuss button{min-height:28px}#m-schilder::before{display:none}#m-schilder #los{grid-column:1/-1}#zusammen span{display:none}#m-fuss{padding-left:0}#m-seite{width:min(640px,76vw);padding-block:8px}}
 @media(max-height:660px) and (orientation:landscape),(max-height:760px) and (orientation:portrait){#m-stand{display:none}#m-schilder{gap:5px}h1{margin-bottom:8px}}
+@media(max-height:560px) and (orientation:portrait){h1{font-size:27px;margin:4px 0 6px}#m-fuss{padding:4px 0 2px 52px;font-size:12px}#m-fuss button{min-height:26px;font-size:12px}}
 @media(max-width:480px){dl,#m-quellen dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:9px}dt{white-space:normal}}
 #plan{background:#072c5ed9}
 #plan>div{width:min(1100px,100%);height:min(860px,100%);background:#fff;border-radius:12px;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
@@ -141,7 +143,7 @@ h1{font-size:clamp(27px,8.2vw,44px)}#m-stand{font-size:15px;margin-bottom:22px}#
     <button id="m-t-einstellungen" disabled><b>Einstellungen</b><span></span></button>
     <button id="m-t-steuerung"><b>Steuerung</b><span></span></button>
   </nav>
-  <p id="m-fuss">Karte © OpenStreetMap-Mitwirkende <button id="m-t-quellen">Quellen und Lizenzen</button> <span id="m-fassung">Version 29.12.2026, 22:14 Uhr</span></p>
+  <p id="m-fuss">Karte © OpenStreetMap-Mitwirkende <button id="m-t-quellen">Quellen und Lizenzen</button> <span id="m-fassung">Version 29.12.2026, 22:26 Uhr</span></p>
 </div>
 <div id="m-seite" hidden>
   <header><button id="m-zurueck">Zurück</button><h2 id="m-titel"></h2></header>
