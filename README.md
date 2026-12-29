@@ -19,7 +19,7 @@ Los geht es auf dem Heißener Marktplatz. Von dort fährst du, wohin du willst: 
 - **Büdchen und Eisdielen:** Anhalten und eine gemischte Tüte oder ein Eis für unterwegs mitnehmen (Taste E oder Knopf).
 - **Kleingärten:** 70 Anlagen mit Lauben, Beeten, Hecken und Leuten, die gießen, hacken oder grillen.
 - **Bekannte Gebäude:** Wasserbahnhof, Schloß Broich, Rathaus, Alte Post, Ringlokschuppen, Bismarckturm, die Villa Josef Thyssen, die Wasserkraftwerke Kahlenberg und Raffelberg und viele Kirchen, nach Fotos auf den amtlichen Umrissen nachgebaut.
-- **Große Gebäude:** Die Hochhäuser am Hans-Böckler-Platz mit ihren umlaufenden Balkonen, die Hochschule Ruhr West mit den roten Lamellen und das Evangelische Krankenhaus.
+- **Große Gebäude:** Die Hochhäuser am Hans-Böckler-Platz mit ihren umlaufenden Balkonen, die Hochschule Ruhr West mit den roten Lamellen, das Evangelische Krankenhaus und das St. Marien-Hospital mit Altbau, modernem Trakt und Eingang.
 - **Rennbahn Raffelberg und Weiden:** Rennpferde trainieren auf der Sandbahn, die Tribünen und das Haus stehen wie auf Fotos. An der Ruhr grasen Pferde und Kühe.
 - **Am Wasser:** Stege an der Ruhr und am Entenfang, der Yachthafen mit Booten, Kranbahnen im Rhein-Ruhr-Hafen und der Schwimmanleger an der Ruhrpromenade, auf den du mit dem Rad rollen kannst.
 - **Golfplätze und Strommasten:** Bahnen, Grüns, Bunker und Fahnen der Golfplätze, dazu die Hochspannungsleitungen mit ihren Masten.

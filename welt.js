@@ -286,6 +286,7 @@ function* bauen(T, d) {
   const eckig = ([x, z, hl, hq, a]) => { const c = Math.cos(a / 1000), s = Math.sin(a / 1000); return [[-hl, -hq], [hl, -hq], [hl, hq], [-hl, hq]].flatMap(([u, v]) => [x + u * c - v * s, z + u * s + v * c]); };
   const drei = new Map(); for (const b of d.b) if (b[3] === 5) drei.set(b, Unten.tore(haus3d(b[4], X, Z))); yield;
   const umriss = b => b[3] === 5 ? drei.get(b).ring : b[3] === 1 || b[3] === 2 ? [eckig(b[8])] : b.slice(8);
+  d.b = d.b.filter(b => b[3] !== 5 || !Wahrzeichen.baumkrone(welt(umriss(b)[0]), X, Z));
   const flaechenMalen = (g, toene, s, o) => { for (const [a, ...R] of d.f) { const f = toene[a]; if (f) { g.fillStyle = f; pfad(g, R, s, o); g.fill('evenodd'); } } };
 
   // Boden: zwei Mischkarten. Rest ist Rasen.
