@@ -14,7 +14,7 @@ const Unten = (() => {
   const hoehe = (F, t) => F.y[0] + (F.y[1] - F.y[0]) * Math.min(1, Math.max(0, t / F.l)), decke = (F, t) => F.d ?? (F.h ? hoehe(F, t) + F.h : HIMMEL);
   const treffer = (O, x, z, y, r) => { let best = null, bd = .95; for (const F of O.F) { if (!F.fahrbar) continue; const t = bei(F, x, z, r); if (t == null) continue; const h = hoehe(F, t), d = Math.abs(h - y); if (d < bd) { bd = d; best = { F, t, h }; } } return best; };
   /** Liegt der Punkt vor einem offenen Ende, durch das man hinein und hinaus fährt? */
-  const mund = (O, x, z, y) => O.F.some(F => { if (!F.offen) return false; const dx = x - F.p[0], dz = z - F.p[1], t = dx * F.ux + dz * F.uz; if (Math.abs(dz * F.ux - dx * F.uz) > F.b + .1) return false; return F.offen.includes('a') && t < .05 && t > -1.6 && Math.abs(F.y[0] - y) < 1.1 || F.offen.includes('b') && t > F.l - .05 && t < F.l + 1.6 && Math.abs(F.y[1] - y) < 1.1; });
+  const mund = (O, x, z, y) => O.F.some(F => { if (!F.offen) return false; const dx = x - F.p[0], dz = z - F.p[1], t = dx * F.ux + dz * F.uz, q = Math.abs(dz * F.ux - dx * F.uz); if (F.frei && t > -.1 && t < F.l + .1 && q < F.b + 1.6) return Math.abs(hoehe(F, t) - y) < 1.1; if (q > F.b + .1) return false; return F.offen.includes('a') && t < .05 && t > -1.6 && Math.abs(F.y[0] - y) < 1.1 || F.offen.includes('b') && t > F.l - .05 && t < F.l + 1.6 && Math.abs(F.y[1] - y) < 1.1; });
   const ort = (x, z) => { for (const O of ORTE) if (nah(O, x, z)) { fertigMachen(O); return O; } return null; };
 
   // ---------- Fahren
@@ -22,7 +22,7 @@ const Unten = (() => {
   function blockt(x, z, y, R) {
     const O = ort(x, z); if (!O) return false;
     if (treffer(O, x, z, y)) {
-      for (const [a, b, r, h] of O.fest || []) if (Math.hypot(x - a, z - b) < r + RAD && Math.abs(h - y) < 1.5) return true;
+      for (const [a, b, r, h] of O.fest || []) if (Math.hypot(x - a, z - b) < r + RAD && Math.abs(h - y) < 1.5) return true; for (const [a, b, r, h, ring] of O.klotz || []) if (Math.abs(h - y) < 1.5 && Math.abs(x - a) < r && Math.abs(z - b) < r && drin(ring, x, z)) return true;
       for (let i = 0; i < 8; i++) { const px = x + Math.cos(i * .7854) * RAD, pz = z + Math.sin(i * .7854) * RAD; if (!treffer(O, px, pz, y, .02) && !mund(O, px, pz, y)) return true; } return false;
     }
     if (treffer(O, R.x, R.z, R.y)) return !mund(O, x, z, y);
@@ -61,6 +61,7 @@ const Unten = (() => {
   }
   /** Öffnung in den Wänden eines amtlichen 3D-Hauses, durch die ein Gang hinausführt: tore = [x, z, Richtung nach außen, halbe Breite, Oberkante] */
   function tore(D) {
+    for (const O of ORTE) for (const g of O.dachloch || []) for (const [R, K] of D.F) { const mx = g.reduce((s, p) => s + p[0], 0) / g.length, mz = g.reduce((s, p) => s + p[1], 0) / g.length, r = R[0]; let da = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][2] > mz !== r[j][2] > mz && mx < (r[j][0] - r[i][0]) * (mz - r[i][2]) / (r[j][2] - r[i][2]) + r[i][0]) da = !da; if (da && Math.max(...r.map(p => p[1])) - Math.min(...r.map(p => p[1])) < .3) { R.push(g.map(([x, z]) => [x, r[0][1], z])); K.push(g.map(() => 0)); } } // Glasdach
     for (const O of ORTE) for (const [x, z, nx, nz, b, y] of O.tore || []) D.seiten = D.seiten.flatMap(s => {
       const d = p => (p[0] - x) * nx + (p[1] - z) * nz, q = p => (p[1] - z) * nx - (p[0] - x) * nz, u = q(s.a), v = q(s.e); if (s.art || Math.min(Math.abs(d(s.a)), Math.abs(d(s.e))) > 1.8 || Math.abs(v - u) < .05 || Math.min(u, v) > b || Math.max(u, v) < -b) return [s];
       const g = [(-b - u) / (v - u), (b - u) / (v - u)].map(f => Math.min(1, Math.max(0, f))).sort((a, b) => a - b), hoch = t => { const o = s.oben; let i = 1; while (i < o.length - 1 && o[i][0] < t) i++; const [t0, y0] = o[i - 1], [t1, y1] = o[i]; return y0 + (y1 - y0) * (t - t0) / (t1 - t0 || 1); };
@@ -87,7 +88,7 @@ const Unten = (() => {
   function reservieren(T, M, stelle, X, Z) { for (const O of ORTE) for (const r of [...O.loch, ...O.massiv.map(m => m[0])]) { const xs = r.map(p => p[0]), zs = r.map(p => p[1]); for (let x = Math.max(X - 39, Math.min(...xs)); x <= Math.min(X + K + 39, Math.max(...xs)); x += .4) for (let z = Math.max(Z - 39, Math.min(...zs)); z <= Math.min(Z + K + 39, Math.max(...zs)); z += .4) if (drin(r, x, z)) M[stelle(x, z)] = 12; } }
   /** Liegt der Punkt in einem Gebäude der U-Bahn? Dort zeichnet die Karte keine Mauer hinein */
   const imBau = (x, z) => ORTE.some(O => nah(O, x, z) && O.massiv.some(m => drin(m[0], x, z)));
-  const kaesten = () => ORTE.flatMap(O => O.loch.flatMap(r => [Math.min(...r.map(p => p[0])), Math.min(...r.map(p => p[1])), Math.max(...r.map(p => p[0])), Math.max(...r.map(p => p[1]))]));
+  const kaesten = () => ORTE.flatMap(O => (O.kaesten || O.loch).flatMap(r => [Math.min(...r.map(p => p[0])), Math.min(...r.map(p => p[1])), Math.max(...r.map(p => p[0])), Math.max(...r.map(p => p[1]))]));
 
   // ---------- Bau
   let stoffe = null;
@@ -104,7 +105,8 @@ const Unten = (() => {
   const MASS = { wand: 2, boden: 1.2, decke: 1.6, stufe: 2.5, stein: 3, oval: 3.2, glas: 1 };
 
   function bauen(O) {
-    fertigMachen(O); stoff(); const [mx, mz] = O.m, G = new THREE.Group(), netze = {}, teile = [], c0 = new THREE.Color(); O.rollen = [];
+    fertigMachen(O); stoff(); for (const k in O.stoffe || {}) if (!stoffe.innen[k]) { const [b, h, mass, f, art] = O.stoffe[k], v = FERN ? .5 : 1, c = new THREE.CanvasTexture(leinwand(b * v, h * v, g => { g.scale(v, v); f(g, b, h); })); c.wrapS = c.wrapT = THREE.RepeatWrapping; c.colorSpace = THREE.SRGBColorSpace; c.anisotropy = 4; stoffe[art || 'innen'][k] = art ? pbr({ map: c, vertexColors: true, roughness: .9 }) : new THREE.MeshBasicMaterial({ map: c, vertexColors: true, fog: false }); MASS[k] = mass; }
+    const [mx, mz] = O.m, G = new THREE.Group(), netze = {}, teile = [], c0 = new THREE.Color(); O.rollen = [];
     const netz = (art, k) => netze[art + '.' + k] ||= { art, k, p: [], n: [], c: [], u: [] };
     /** Viereck aus vier Ecken im Umlauf, Normale n, Farbe, Helligkeit je Ecke */
     const platte = (aussen, k, e, n, farbe, uv, ton = 1) => {
@@ -124,10 +126,11 @@ const Unten = (() => {
     const Q = O.farben, stelle = (F, t, q) => [F.p[0] + F.ux * t - F.uz * q, F.p[1] + F.uz * t + F.ux * q];
     const GELAENDER = (A, B) => { const l = Math.hypot(B[0] - A[0], B[2] - A[2]); if (l < .3) return; const hoch = (p, h) => [p[0], p[1] + h, p[2]], n = Math.max(1, Math.round(l / 1.3)), an = f => A.map((v, i) => v + (B[i] - v) * f); balken(hoch(A, 1), hoch(B, 1), .06, .06, Q.stahl || '#8d9499'); for (const h of [.25, .5, .75]) balken(hoch(A, h), hoch(B, h), .025, .025, Q.stahl || '#8d9499'); for (let i = 0; i <= n; i++) { const p = an(i / n); balken(p, hoch(p, 1), .05, .05, Q.stahl || '#8d9499'); } };
 
-    for (const F of O.F) {
+    const kreis = O.F.map(F => [...stelle(F, F.l / 2, 0), Math.hypot(F.l / 2, F.b) + .8]); // nur Nachbarn, die sich berühren können, werden verglichen
+    for (const F of O.F) { const K = kreis[O.F.indexOf(F)], NB = O.F.filter((E, i) => E !== F && Math.hypot(kreis[i][0] - K[0], kreis[i][1] - K[1]) < kreis[i][2] + K[2]);
       const a = F.aussen ?? (O.aussen || !(F.h || F.d)), dunkel = F.dunkel ? t => 1 - F.dunkel * Math.min(1, t / F.l) : () => 1, W = F.wand || Q.wand, ecke = (t, q, y) => { const [x, z] = stelle(F, t, q); return [x, y, z]; };
       // Boden
-      if (F.k === 'boden') flach(a, Q.belag || 'boden', [ecke(0, -F.b, F.y[0]), ecke(F.l, -F.b, F.y[1]), ecke(F.l, F.b, F.y[1]), ecke(0, F.b, F.y[0])], 1, F.boden || Q.boden, .9);
+      if (F.k === 'boden' && !F.nackt) flach(a, Q.belag || 'boden', [ecke(0, -F.b, F.y[0]), ecke(F.l, -F.b, F.y[1]), ecke(F.l, F.b, F.y[1]), ecke(0, F.b, F.y[0])], 1, F.boden || Q.boden, .9);
       if (F.k === 'gleis') { flach(a, 'stein', [ecke(0, -F.b, F.y[0]), ecke(F.l, -F.b, F.y[1]), ecke(F.l, F.b, F.y[1]), ecke(0, F.b, F.y[0])], 1, '#4d4640', [0, F.l, F.l, 0].map(t => .55 * dunkel(t))); if (!F.dunkel) for (const q of F.spur ? [-F.spur, F.spur] : [-.72, .72]) balken(ecke(0, F.q + q, F.y[0] + .1), ecke(F.l, F.q + q, F.y[1] + .1), .07, .14, '#7d7f80', [.35, .8, 0]); }
       if (F.k === 'treppe') { const n = Math.max(1, Math.round(Math.abs(F.y[1] - F.y[0]) / .172)), auf = F.y[1] > F.y[0], u = F.l / n, v = Math.abs(F.y[1] - F.y[0]) / n, S = F.boden || Q.stufe || '#b9b8b2';
         for (let i = 0; i < n; i++) { const t0 = auf ? i * u : F.l - i * u, t1 = auf ? t0 + u : t0 - u, y = Math.min(...F.y) + i * v, o = y + v, r = auf ? 1 : -1; platte(a, 'stufe', [ecke(t0, -F.b, y), ecke(t0, F.b, y), ecke(t0, F.b, o), ecke(t0, -F.b, o)], [-F.ux * r, 0, -F.uz * r], S, [[-F.b, y], [F.b, y], [F.b, o], [-F.b, o]], .62); flach(a, 'stufe', [ecke(t0, -F.b, o), ecke(t1, -F.b, o), ecke(t1, F.b, o), ecke(t0, F.b, o)], 1, S, .95); flach(a, 'stufe', [ecke(t0, -F.b, o + .004), ecke(t0 + .05 * r, -F.b, o + .004), ecke(t0 + .05 * r, F.b, o + .004), ecke(t0, F.b, o + .004)], 1, Q.kante || '#3a3c3d', 1); }
@@ -144,7 +147,7 @@ const Unten = (() => {
         const wert = (r, e) => { const [t, q] = tq(e), [x, z] = stelle(F, t, q); if (r[0] === F) return r[1] ? F.d ?? (F.h ? hoehe(F, t) + F.h : Math.max(H(x + nx * .1, z + nz * .1), hoehe(F, t)) + 1) : hoehe(F, t); const E = r[0], u = (x + nx * .07 - E.p[0]) * E.ux + (z + nz * .07 - E.p[1]) * E.uz; return r[1] ? decke(E, u) : hoehe(E, u); };
         for (let i = 0; i < n; i++) {
           const e = (i + .5) * lang / n, [t, q] = tq(e), [x, z] = stelle(F, t, q), ox = x + nx * vor, oz = z + nz * vor, y = hoehe(F, t); let st = [[[F, 0], [F, 1]]], tief = false, eben = false;
-          for (const E of O.F) { if (E === F) continue; const u = bei(E, ox, oz, 0); if (u == null) continue; const h = hoehe(E, u), d = decke(E, u); if (Math.abs(h - y) < .35 && E.k !== 'gleis') eben = true; if (h < y - .6 && d > y + .3 && E.k !== 'gleis') tief = true;
+          for (const E of NB) { const u = bei(E, ox, oz, 0); if (u == null) continue; const h = hoehe(E, u), d = decke(E, u); if (Math.abs(h - y) < .35 && E.k !== 'gleis') eben = true; if (h < y - .6 && d > y + .3 && E.k !== 'gleis') tief = true;
             st = st.flatMap(([v, w]) => { const lo = wert(v, e), hi = wert(w, e), l = []; if (h > lo + .06) l.push([v, h < hi ? [E, 0] : w]); if (d < hi - .06) l.push([d > lo ? [E, 1] : v, w]); return h >= hi || d <= lo ? [[v, w]] : l; }); }
           if (F.gel) st = []; const rand = F.gel ? !eben : tief && !eben && F.k !== 'gleis', id = st.map(s => s.map(r => O.F.indexOf(r[0]) + '.' + r[1]).join('-')).join('|') + (rand ? 'g' : ''), v = laeufe[laeufe.length - 1]; if (v && v.id === id) v.e1 = (i + 1) * lang / n; else laeufe.push({ id, st, rand, e0: i * lang / n, e1: (i + 1) * lang / n });
         }
@@ -161,21 +164,23 @@ const Unten = (() => {
       // Decke, wo kein höherer Raum nach oben offen steht
       if ((F.h || F.d) && !F.dach) {
         const n = Math.max(1, Math.round(F.l / .5)), m = Math.max(1, Math.round(F.b * 2 / .5)), offen = []; let alt = null;
-        for (let i = 0; i < n; i++) { let id = '', l = []; const t = (i + .5) * F.l / n, y = decke(F, t) + .15; for (let j = 0; j < m; j++) { const [x, z] = stelle(F, t, (j + .5) * 2 * F.b / m - F.b), frei = O.F.some(E => { if (E === F) return false; const u = bei(E, x, z, 0); return u != null && hoehe(E, u) < y && decke(E, u) > y; }); id += frei ? 1 : 0; if (!frei) { const v = l[l.length - 1]; if (v && v[1] === j) v[1] = j + 1; else l.push([j, j + 1]); } } if (alt && alt.id === id) alt.i1 = i + 1; else offen.push(alt = { id, l, i0: i, i1: i + 1 }); }
-        for (const { l, i0, i1 } of offen) for (const [j0, j1] of l) { const t0 = i0 * F.l / n, t1 = i1 * F.l / n, q0 = j0 * 2 * F.b / m - F.b, q1 = j1 * 2 * F.b / m - F.b; flach(a, 'decke', [ecke(t0, q0, decke(F, t0)), ecke(t1, q0, decke(F, t1)), ecke(t1, q1, decke(F, t1)), ecke(t0, q1, decke(F, t0))], -1, F.decke || Q.decke, [t0, t1, t1, t0].map(t => .86 * dunkel(t))); }
+        for (let i = 0; i < n; i++) { let id = '', l = []; const t = (i + .5) * F.l / n, y = decke(F, t) + .15; for (let j = 0; j < m; j++) { const [x, z] = stelle(F, t, (j + .5) * 2 * F.b / m - F.b), frei = NB.some(E => { const u = bei(E, x, z, 0); return u != null && hoehe(E, u) < y && decke(E, u) > y; }); id += frei ? 1 : 0; if (!frei) { const v = l[l.length - 1]; if (v && v[1] === j) v[1] = j + 1; else l.push([j, j + 1]); } } if (alt && alt.id === id) alt.i1 = i + 1; else offen.push(alt = { id, l, i0: i, i1: i + 1 }); }
+        for (const { l, i0, i1 } of offen) for (const [j0, j1] of l) { const t0 = i0 * F.l / n, t1 = i1 * F.l / n, q0 = j0 * 2 * F.b / m - F.b, q1 = j1 * 2 * F.b / m - F.b; flach(a, F.deckenstoff || 'decke', [ecke(t0, q0, decke(F, t0)), ecke(t1, q0, decke(F, t1)), ecke(t1, q1, decke(F, t1)), ecke(t0, q1, decke(F, t0))], -1, F.decke || Q.decke, [t0, t1, t1, t0].map(t => .86 * dunkel(t))); }
         if (F.licht) for (let t = 1.5; t < F.l - 1; t += F.licht) for (const q of F.lichtQ || [0]) { const p = ecke(t, q, decke(F, t) - .035); teile.push([kiste, '#fff6e0', [p[0] - mx, p[1], p[2] - mz], [1.5, .05, .16], [.4, 0, 1.4], [0, -Math.atan2(F.uz, F.ux), 0]]); }
       }
     }
     if (O.dazu) O.dazu({ G, O, umast, muster, schild, platte, flach, balken, quader, teile, mx, mz, rahmen });
-    for (const N of Object.values(netze)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(N.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(N.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(N.u, 2)); const m = new THREE.Mesh(g, stoff()[N.art][N.k]); m.castShadow = N.k !== 'glas'; m.receiveShadow = N.art === 'aussen'; G.add(m); }
-    if (teile.length) { const m = new THREE.Mesh(form(teile), dingMat); m.castShadow = m.receiveShadow = true; G.add(m); }
+    for (const N of Object.values(netze)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(N.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(N.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(N.u, 2)); const m = new THREE.Mesh(g, stoff()[N.art][N.k]); m.castShadow = N.k !== 'glas' && !(O.teilen && N.art === 'innen'); m.receiveShadow = N.art === 'aussen'; m.userData.innen = N.art === 'innen'; G.add(m); }
+    if (teile.length) { const m = new THREE.Mesh(form(teile), dingMat); m.castShadow = !O.teilen; m.receiveShadow = true; m.userData.innen = true; G.add(m); }
     G.position.set(mx, 0, mz); szene.add(G); O.g = G;
   }
 
+  /** Große Orte geben ihren Speicher wieder frei, wenn man weit weg ist */
+  function weg(O) { szene.remove(O.g); O.g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !o.userData.geliehen) o.geometry.dispose(); }); for (const k in O.stoffe || {}) for (const a of ['innen', 'aussen']) if (stoffe[a][k]) { stoffe[a][k].map.dispose(); stoffe[a][k].dispose(); delete stoffe[a][k]; } O.g = null; O.rollen = []; if (O.weg) O.weg(); }
   let warten = 0; const M4 = new THREE.Matrix4(), QU = new THREE.Quaternion(), EU = new THREE.Euler(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3();
   function bild(dt, R) {
     warten--; for (const O of ORTE) {
-      const w = Math.hypot(R.x - O.m[0], R.z - O.m[1]) - O.r; if (w > (FERN ? 130 : 260)) { if (O.g) O.g.visible = false; continue; } if (!O.g) { if (w < (FERN ? 110 : 220) && warten < 0) { warten = 12; bauen(O); } continue; } O.g.visible = true;
+      const w = O.gross ? O.gross(R) : Math.hypot(R.x - O.m[0], R.z - O.m[1]) - O.r; if (O.gross && O.g && w > 420) { weg(O); continue; } if (w > (FERN ? 130 : 260)) { if (O.g) O.g.visible = false; continue; } if (!O.g) { if (w < (FERN ? 110 : 220) && warten < 0) { warten = 12; bauen(O); } continue; } O.g.visible = true; if (O.teilen) O.teilen(R, dt);
       for (const { F, m, n, auf } of O.rollen) { // Stufen wandern; die Treppe läuft an, wenn man sie betritt, und zwar in dessen Richtung
         const t = bei(F, R.x, R.z), da = t != null && Math.abs(hoehe(F, t) - R.y) < 1, Z = F.mit; if (F.fest) F.lauf = F.fest * .5; else if (da && !F.belegt) F.lauf = Z?.belegt ? Z.lauf : t < F.l / 2 ? .5 : -.5; if (da && Z) Z.lauf = F.lauf; F.belegt = da; m.visible = w < 40; if (!m.visible) continue;
         F.phase = (F.phase + F.lauf * dt / .4 % 1 + 1) % 1; const u = auf ? 0 : Math.PI; QU.setFromEuler(EU.set(0, -Math.atan2(F.uz, F.ux) + u, 0)); V2.set(1, 1, F.b * 2 - .22); const hoch = Math.max(...F.y), unten = Math.min(...F.y);
@@ -184,5 +189,5 @@ const Unten = (() => {
     }
     if (stoffe) { const k = .55 / fin.uniforms.uBel.value; for (const n in stoffe.innen) stoffe.innen[n].color.setScalar(k); } // innen ist es zu jeder Tageszeit gleich hell
   }
-  return { tore, schiene, wagensicht, imBau, lesen, malen, ORTE, rahmen, streifen, boden, blockt, traegt, sicht, innen, schneiden, reservieren, kaesten, bild, treffer, bauen };
+  return { stoffe: stoff, tore, schiene, wagensicht, imBau, lesen, malen, ORTE, rahmen, streifen, boden, blockt, traegt, sicht, innen, schneiden, reservieren, kaesten, bild, treffer, bauen };
 })();
