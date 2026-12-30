@@ -58,12 +58,12 @@ function schilderSetzen() {
   schilder.forEach((g, i) => { const s = l[i] && l[i][1]; g.visible = !!s; if (!s || g.s === s) return; g.s = s; g.position.set(s.x, s.y ?? H(s.x, s.z), s.z); [[s.a, s.wa], [s.b, s.wb]].forEach(([n, w], k) => { const m = schildBild(n); g.tafeln[k].rotation.y = -w; g.tafeln[k].children.forEach(p => p.schild && (p.material = m)); }); });
 }
 
-// ---------- Ladenschilder mit den echten Namen
+// ---------- Ladenschilder: was es dort gibt, ohne Firmennamen; Farbe und Schrift nach dem Ort
 const ladenTex = new Map(), laeden = [], LT = [['#ffffff', '#1a2430'], ['#1d3557', '#ffffff'], ['#7a1420', '#fff4e4'], ['#f2c230', '#221c10'], ['#14532d', '#f5f1e2'], ['#222428', '#f0e6cf'], ['#e8e2d4', '#7a1420'], ['#c2410c', '#ffffff']];
 function ladenBild(l) {
-  const s = l.n + '|' + l.b; if (!ladenTex.has(s)) {
+  const q = Math.abs(Math.round(l.x * 3 + l.z * 5)) % 32, s = l.n + '|' + l.b + '|' + q; if (!ladenTex.has(s)) {
     if (ladenTex.size > 70) { const [k, v] = ladenTex.entries().next().value; ladenTex.delete(k); v.map.dispose(); v.dispose(); }
-    let q = 0; for (const c of l.n) q = q * 31 + c.charCodeAt(0) | 0; const [grund, schrift] = l.art === 'pharmacy' ? ['#ffffff', '#c8102e'] : LT[Math.abs(q) % LT.length], w = Math.min(1024, Math.round(l.b / .62 * 96)), art = ['800 58px Overpass,sans-serif', '600 56px Georgia,serif', '600 60px Overpass,sans-serif', 'italic 600 56px Georgia,serif'][Math.abs(q >> 4) % 4];
+    const [grund, schrift] = l.art === 'pharmacy' ? ['#ffffff', '#c8102e'] : LT[q % LT.length], w = Math.min(1024, Math.round(l.b / .62 * 96)), art = ['800 58px Overpass,sans-serif', '600 56px Georgia,serif', '600 60px Overpass,sans-serif', 'italic 600 56px Georgia,serif'][q >> 3];
     const c = leinwand(w, 96, g => { g.fillStyle = grund; g.fillRect(0, 0, w, 96); g.fillStyle = schrift; g.font = art; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(l.n, w / 2, 52, w - 40); }), t = einmal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     ladenTex.set(s, pbr({ map: t, roughness: .3, emissive: '#fff', emissiveMap: t, emissiveIntensity: 1 }, s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance=texture2D(map,vMapUv).rgb*(.02+uNacht*.8);'); }, 'laden'));
   } const m = ladenTex.get(s); ladenTex.delete(s); ladenTex.set(s, m); return m;

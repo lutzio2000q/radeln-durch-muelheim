@@ -110,4 +110,6 @@ Die Browser verbinden sich direkt miteinander. Den ersten Kontakt vermitteln [Pe
 - 3D-Technik: [three.js](https://threejs.org), MIT.
 - Zusammen fahren: [PeerJS](https://peerjs.com), MIT. Schrift: Overpass, [SIL Open Font License 1.1](https://openfontlicense.org). Lizenztexte in `fremd/`.
 
+Läden, Märkte, Tankstellen und Lokale tragen keine Firmennamen, sondern nur, was es dort gibt; ihre Farben sind erfunden.
+
 Vereinfacht oder erfunden sind die Zeichen der Themenrouten (eigene Schildchen statt der Logos), die Standorte der meisten Radwegweiser, Fassaden, viele Farben, parkende Autos, ein Teil der Laternen, Baumarten, Büsche und Kirchtürme. Erfunden sind auch die Tage der Müllabfuhr, die Zahl der Tiere im Witthausbusch, die Spielgeräte, das Aussehen der Büdchen, Lauben, Automaten und mancher Brunnen, die Plakate an den Litfaßsäulen und die Steine an den Zechenschächten (die Namen sind echt).

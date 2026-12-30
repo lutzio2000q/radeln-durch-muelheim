@@ -41,7 +41,7 @@
     zi(); b.kasten(9.6, 13.4, 0, 4, Y(-1.5), Y(2.9), false); dachteil(b, hell('#5b6266', 1.7), [9.3, 4.3, Y(2.85)], [13.7, 4.3, Y(2.85)], [13.7, 0, Y(3.7)], [9.3, 0, Y(3.7)]); b.an(11.5, 4, 0, 1); b.fenster(-.9, Y(1.1), .8, 1.1, { art: 'eckig', teile: 2, sprosse: EISEN }); b.stoff('putz', TOR); feld(b, .3, 1.25, Y(-.2), Y(2.1), .05);
   }
 
-  // ---------- Westenergie-Sporthalle: grauer Kasten, weit über das verglaste Obergeschoss ragend, blauer Sockel mit Umgang und Freitreppe an der Nordostecke. Vorlage: Fotos des Nutzers (nicht im Spiel) und Luftbild
+  // ---------- Sporthalle: grauer Kasten, weit über das verglaste Obergeschoss ragend, blauer Sockel mit Umgang und Freitreppe an der Nordostecke. Vorlage: Fotos des Nutzers (nicht im Spiel) und Luftbild
   const SFASS = hell('#a39c96', 1.5), SFUGE = hell('#4b4846', 1), SDUNK = hell('#33373b', 1), SBLAU = hell('#3a86ea', 1.35), SGELB = hell('#ffb81f', 1.9), SWEISS = hell('#ffffff', 1.8), GRUEN = hell('#4c4a36', 1.2), SGEL = hell('#a9adb0', 1.1);
   /** Kleinbuchstaben des Schriftzugs als Linienzüge: [Vorschub, Linien …], Höhe 1 = Oberlänge */
   const KLEIN = { w: [.8, [[-.31, .68], [-.16, 0], [0, .6], [.16, 0], [.31, .68]]], e: [.62, [[-.22, .36], [.22, .36], [.2, .55], [0, .68], [-.2, .55], [-.24, .34], [-.2, .1], [0, 0], [.2, .08]]], s: [.56, [[.19, .58], [0, .68], [-.18, .56], [-.14, .4], [.14, .28], [.18, .12], [0, 0], [-.2, .1]]], t: [.48, [[-.02, .92], [-.02, .12], [.08, 0], [.17, .02]], [[-.15, .66], [.17, .66]]], n: [.64, [[-.2, 0], [-.2, .68]], [[-.2, .5], [0, .68], [.17, .58], [.2, .4], [.2, 0]]], r: [.44, [[-.1, 0], [-.1, .68]], [[-.1, .46], [.02, .64], [.17, .67]]],

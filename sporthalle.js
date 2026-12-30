@@ -1,5 +1,5 @@
 'use strict';
-// Westenergie-Sporthalle innen: Kunstrasen mit Banden, Toren und bunten Tribünen, zwei Einfahrten durch den blauen Sockel (Straße und Fußweg im Westen). Vorlage: Fotos des Nutzers (nicht im Spiel); Banden ohne echte Werbung.
+// Sporthalle innen: Kunstrasen mit Banden, Toren und bunten Tribünen, zwei Einfahrten durch den blauen Sockel (Straße und Fußweg im Westen). Vorlage: Fotos des Nutzers (nicht im Spiel); Banden ohne echte Werbung.
 (() => {
   const { flur, ecken } = Zentrum, P = Unten.rahmen(-2239.5, 1053.1, 69.5, -28), s = Unten.streifen(P), Y0 = 66.55, T0 = 13, T1 = 61, Q0 = 22, Q1 = 52, OBEN = Y0 + 4, DECKE = 77.4, NT = 48, WQ = 31, B = 2.4, H0 = 2.9, Q4 = [[0, 0], [1, 0], [1, 1], [0, 1]], HUELLE = [2.4, 6.6, 66.4, 70.4];
   const kegel = new THREE.CylinderGeometry(.18, 1, 1, 10);
@@ -15,7 +15,7 @@
   };
   const gang = { d: Y0 + H0, offen: 'b', nackt: true, stoff: 'spwand', deckenstoff: 'spglatt', decke: '#c9c6bf' };
   const F = [flur(P, T0, Q0, T1, Q1, Y0, { bis: Y0 + .95, aussen: false, stoff: 'spwand' }), s('boden', NT, Q0, NT, -.7, Y0, null, B, { ...gang }), s('boden', T0, WQ, -.7, WQ, Y0, null, B, { ...gang })], loch = [ecken(P, T0 - .3, Q0 - .3, T1 + .3, Q1 + .3), ecken(P, NT - B - .1, .9, NT + B + .1, Q0), ecken(P, .9, WQ - B - .1, T0, WQ + B + .1)];
-  const Z = { n: 'Westenergie-Sporthalle', m: P(37.5, 36.2), r: 60, F, loch, kaesten: Zentrum.raster(loch), leer: [ecken(P, .5, .5, 74.4, 71.9)], fest: [], klotz: [], massiv: [], stoffe: STOFFE, farben: { wand: '#e2dfd8', decke: '#c9c6bf', boden: '#a9a69f', stahl: '#b6bbbf', kappe: '#bdbab2', bruestung: '#c4c1b9' }, gross: R => Math.hypot(R.x - Z.m[0], R.z - Z.m[1]) - 52, oben: 1e9, teilen: R => { const nah = Z.gross(R) < 45; if (Z.g && Z.nah !== nah + Z.g.id) { Z.nah = nah + Z.g.id; for (const m of Z.g.children) if (m.userData.innen) m.visible = nah; } }, dazu }; // innen nur, wenn man nah genug für einen Blick durchs Tor ist
+  const Z = { n: 'Sporthalle', m: P(37.5, 36.2), r: 60, F, loch, kaesten: Zentrum.raster(loch), leer: [ecken(P, .5, .5, 74.4, 71.9)], fest: [], klotz: [], massiv: [], stoffe: STOFFE, farben: { wand: '#e2dfd8', decke: '#c9c6bf', boden: '#a9a69f', stahl: '#b6bbbf', kappe: '#bdbab2', bruestung: '#c4c1b9' }, gross: R => Math.hypot(R.x - Z.m[0], R.z - Z.m[1]) - 52, oben: 1e9, teilen: R => { const nah = Z.gross(R) < 45; if (Z.g && Z.nah !== nah + Z.g.id) { Z.nah = nah + Z.g.id; for (const m of Z.g.children) if (m.userData.innen) m.visible = nah; } }, dazu }; // innen nur, wenn man nah genug für einen Blick durchs Tor ist
   Unten.ORTE.push(Z); { const [x, z] = P(37, 37), [x1, z1] = P(38, 37); Sport.HALLEN.push({ halle: true, id: 'halle', art: 2, belag: 0, x, z, y: Y0, a: Math.atan2(z1 - z, x1 - x), l: 41, b: 22, tor: 20.5, hoch: 2, straf: 0, merk: 0, ringe: [] }); } // hier wird immer trainiert (sport.js)
 
   function dazu(w) {

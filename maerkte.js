@@ -1,8 +1,8 @@
 'use strict';
-// Supermärkte und Baumärkte: Eingang mit Vordach und Namen, Einkaufswagen und Wagenboxen (2z_maerkte.py). Seite und Lage nach Luftbild, Aussehen nachempfunden, ohne Firmenzeichen.
+// Supermärkte und Baumärkte: Eingang mit Vordach, Einkaufswagen und Wagenboxen (2z_maerkte.py). Seite und Lage nach Luftbild, Aussehen nachempfunden, ohne Firmennamen und Firmenfarben (2z_namen.py).
 const Maerkte = (() => {
-  // Name: [Farbe, Schrift, Streifen, Aufschrift]
-  const MARKE = { Aldi: ['#12306e', '#ffffff', '#e8762c', 'Aldi Süd'], Lidl: ['#0c50a0', '#ffe14a', '#d3202c'], Rewe: ['#bf1626', '#ffffff', '#8f0f1c'], Edeka: ['#f5d21c', '#1b4c98', '#1b4c98'], Netto: ['#f8dc12', '#c8182a', '#1d1f22'], Penny: ['#c0151f', '#ffffff', '#f3c81a'], Kaufland: ['#f1f1ee', '#c0151f', '#c0151f'], Metro: ['#15356d', '#f9d91c', '#f9d91c'], toom: ['#c3202a', '#ffffff', '#f1f1ee', 'toom Baumarkt'], Hagebau: ['#dd6417', '#ffffff', '#2c3034', 'Hagebaumarkt'], denns: ['#5b852c', '#ffffff', '#e9efdc', 'denn’s Biomarkt'], Denge: ['#f1f1ee', '#b5302a', '#3f7f45', 'Denge Dümpten'] };
+  // Sorte: [Farbe, Schrift, Streifen, Aufschrift]
+  const MARKE = { Markt1: ['#2f5d4a', '#ffffff', '#d9c9a0', 'Supermarkt'], Markt2: ['#e8e2d4', '#33404a', '#7d8f86', 'Supermarkt'], Markt3: ['#3c4c58', '#f4f1e8', '#b98a4a', 'Supermarkt'], Markt4: ['#7a4a32', '#fff6e6', '#e3d3b4', 'Supermarkt'], Grossmarkt: ['#4b4f57', '#ffffff', '#9aa3a8', 'Großmarkt'], Baumarkt: ['#5d6b3c', '#ffffff', '#2c3034', 'Baumarkt'], Biomarkt: ['#6d7f4a', '#ffffff', '#e9efdc', 'Biomarkt'] };
   const NAMEN = Object.keys(MARKE), nr = n => Math.max(0, NAMEN.indexOf(n)); let stoff = null;
 
   // ---------- Bild: Namen und Glasfront
