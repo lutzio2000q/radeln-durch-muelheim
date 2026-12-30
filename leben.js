@@ -76,15 +76,35 @@ const Leben = (() => {
     const n = l.filter(q => q.w !== alt.w || q.r === alt.r && Math.abs(q.i - alt.i) > 1); return n.length ? n : null;
   }
   const richtung = q => { const a = q.w.p[q.i], b = q.w.p[q.i + 1]; return Math.atan2((b[0] - a[0]) * q.r, -(b[1] - a[1]) * q.r); };
+  /** Am Ende von q: null = hier hört die Straße auf, false = keine passende Richtung, sonst das nächste Wegstück */
+  function wahl(q, vorn, passt, geradeaus, innen) {
+    const j = innen ? q.i + (vorn ? 1 : 0) : vorn ? q.w.p.length - 1 : 0, [x, z] = q.w.p[j], h = q.w.h ? q.w.h[j] : H(x, z), k = richtung(q); let a = anschluss(x, z, h, passt, q); if (innen) a = [...(a || []).filter(e => !e.w.kreis), { T: q.T, w: q.w, i: q.i + q.r, r: q.r, f: vorn ? 0 : stueck(q.w, q.i - 1) }]; if (!a) return null;
+    if (q.w.kreis && geradeaus === true && !q.ziel) { const raus = a.filter(e => !e.w.kreis), rund = a.filter(e => e.w.kreis); if (raus.length && rund.length) a = Math.random() < .45 ? raus : rund; } // im Kreisverkehr an jeder Ausfahrt neu entscheiden
+    if (geradeaus) { const Z = q.ziel; /* wer ein Ziel hat, biegt dorthin ab */ a = a.map(e => [Z ? Math.abs(wink(richtung(e) - Math.atan2(Z[0] - x, z - Z[1]))) * .75 + (Math.abs(wink(richtung(e) - k)) > 2.2 ? 3 : 0) + Math.random() * .1 : Math.abs(wink(richtung(e) - k)) + Math.random() * .9 + (e.w.n && e.w.n === q.w.n ? -.5 : 0), e]).filter(e => geradeaus === true ? e[0] < (Z ? 3 : 2.3) : Math.abs(wink(richtung(e[1]) - k)) < geradeaus).sort((u, v) => u[0] - v[0]).map(e => e[1]).slice(0, 1); if (!a.length) return false; } else { const g = a.filter(e => Math.abs(wink(richtung(e) - k)) < 2.4); if (g.length) a = g; }
+    return nehmen(a);
+  }
+  /** Geht am nächsten Punkt eines Kreisverkehrs eine Straße ab? Der Ring ist in den Karten oft ein einziger Weg, die Ausfahrten liegen mittendrin */
+  function ausfahrt(q, vorn, passt) {
+    const j = q.i + (vorn ? 1 : 0), M = q.w.raus ||= new Map(), A = M.get(passt) || M.set(passt, []).get(passt); if (A[j] != null) return A[j]; const [x, z] = q.w.p[j], a = anschluss(x, z, q.w.h ? q.w.h[j] : H(x, z), passt, q), da = !!a && a.some(e => !e.w.kreis);
+    if (da || [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([u, v]) => kachelBei(x + u, z + v)?.wege)) A[j] = da; return da;
+  }
+  /** Der Weg der nächsten Meter als gerade Stücke: s = Abstand, kurs, w, neu = hier beginnt ein anderer Weg. Die Richtung an Kreuzungen steht damit fest (q.dann), so kann ein Wagen rechtzeitig blinken */
+  function voraus(q, weit, passt) {
+    const c = { T: q.T, w: q.w, i: q.i, r: q.r, f: q.f, ziel: q.ziel }, L = []; let s = 0, D = 0, neu = false; if (q.f < 0 || q.f > stueck(q.w, q.i)) return L;
+    while (s < weit && L.length < 60) {
+      const o = punkt(c), l = stueck(c.w, c.i), rest = c.r > 0 ? l - c.f : c.f; L.push({ s, kurs: richtung(c), w: c.w, T: c.T, x: o.x, z: o.z, neu }); s += rest; neu = false; const innen = c.r > 0 ? c.i < c.w.p.length - 2 : c.i > 0; if (innen && !(c.w.kreis && ausfahrt(c, c.r > 0, passt))) { c.i += c.r; c.f = c.r > 0 ? 0 : stueck(c.w, c.i); continue; }
+      const vorn = c.r > 0; let d = (q.dann ||= [])[D]; if (!gilt(d, c, vorn)) { q.dann.length = D; const e = wahl(c, vorn, passt, true, innen); if (!e) break; q.dann.push(d = { alt: c.w, i: c.i, vorn, ziel: c.ziel, e }); } D++; neu = d.e.w !== c.w; c.T = d.e.T; c.w = d.e.w; c.i = d.e.i; c.r = d.e.r; c.f = d.e.f;
+    } return L;
+  }
+  const gilt = (d, q, vorn) => !!d && d.alt === q.w && d.i === q.i && d.vorn === vorn && d.ziel === q.ziel && !d.e.T.weg;
   /** q auf seinem Weg um s Meter weiterschieben; false, wenn es nicht weitergeht */
   function weiter(q, s, passt, geradeaus) { // geradeaus: true oder größter Knick (Gleise)
     q.f += s * q.r;
     for (let n = 0; n < 8; n++) {
       const l = stueck(q.w, q.i); if (q.f >= 0 && q.f <= l) return true; const vorn = q.f > l, rest = vorn ? q.f - l : -q.f;
-      if (vorn ? q.i < q.w.p.length - 2 : q.i > 0) { q.i += vorn ? 1 : -1; q.f = vorn ? rest : stueck(q.w, q.i) - rest; continue; }
-      const j = vorn ? q.w.p.length - 1 : 0, [x, z] = q.w.p[j], h = q.w.h ? q.w.h[j] : H(x, z), k = richtung(q); let a = anschluss(x, z, h, passt, q); if (!a) { q.r = -q.r; q.f = vorn ? l : 0; return !geradeaus; }
-      if (geradeaus) { const Z = q.ziel; /* wer ein Ziel hat, biegt dorthin ab */ a = a.map(e => [Z ? Math.abs(wink(richtung(e) - Math.atan2(Z[0] - x, z - Z[1]))) * .75 + (Math.abs(wink(richtung(e) - k)) > 2.2 ? 3 : 0) + Math.random() * .1 : Math.abs(wink(richtung(e) - k)) + Math.random() * .9 + (e.w.n && e.w.n === q.w.n ? -.5 : 0), e]).filter(e => geradeaus === true ? e[0] < (Z ? 3 : 2.3) : Math.abs(wink(richtung(e[1]) - k)) < geradeaus).sort((u, v) => u[0] - v[0]).map(e => e[1]).slice(0, 1); if (!a.length) return false; } else { const g = a.filter(e => Math.abs(wink(richtung(e) - k)) < 2.4); if (g.length) a = g; }
-      const e = nehmen(a); q.T = e.T; q.w = e.w; q.i = e.i; q.r = e.r; q.f = e.f + rest * e.r;
+      const innen = vorn ? q.i < q.w.p.length - 2 : q.i > 0; if (innen && !(geradeaus === true && q.w.kreis && ausfahrt(q, vorn, passt))) { q.i += vorn ? 1 : -1; q.f = vorn ? rest : stueck(q.w, q.i) - rest; continue; }
+      const D = q.dann && q.dann.shift(); let e; if (gilt(D, q, vorn)) e = D.e; else { q.dann = null; e = wahl(q, vorn, passt, geradeaus, innen); if (e === null) { q.r = -q.r; q.f = vorn ? l : 0; return !geradeaus; } if (!e) return false; }
+      q.T = e.T; q.w = e.w; q.i = e.i; q.r = e.r; q.f = e.f + rest * e.r;
     } return true;
   }
   const punkt = q => { const a = q.w.p[q.i], b = q.w.p[q.i + 1], l = stueck(q.w, q.i) || 1, f = Math.min(1, Math.max(0, q.f / l)), ux = (b[0] - a[0]) / l * q.r, uz = (b[1] - a[1]) / l * q.r; return { x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, ux, uz, h: q.w.h ? q.w.h[q.i] + (q.w.h[q.i + 1] - q.w.h[q.i]) * f : null }; };
@@ -111,6 +131,8 @@ const Leben = (() => {
       const b = A.bus ? 1.6 : 1.15; if (drin(dx, dz, b, .3)) { const q = -dx * c + dz * s < 0 ? -1 : 1; P.wegX = -c * q; P.wegZ = s * q; return 2; } if (drin(dx, dz, b + .15, A.v * 1.3)) continue; if (drin(dx + ux * .8, dz + uz * .8, b + .15, A.v * 1.3)) { P.wartet = (P.wartet || 0) + dt; return P.wartet > 9 && A.v < .3 && !drin(dx + ux * .8, dz + uz * .8, b, .3) ? 0 : 1; } }
     P.wartet = 0; return 0;
   }
+  /** Am Bordstein warten, solange die Autos Grün haben; wer schon auf der Straße ist, geht zu Ende */
+  function ampelWarten(P, ux, uz) { if (!P.rot && P.takt % 6) return 0; if (P.rot && P.takt % 6) return 1; P.rot = Verkehr.fussRot(P.x + ux, P.z + uz, ux, uz) && !fahrbahn(P.x, P.z) && fahrbahn(P.x + ux * 1.1, P.z + uz * 1.1); return P.rot ? 1 : 0; }
   function gehen(P, dt, R) {
     let zx, zz2, h; const q = P.q;
     if (P.fest) { P.v = 0; P.weite += (0 - P.weite) * Math.min(1, dt * 5); return; }
@@ -124,7 +146,7 @@ const Leben = (() => {
     // Kommt das Rad? Zur Seite gehen, beim Klingeln schon von Weitem
     const rx = P.x - R.x, rz = P.z - R.z, rd = Math.hypot(rx, rz), fx = Math.sin(R.kurs), fz = -Math.cos(R.kurs), vor = rx * fx + rz * fz, quer = rx * -fz + rz * fx, warn = klingel > 0 ? 22 : 7; let flucht = 0;
     if (Math.abs(R.v) > .8 && vor > -.5 && vor < warn && Math.abs(quer) < 1.35 && Math.abs(P.y - R.y) < 2) flucht = 1; if (flucht) { const s = quer < 0 ? -1 : 1, n = 1.9 - Math.abs(quer); zx = P.x - fz * s * n; zz2 = P.z + fx * s * n; if (untergrund(zx, zz2) === 'haus' || untergrund(zx, zz2) === 'wasser') { zx = P.x + fz * s * n; zz2 = P.z - fx * s * n; } dx = zx - P.x; dz = zz2 - P.z; d = Math.hypot(dx, dz); }
-    const soll = flucht ? 2.3 : Math.min(P.tempo * 1.7, d * 2.5 + (P.zu ? P.zu.v : 0) * .6), halt = d > .02 ? autoWarten(P, dx / d, dz / d, dt) : 0, geht = halt === 1 ? 0 : Math.min(d, soll * dt); if (halt === 2) { P.x += P.wegX * dt * 2; P.z += P.wegZ * dt * 2; } if (d > .02) { P.x += dx / d * geht; P.z += dz / d * geht; const k = Math.atan2(dx, -dz); P.kurs += wink((d > .15 || flucht ? k : P.kurs) - P.kurs) * Math.min(1, dt * (flucht ? 9 : 5)); }
+    const soll = flucht ? 2.3 : Math.min(P.tempo * 1.7, d * 2.5 + (P.zu ? P.zu.v : 0) * .6), halt = d > .02 ? autoWarten(P, dx / d, dz / d, dt) || (flucht || P.zu || P.h != null ? 0 : ampelWarten(P, dx / d, dz / d)) : 0, geht = halt === 1 ? 0 : Math.min(d, soll * dt); if (halt === 2) { P.x += P.wegX * dt * 2; P.z += P.wegZ * dt * 2; } if (d > .02) { P.x += dx / d * geht; P.z += dz / d * geht; const k = Math.atan2(dx, -dz); P.kurs += wink((d > .15 || flucht ? k : P.kurs) - P.kurs) * Math.min(1, dt * (flucht ? 9 : 5)); }
     if (rd < .62 && Math.abs(P.y - R.y) < 1.6) { const l = rd || 1; P.x = R.x + rx / l * .62; P.z = R.z + rz / l * .62; } // niemand steckt im Rad
     P.v += ((dt ? geht / dt : 0) - P.v) * Math.min(1, dt * 8); P.weite += (Math.min(1.15, P.v / 1.25) - P.weite) * Math.min(1, dt * 7); P.ph += P.v * dt * 4.3 / P.gr; if (!P.zu && d < 1.1 && !flucht) { if (P.platz) { q.f += P.tempo * dt; if (q.f > stueck(q.w, 0) - .3) { const p = platzweg(P.x, P.z, 34); if (p) { q.w.p = p; q.f = 0; } else P.weg = true; } } else if (!weiter(q, P.tempo * dt, gehbar, !!q.ziel)) { if (q.ziel) q.ziel = null; else P.weg = true; } }
     const y = P.platz ? H(P.x, P.z) + .02 : hoehe(P.x, P.z, h); P.y += (y - P.y) * Math.min(1, dt * 10); if (Math.abs(y - P.y) > 2.5) P.y = y;
@@ -139,11 +161,12 @@ const Leben = (() => {
   }
 
   // ---------- Andere Radfahrer
-  function radler(q) { const g = radBauen(1 + Math.random() * 7 | 0, MeinRad.zufall()), P = { q, g, v: 0, tempo: zz(3.6, 5.6), lenk: 0, neig: 0 }, o = punkt(q); P.x = o.x; P.z = o.z; P.kurs = richtung(q); P.y = hoehe(o.x, o.z, o.h); g.visible = false; return P; }
+  function radler(q) { const g = radBauen(1 + Math.random() * 7 | 0, MeinRad.zufall()), P = { q, g, v: 0, tempo: zz(3.6, 5.6), lenk: 0, neig: 0, weg2: 0 }, o = punkt(q); P.x = o.x; P.z = o.z; P.kurs = richtung(q); P.y = hoehe(o.x, o.z, o.h); g.visible = false; return P; }
   function radeln(P, dt, R) {
     const q = P.q, o = punkt(q), k0 = q.w.k, s = k0 <= WOHN ? Math.max(.6, q.w.b / 2 - (k0 === WOHN ? q.w.b >= 7 ? 2.7 : 1.7 : .9)) : Math.max(0, Math.min(.9, q.w.b / 2 - .7)), zx = o.x - o.uz * s, zz2 = o.z + o.ux * s, dx = zx - P.x, dz = zz2 - P.z, d = Math.hypot(dx, dz), k = Math.atan2(dx, -dz), ab = wink(k - P.kurs);
     let soll = P.tempo * Math.max(.35, 1 - Math.abs(ab) * .8); const fx = Math.sin(P.kurs), fz = -Math.cos(P.kurs); for (const e of [R, ...raeder, ...leute, ...Verkehr.fahrzeuge]) { if (e === P) continue; const ex = e.x - P.x, ez = e.z - P.z, vor = ex * fx + ez * fz, qu = Math.abs(ex * -fz + ez * fx); if ((e.bus || e.klein) && vor > .2 && vor < 9 && qu < 1.9 && Math.cos(e.kurs - P.kurs) < -.5 && Math.abs(e.y - P.y) < 2) { const l = .7 * dt, u = P.x - fz * l, v = P.z + fx * l; if (untergrund(P.x - fz * .9, P.z + fx * .9) !== 'haus') { P.x = u; P.z = v; } } if (vor > .2 && vor < 6 && qu < (e.eile ? 1.5 : .8) && Math.abs(e.y - P.y) < 2) soll = Math.min(soll, Math.max(0, (vor - (e.eile ? 3.4 : 1.7)) * 1.2)); }
-    P.v += Math.max(-4 * dt, Math.min(1.3 * dt, soll - P.v)); const dr = Math.max(-1.9 * dt, Math.min(1.9 * dt, ab * dt * 4)); P.kurs = wink(P.kurs + dr); P.x += Math.sin(P.kurs) * P.v * dt; P.z -= Math.cos(P.kurs) * P.v * dt; if (d < 4.5 && !weiter(q, P.v * dt + Math.max(0, 3.2 - d) * dt * 4, fahrbar, true)) P.weg = true; if (d > 14) P.weg = true;
+    if (k0 <= WOHN) { const h = Verkehr.radHalt(P, q.w); if (h != null) soll = Math.min(soll, Math.sqrt(2 * 2 * Math.max(0, h - .2))); } // rote Ampel, Vorfahrt der Hauptstraße
+    P.v += Math.max(-4 * dt, Math.min(1.3 * dt, soll - P.v)); P.weg2 += P.v * dt; const dr = Math.max(-1.9 * dt, Math.min(1.9 * dt, ab * dt * 4)); P.kurs = wink(P.kurs + dr); P.x += Math.sin(P.kurs) * P.v * dt; P.z -= Math.cos(P.kurs) * P.v * dt; if (d < 4.5 && !weiter(q, P.v * dt + Math.max(0, 3.2 - d) * dt * 4, fahrbar, true)) P.weg = true; if (d > 14) P.weg = true;
     const y = hoehe(P.x, P.z, o.h); P.y += (y - P.y) * Math.min(1, dt * 12); const vy = hoehe(P.x + Math.sin(P.kurs) * .55, P.z - Math.cos(P.kurs) * .55, o.h); P.nick = (P.nick || 0) + (Math.atan(Math.max(-.4, Math.min(.4, (vy - y) / .55))) - (P.nick || 0)) * Math.min(1, dt * 8);
     P.neig += (Math.max(-.4, Math.min(.4, -dr / (dt || 1) * P.v / 9.81)) - P.neig) * Math.min(1, dt * 5); P.g.position.set(P.x, P.y, P.z); P.g.rotation.set(P.nick, -P.kurs, P.neig, 'YXZ'); P.g.visible = true; P.g.treten(P.v > .4 && P.nick > -.03 ? P.v * dt * 1.15 : 0, P.v * dt / .345, -dr / (dt || 1) * .3);
   }
@@ -194,5 +217,5 @@ const Leben = (() => {
     for (const k in T) if (k !== 'schirm') T[k].fertig();
   }
   const klingeln = () => { klingel = 1; };
-  return { laden, bild, klingeln, get leute() { return leute; }, get raeder() { return raeder; }, get enten() { return enten; }, get voegel() { return voegel; }, get hunde() { return hunde; }, get netze() { return netze; }, hoehe, punkt, weiter, stelle, spur, gehbar, person, dazu: P => leute.push(P) };
+  return { laden, bild, klingeln, get leute() { return leute; }, get raeder() { return raeder; }, get enten() { return enten; }, get voegel() { return voegel; }, get hunde() { return hunde; }, get netze() { return netze; }, hoehe, punkt, weiter, voraus, stelle, spur, gehbar, person, dazu: P => leute.push(P) };
 })();
