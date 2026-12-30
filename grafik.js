@@ -270,7 +270,7 @@ const hausMat = pbr({}, s => {
 
 // Kleinteile mit Eckenfarbe; rm = (Rauheit, Metall, Leuchten)
 const dingMat = pbr({ vertexColors: true }, s => {
-  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 rm;varying vec3 vR;varying float vRi;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=rm;vRi=0.;\n#ifdef USE_INSTANCING\nvRi=instanceMatrix[0].x;\n#endif');
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 rm;varying vec3 vR;varying float vRi;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=rm;vRi=0.;\n#ifdef USE_INSTANCING\nfloat hg=instanceMatrix[1].y;vRi=hg>1.004&&hg<1.02?0.:hg<.996&&hg>.98?1.:instanceMatrix[0].x;\n#endif');
   s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vR;varying float vRi;\nvoid main() {').replace(EIGEN.rau, 'float roughnessFactor=mix(vR.x,vR.x*.7,uNass);').replace(EIGEN.metall, 'float metalnessFactor=vR.y;').replace(EIGEN.leucht, `{float w=uJahr.w*smoothstep(.62,.9,normalize(vWN).y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.545,.60,.68),w*(1.-step(.05,vR.z)));}float k=vR.z;if(k>1.9&&k<4.1){float ph=mod(uZeit/26.+step(.707,abs(vRi))*.5,1.);float an=k<2.5?step(.5,ph):k<3.5?step(.95,ph)+step(.44,ph)*step(ph,.5):step(ph,.44);totalEmissiveRadiance+=diffuseColor.rgb*an*mix(5.,2.2,uNacht);diffuseColor.rgb*=.12;}else totalEmissiveRadiance+=diffuseColor.rgb*k*smoothstep(.2,.5,uNacht);`);
 }, 'ding');
 

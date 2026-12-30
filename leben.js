@@ -132,7 +132,7 @@ const Leben = (() => {
     P.wartet = 0; return 0;
   }
   /** Am Bordstein warten, solange die Autos Grün haben; wer schon auf der Straße ist, geht zu Ende */
-  function ampelWarten(P, ux, uz) { if (!P.rot && P.takt % 6) return 0; if (P.rot && P.takt % 6) return 1; P.rot = Verkehr.fussRot(P.x + ux, P.z + uz, ux, uz) && !fahrbahn(P.x, P.z) && fahrbahn(P.x + ux * 1.1, P.z + uz * 1.1); return P.rot ? 1 : 0; }
+  function ampelWarten(P, ux, uz) { if (P.rot ? P.takt % 6 : Math.abs(P.x - P.rx) + Math.abs(P.z - P.rz) < .35) return P.rot ? 1 : 0; P.rx = P.x; P.rz = P.z; P.rot = Verkehr.fussRot(P.x + ux, P.z + uz, ux, uz) && !fahrbahn(P.x, P.z) && fahrbahn(P.x + ux * 1.1, P.z + uz * 1.1); return P.rot ? 1 : 0; }
   function gehen(P, dt, R) {
     let zx, zz2, h; const q = P.q;
     if (P.fest) { P.v = 0; P.weite += (0 - P.weite) * Math.min(1, dt * 5); return; }
