@@ -431,7 +431,7 @@ function* bauen(T, d) {
     }
   }
   // Autos auf Parkplätzen (parkplatz.js)
-  if (d.pr) Parkplatz.autos(d.pr, X, Z, zufall(kx * 257 + kz * 6151), (x, z, c, s) => { for (const u of [-2, -1, 0, 1, 2]) for (const k of [-.75, 0, .75]) if (M[stelle(x + c * u - s * k, z + s * u + c * k)] & 89) return false; return true; }, (x, z, a, art, farbe) => {
+  if (d.pr) Parkplatz.autos(d.pr, X, Z, zufall(kx * 257 + kz * 6151), (x, z, c, s) => { if (Festplatz.raum(x, z)) return false; for (const u of [-2, -1, 0, 1, 2]) for (const k of [-.75, 0, .75]) if (M[stelle(x + c * u - s * k, z + s * u + c * k)] & 89) return false; return true; }, (x, z, a, art, farbe) => {
     const c = Math.cos(a), t = Math.sin(a), v = H(x + c * 1.3, z - t * 1.3), h = H(x - c * 1.3, z + t * 1.3); ding('auto' + art, x, (v + h) / 2 + .1, z, a, 1, 1, Math.atan2(v - h, 2.6), farbe);
     for (let u = -1.9; u <= 1.91; u += .4) for (let k = -.7; k <= .71; k += .35) M[stelle(x + c * u + t * k, z - t * u + c * k)] = 1;
   });
@@ -825,6 +825,10 @@ function nachladen(x, z) {
     T.gruppe.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.geometry) o.geometry.dispose(); }); if (T.bodenMat) T.bodenMat.weg(); kachelStand++;
   }
   for (const s of dateien.keys()) { const [i, j] = s.split('_').map(Number); if (Math.hypot(i * 3000 + 1500 - x, j * 3000 + 1500 - z) > 4500) dateien.delete(s); }
+}
+/** Kacheln im Umkreis r neu bauen, z. B. wenn ein Parkplatz zum Festplatz wird */
+function kachelNeu(x, z, r) {
+  for (const [s, T] of kacheln) if (!T.leer && abstand(T, x, z) < r) { kacheln.delete(s); szene.remove(T.gruppe); T.weg = true; T.gruppe.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.geometry) o.geometry.dispose(); }); if (T.bodenMat) T.bodenMat.weg(); kachelStand++; }
 }
 function weiterbauen(ms, x, z) {
   const ende = performance.now() + ms;

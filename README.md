@@ -6,6 +6,8 @@
 
 <p align="center"><a href="https://lutzio2000q.github.io/radeln-durch-muelheim/"><img src="bilder/liesmich/spielen.svg" alt="Jetzt spielen" width="260"></a></p>
 
+<p align="center"><a href="https://hits.sh/github.com/lutzio2000q/radeln-durch-muelheim/"><img src="https://hits.sh/github.com/lutzio2000q/radeln-durch-muelheim.svg?label=Besucher&amp;color=0a4da2" alt="Besucherzähler dieser Seite"></a></p>
+
 Los geht es auf dem Heißener Marktplatz. Von dort fährst du, wohin du willst: an der Ruhr entlang, durch die Innenstadt, über den Radschnellweg oder in den Wald. Es läuft auf Computer, Tablet und Handy, kostenlos, ohne Anmeldung und ohne Installation.
 
 ## Das erwartet dich
@@ -25,11 +27,14 @@ Los geht es auf dem Heißener Marktplatz. Von dort fährst du, wohin du willst: 
 
 - **Unterwegs:** Fußgänger, Radfahrer, Hunde, Autos und Robotaxis. Wer klingelt, bekommt Platz. Wie voll die Autobahnen und großen Straßen sind, richtet sich nach echten Verkehrszählungen.
 - **Echte Vögel:** über 40 Arten, von der Kohlmeise bis zum Rotmilan. Welche wo und in welchem Monat zu sehen und zu hören ist, richtet sich nach rund 15.700 gemeldeten Beobachtungen aus Mülheim und Umgebung. Wer langsam vorbeikommt, liest den Namen; wer zu nah kommt oder klingelt, scheucht sie auf.
+- **Echter Horizont:** Rund um Mülheim geht es 25 Kilometer weiter, mit Gelände, Wäldern, Rhein und Ruhr und den Nachbarstädten. Am Horizont stehen die großen Bauwerke an ihrem Platz: Gasometer Oberhausen, Tetraeder in Bottrop, Förderturm Zollverein, Rheinturm Düsseldorf, Kühltürme, Schornsteine, Windräder und die Hochhäuser von Essen und Duisburg. Nachts leuchten Fenster, Straßen und rote Warnlichter. Am besten zu sehen vom Luftschiff aus.
 - **Alltag:** Müllabfuhr und Paketboten arbeiten werktags. An 36 Schulen kommen Kinder mit Ranzen, spielen in der Pause auf dem Hof und gehen wieder nach Hause. Auf Sport- und Spielplätzen ist Betrieb.
 - **Einsätze:** Ab und zu fahren Feuerwehr, Rettungsdienst oder Polizei mit Blaulicht und Martinshorn. Dann machen die Autos Platz.
 - **Tiere:** Katzen lassen sich streicheln, im Wald leben Rehe, Füchse und Eichhörnchen.
 - **Büdchen und Eisdielen:** Anhalten und eine gemischte Tüte oder ein Eis mitnehmen.
-- **Tag, Wetter und Jahreszeit:** Tag, Abend, Nacht und Regen, Blüten, Herbstlaub und Schnee, im Advent Tannenbäume und Sterne. Mit „Wie draußen“ gilt das echte Wetter in Mülheim.
+- **Silvester:** In der Silvesternacht zählt das Spiel bis Mitternacht herunter, dann steigen überall Raketen auf und die Glocken läuten. Wer stehen bleibt, schaut nach oben. Mit „Feste und Märkte“ in den Einstellungen geht das das ganze Jahr.
+- **Märkte und Feste:** An den echten Markttagen stehen die Wochenmärkte in der Schloßstraße, in Heißen, Saarn und Styrum. Im Juli ist Kirmes an der Stadthalle mit Riesenrad und Kettenkarussell, im Advent Weihnachtsmarkt in der Schloßstraße und um Rosenmontag Karneval auf dem Rathausmarkt. In den Einstellungen lässt sich jedes Fest auswählen und direkt anfahren.
+- **Tag, Wetter und Jahreszeit:** Tag, Abend, Nacht und Regen, Blüten, Herbstlaub und Schnee, im Advent Tannenbäume und Sterne. Dazu Gewitter mit Blitz und Donner, Morgennebel über der Ruhr und nach dem Regen ein Regenbogen. Mit „Wie draußen“ gilt das echte Wetter in Mülheim.
 
 ### Mitfahren und selbst fahren
 
@@ -119,8 +124,10 @@ Die Browser verbinden sich direkt miteinander. Den ersten Kontakt vermitteln [Pe
 - Feldfrüchte: [Thünen-Institut, Ackerkulturen 2024](https://zenodo.org/records/17197830) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de)), vereinfacht. Blüte, Reife und Ernte: [Deutscher Wetterdienst, Phänologie](https://opendata.dwd.de/climate_environment/CDC/observations_germany/phenology/) (CC BY 4.0), Mittelwerte im Umkreis von 60 km.
 - Echtes Wetter: [Deutscher Wetterdienst](https://www.dwd.de) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de)) über [Bright Sky](https://brightsky.dev), wird nur bei der Einstellung „Wie draußen“ abgerufen.
 - Wasserstand der Ruhr: Pegel Schloßbrücke Mülheim, [PEGELONLINE](https://www.pegelonline.wsv.de), Wasserstraßen- und Schifffahrtsverwaltung des Bundes, [Datenlizenz Deutschland – Zero – Version 2.0](https://www.govdata.de/dl-de/zero-2-0), ungeprüfte Rohwerte, abgerufen beim Start.
+- Orte und Zeiten der Wochenmärkte: [Stadt Mülheim an der Ruhr](https://cms.muelheim-ruhr.de/leben-in-muelheim/handel-und-wirtschaft/wochenmaerkte), Kirmes nach dem Faltblatt der Veranstalter, Weihnachtsmarkt nach der IHK, Stand Dezember 2026. Stände, Fahrgeschäfte und der Ort des Karnevalsfestes sind frei erfunden.
 - Denkmäler, Kunstwerke, Stolpersteine mit Inschriften und Ladesäulen: OpenStreetMap, abgefragt am 31.12.2026 (ODbL). Baudenkmäler: [Wikidata](https://www.wikidata.org), [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.de). Beides in `werkzeuge/rohdaten/denkmaeler.json`; die Formen der Denkmäler sind frei nachempfunden, ihre Lage zum Teil am Luftbild geprüft.
 - Vögel: Beobachtungen seit 2015 aus [GBIF](https://www.gbif.org), abgerufen am 31.12.2026, nur Einträge mit freier Lizenz (CC0 oder [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de)): [NABU|naturgucker](https://doi.org/10.15468/uc1apo), [eBird Observation Dataset](https://doi.org/10.15468/aomfnb), dazu einzelne aus [iNaturalist](https://doi.org/10.15468/ab3s5x), [Birda](https://doi.org/10.15468/6kud7x) und [ArtenFinder](https://doi.org/10.15468/jnnald). Zusammengefasst zu Anteilen je Art, Monat und Feld von 500 m; ohne Namen der Beobachter und ohne genaue Fundorte (`werkzeuge/rohdaten/voegel.json`). Formen, Farben und Rufe sind nachempfunden.
+- Horizont: Gelände aus dem DGM1 von Geobasis NRW, aufbereitet von [Mapterhorn](https://mapterhorn.com); Bodenbedeckung aus [ESA WorldCover 2021](https://esa-worldcover.org) (© ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de), verkleinert und zu Anteilen zusammengefasst); Bauwerke aus OpenStreetMap (ODbL) und aus den 3D-Gebäuden von Geobasis NRW, abgerufen am 31.12.2026.
 - Fernzüge: [GTFS.de](https://gtfs.de/de/feeds/de_fv/) / DELFI e.V., Schienenfernverkehr Deutschland, Ausgabe vom 26.12.2026, [Creative Commons Namensnennung 4.0](https://creativecommons.org/licenses/by/4.0/deed.de), ausgewählt und vereinfacht (`daten/fernzuege.json`). Die Fahrten der Güterzüge sind erfunden.
 - Oberflächen und Himmel: [Poly Haven](https://polyhaven.com) und [ambientCG](https://ambientcg.com), CC0.
 - Baummodelle: erzeugt mit [ez-tree](https://github.com/dgreenheck/ez-tree), MIT.

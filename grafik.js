@@ -38,13 +38,15 @@ const szene = new THREE.Scene();
 const bild = new THREE.WebGLRenderer({ canvas: document.getElementById('bild'), antialias: false, powerPreference: 'high-performance' });
 bild.outputColorSpace = THREE.LinearSRGBColorSpace; bild.toneMapping = THREE.NoToneMapping; bild.info.autoReset = false;
 bild.shadowMap.enabled = true; bild.shadowMap.type = THREE.PCFSoftShadowMap;
-const kam = new THREE.PerspectiveCamera(60, 1, .22, 7000);
+const kam = new THREE.PerspectiveCamera(60, 1, .22, 40000);
 const csm = new THREE.CSM({ camera: kam, parent: szene, cascades: Q.kaskaden, maxFar: Q.schattenWeit, mode: 'practical', shadowMapSize: Q.karte, lightDirection: new THREE.Vector3(-.5, -.7, -.4).normalize(), lightIntensity: 3, lightNear: 1, lightFar: 900, lightMargin: 260, shadowBias: -.00012 });
 csm.fade = Q.kaskaden > 1; csm.lights.forEach((l, i) => { l.shadow.normalBias = .025 + i * .07; });
 
 // ---------- Gemeinsame Uniforms
 const LAMPEN = 12;
 const U = {
+  uDunst: { value: new THREE.Vector4(0, 0, .15, 0) }, // Bodennebel: Dichte, Höhe der Talsohle, 1/Dicke (wetter.js)
+  uFern: { value: 1 }, // wie weit man durch den Dunst sieht: 1 klar, 0 gar nicht (horizont.js)
   uFlut: { value: 0 }, // Flutlicht auf Sportplätzen (sport.js)
   uZeit: { value: 0 }, uJahr: { value: new THREE.Vector4() }, uNass: { value: 0 }, // uJahr: Herbst, kahl, frisch, Schnee (jahreszeit.js)
   uNacht: { value: 0 }, uWolken: { value: .8 }, uFa: { value: null }, uNr: { value: null },
@@ -56,7 +58,7 @@ const E = Object.fromEntries(EBENEN.map((n, i) => [n, i]));
 
 const GLSL = `
 precision highp sampler2DArray;
-uniform sampler2DArray uFa,uNr; uniform vec4 uJahr; uniform float uZeit,uNass,uNacht,uWolken,uRaumlicht; uniform vec3 uSonne,uHof,uScheinR,uRad; uniform vec4 uNebel,uSchein; uniform vec4 uLampen[${LAMPEN}];
+uniform sampler2DArray uFa,uNr; uniform vec4 uJahr,uDunst; uniform float uZeit,uNass,uNacht,uWolken,uRaumlicht,uFern; uniform vec3 uSonne,uHof,uScheinR,uRad; uniform vec4 uNebel,uSchein; uniform vec4 uLampen[${LAMPEN}];
 varying vec3 vWelt,vWN; float gSonne=1.; float gGlanz=.04; float gRaum=1.;float gF90=1.;float gSchnee=1.;
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 hash2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
@@ -76,7 +78,8 @@ vec3 nachtlicht(vec3 f,vec3 n,vec3 v,float ra,float gl){vec3 s=vec3(0.);vec3 r=r
  for(int i=0;i<${LAMPEN};i++){vec4 L=uLampen[i];if(L.w<=0.)continue;vec3 d=L.xyz-vWelt;float q=dot(d,d);d*=inversesqrt(q);float k=smoothstep(.08,.75,d.y)*L.w/(q+3.);s+=vec3(1.,.70,.40)*k*(f*max(dot(n,d),0.)+pow(max(dot(r,d),0.),mix(500.,6.,sqrt(ra)))*mix(3.,.04,sqrt(ra))*(gl*4.+.1));}
  if(uSchein.w>0.){vec3 d=uSchein.xyz-vWelt;float q=dot(d,d);d*=inversesqrt(q);float k=smoothstep(.86,.975,dot(-d,uScheinR))*uSchein.w/(q*.22+2.5);s+=vec3(1.,.93,.80)*k*f*(max(dot(n,d),0.)*.7+.3);}
  return s*uNacht;}
-vec3 nebel(vec3 c){vec3 z=vWelt-cameraPosition;float d=length(z);vec3 r=z/d;float f=1.-exp(-pow(d*uNebel.w,1.35));f*=mix(1.,.55,smoothstep(0.,.35,r.y));return mix(c,uNebel.rgb+uHof*pow(max(dot(r,uSonne),0.),7.),f);}
+// Dunst: nimmt in der Ferne langsamer zu (uFern), sonst wäre hinter vier Kilometern nichts mehr zu sehen
+vec3 nebel(vec3 c){vec3 z=vWelt-cameraPosition;float d=length(z);vec3 r=z/d;float q=pow(d*uNebel.w,1.35),f=1.-exp(-q/pow(1.+q*uFern,.78));f*=mix(1.,.55,smoothstep(0.,.35,r.y));if(uDunst.x>0.){float a=max((cameraPosition.y-uDunst.y)*uDunst.z,-1.),b=max((vWelt.y-uDunst.y)*uDunst.z,-1.),k=b-a,m=abs(k)>.01?(exp(-a)-exp(-b))/k:exp(-a);f=1.-(1.-f)*exp(-uDunst.x*d*m*(.45+1.1*rausch(vWelt.xz*.011+uZeit*vec2(.011,.005))));}return mix(c,uNebel.rgb+uHof*pow(max(dot(r,uSonne),0.),7.),f);}
 `;
 // In die Lichtschleife eingreifen: Wolkenschatten auf die Sonne, durchscheinendes Laub
 THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replaceAll('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gSonne;');
@@ -275,13 +278,13 @@ const dingMat = pbr({ vertexColors: true }, s => {
 }, 'ding');
 
 // ---------- Himmel und Tageszeiten
-const HIM = { uBild: { value: null }, uDreh: { value: 0 }, uStaerke: { value: 1 }, uBodenfarbe: { value: new THREE.Color(.12, .12, .1) }, uUmgebung: { value: 0 }, uScheibe: { value: new THREE.Color() }, uSonne: U.uSonne, uNebel: U.uNebel, uHof: U.uHof };
+const HIM = { uDunst: U.uDunst, uBild: { value: null }, uDreh: { value: 0 }, uStaerke: { value: 1 }, uBodenfarbe: { value: new THREE.Color(.12, .12, .1) }, uUmgebung: { value: 0 }, uScheibe: { value: new THREE.Color() }, uSonne: U.uSonne, uNebel: U.uNebel, uHof: U.uHof };
 const kuppelMat = u => new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { ...HIM, uUmgebung: { value: u } }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.);}',
-  fragmentShader: `varying vec3 d;uniform sampler2D uBild;uniform float uDreh,uStaerke,uUmgebung;uniform vec3 uBodenfarbe,uSonne,uScheibe,uHof;uniform vec4 uNebel;
+  fragmentShader: `varying vec3 d;uniform sampler2D uBild;uniform float uDreh,uStaerke,uUmgebung;uniform vec3 uBodenfarbe,uSonne,uScheibe,uHof;uniform vec4 uNebel,uDunst;
   void main(){vec3 r=normalize(d);float el=asin(clamp(r.y,-1.,1.))*57.29578,u=fract(atan(r.x,-r.z)/6.2831853-uDreh);vec3 c=texture2D(uBild,vec2(u,clamp(1.-(90.-el)/93.955,.002,.998))).rgb;c*=c*8.;if(uStaerke<.05)c=min(c,vec3(3.));c*=uStaerke;
   if(uUmgebung>.5){c=mix(c,vec3(dot(c,vec3(.3,.55,.15))),.38);c=mix(c,uBodenfarbe,smoothstep(.02,-.04,r.y));}
-  else{float s=max(dot(r,uSonne),0.);c+=uScheibe*(smoothstep(.99985,.99996,s)*60.+pow(s,1800.)*3.+pow(s,60.)*.06);vec3 nf=uNebel.rgb+uHof*pow(s,7.);c=mix(c,nf,smoothstep(.13,-.01,r.y)*.92);}
+  else{float s=max(dot(r,uSonne),0.);c+=uScheibe*(smoothstep(.99985,.99996,s)*60.+pow(s,1800.)*3.+pow(s,60.)*.06);vec3 nf=uNebel.rgb+uHof*pow(s,7.);c=mix(c,nf,smoothstep(.13,-.01,r.y)*.92);if(uDunst.x>0.)c=mix(c,nf,1.-exp(-uDunst.x*exp(-max((cameraPosition.y-uDunst.y)*uDunst.z,-1.))/(uDunst.z*max(r.y,.004))));}
   gl_FragColor=vec4(c,1.);}`
 });
 const himmel = new THREE.Mesh(new THREE.SphereGeometry(100, 48, 32), kuppelMat(0)); himmel.renderOrder = -10; himmel.frustumCulled = false; szene.add(himmel);
@@ -294,11 +297,11 @@ const ZEITEN = [
   { n: 'Regen', b: 'regen', az: 200, hoch: 48, licht: '#dfe7f0', kraft: 1.1, himmel: .95, um: 1.0, bel: .74, nebel: [.44, .49, .55, .0024], hof: [.05, .05, .05], wolken: 0, nacht: .30, nass: 1, boden: [.13, .14, .13], raum: .8, saett: .96 }];
 let zeit = 0, umgebung = null, HI = null; const himmelBilder = {};
 async function tageszeit(n) {
-  const nr = n % ZEITEN.length, z = ZEITEN[nr]; let hell = 1; if (!himmelBilder[z.b]) { const t = einmal(new THREE.Texture(await handybild(`himmel_${z.b}.jpg`))); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; himmelBilder[z.b] = t; }
+  const nr = n % ZEITEN.length, z = Wetter.licht(nr); let hell = 1; if (!himmelBilder[z.b]) { const t = einmal(new THREE.Texture(await handybild(`himmel_${z.b}.jpg`))); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; himmelBilder[z.b] = t; }
   zeit = nr; const h = HI[z.b], ho = (z.hoch || h.sonne_hoch) / 57.29578, a = z.az / 57.29578; U.uSonne.value.set(Math.sin(a) * Math.cos(ho), Math.sin(ho), -Math.cos(a) * Math.cos(ho));
   HIM.uBild.value = himmelBilder[z.b]; for (const m of [himmel.material, umSzene.children[0].material]) { m.uniforms.uBild.value = himmelBilder[z.b]; m.uniforms.uDreh.value = (z.az - h.sonne_az) / 360; m.uniforms.uStaerke.value = z.himmel; }
   umSzene.children[0].material.uniforms.uStaerke.value = z.um; HIM.uBodenfarbe.value.setRGB(...z.boden); if (nr === 2) HIM.uBodenfarbe.value.multiplyScalar(.12); HIM.uScheibe.value.set(z.licht).multiplyScalar(nr === 3 ? 0 : nr === 2 ? .02 : 1);
-  U.uNebel.value.set(...z.nebel); if (FERN || Q.sicht < 500) U.uNebel.value.w *= 1.7; U.uHof.value.setRGB(...z.hof); U.uNacht.value = z.nacht; { const w = Jahr.himmel(nr); U.uNass.value = w.nass; regen.visible = w.regen; U.uWolken.value = z.wolken * w.wolken; U.uNebel.value.w *= w.nebel; hell = w.hell; } U.uRaumlicht.value = z.raum;
+  U.uNebel.value.set(...z.nebel); if (FERN || Q.sicht < 500) U.uNebel.value.w *= 1.7; U.uHof.value.setRGB(...z.hof); U.uNacht.value = z.nacht; { const w = Jahr.himmel(nr); U.uNass.value = Math.max(w.nass, z.nassDazu || 0); regen.visible = w.regen; U.uWolken.value = z.wolken * w.wolken; U.uNebel.value.w *= w.nebel; U.uFern.value = [1, .8, .8, .03][nr] / Math.max(1, w.nebel) ** 2; hell = w.hell; } U.uRaumlicht.value = z.raum;
   csm.lightDirection.copy(U.uSonne.value).negate(); csm.lights.forEach(l => { l.color.set(z.licht); l.intensity = z.kraft; l.shadow.radius = nr === 3 ? 6 : 1.6; });
   const alt = umgebung; umgebung = pmrem.fromScene(umSzene, 0, .1, 200); szene.environment = umgebung.texture; if (alt) alt.dispose();
   fin.uniforms.uBel.value = z.bel * hell; fin.uniforms.uSaett.value = z.saett; if (rad) rad.licht(z.nacht); const k = document.getElementById('b-licht'); if (k) k.textContent = Jahr.wetter ? 'Draußen' : nr === 3 && !regen.visible ? 'Schneefall' : z.n;

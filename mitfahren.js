@@ -48,7 +48,7 @@ const Mit = (() => {
     else if (d.a === 'wer') { a.tuer = d.t ? 1 : 0; if (Array.isArray(d.l)) for (const i of d.l.slice(0, VIELE)) if (typeof i === 'string' && i.length < 60 && ich.id < i && !andere.has(i) && andere.size < VIELE - 1 && uhr() - (gegangen.get(i) || -1e9) > 30000) rufen(i); }
     else if (d.a === 'drachen') Drachen.hoeren(a, d);
     else if (d.a === 'klingel') { if (uhr() - a.klingelt > 400) { a.klingelt = uhr(); const w = wo(id), s = w ? Math.hypot(w.x - spiel.R.x, w.z - spiel.R.z) : 1e9; if (s < 120) spiel.laeuten(Math.min(1, 1.1 / (1 + s / 14))); } }
-    else if (d.a === 'zeit') { if (Number.isInteger(d.z) && d.z >= 0 && d.z < ZEITEN.length && d.z !== zeit) { tageszeit(d.z); spiel.melde(`${a.name} hat umgestellt: ${ZEITEN[d.z].n}`); } }
+    else if (d.a === 'zeit') { if (Number.isInteger(d.z) && d.z >= 0 && d.z < ZEITEN.length) { const w = Wetter.GRUND[d.w] === d.z ? d.w : '', anders = Wetter.stellen(w); if (anders || d.z !== zeit) { tageszeit(d.z); spiel.melde(`${a.name} hat umgestellt: ${Wetter.licht(d.z).n}`); } } }
     else if (d.a === 'weg') { gegangen.set(id, uhr()); weg(a, `${a.name} ist abgestiegen`); }
   }
   function getrennt(c) { const a = andere.get(c.peer); if (a && a.leitung === c) { verloren.set(a.id, uhr()); versuche.delete(a.id); weg(a, `Verbindung zu ${a.name} verloren`); } }

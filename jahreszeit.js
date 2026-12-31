@@ -37,7 +37,7 @@ const Jahr = (() => {
   const BAEUME = [[13, 9, 8.5, 1], [-2816, 560, 10], [-3180, 330, 9], [-5350, 1395, 8]]; let baeume = null, sterne = null, sternT = 0;
   const advent = (d = new Date()) => { const m = d.getMonth(), t = d.getDate(); if (m === 0) return t <= 6; if (m === 11) return true; const erster = new Date(d.getFullYear(), 11, 24); erster.setDate(24 - (erster.getDay() || 7) - 21 + (erster.getDay() ? 0 : 7)); return d >= erster; };
   function schmuck(R) {
-    if (performance.now() < sternT) return; sternT = performance.now() + 1500; const an = wahl === 'datum' ? advent() : wahl === 'winter' || wahl === 'schnee'; if (!an) { if (baeume) baeume.visible = false; if (sterne) sterne.visible = false; return; }
+    if (performance.now() < sternT) return; sternT = performance.now() + 1500; const an = Feste.wahl === 'weihnacht' || wahl === 'datum' ? Feste.wahl === 'weihnacht' || advent() : wahl === 'winter' || wahl === 'schnee'; if (!an) { if (baeume) baeume.visible = false; if (sterne) sterne.visible = false; return; }
     if (!sterne) {
       const t = [], L = [.3, 0, 7]; for (let i = 0; i < 8; i++) { const w = i / 8 * 6.283; t.push([new THREE.ConeGeometry(.085, .42, 4), '#ffd27a', [Math.cos(w) * .24, Math.sin(w) * .24, 0], [1, 1, .6], L, [0, 0, w - Math.PI / 2]]); } t.push([kugelF, '#ffd27a', [0, 0, 0], [.13, .13, .1], L]);
       sterne = new THREE.InstancedMesh(form(t), dingMat, 60); sterne.frustumCulled = false; szene.add(sterne);
