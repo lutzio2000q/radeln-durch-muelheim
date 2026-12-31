@@ -14,13 +14,14 @@ Los geht es auf dem Heißener Marktplatz. Von dort fährst du, wohin du willst: 
 
 - **Ganz Mülheim:** Straßen, Häuser in ihrer wirklichen Form, Hügel und rund 630 000 Bäume aus offenen Daten, dazu Brücken, Treppen, Rampen, Unterführungen und Bäche.
 - **Bekannte Gebäude nach Fotos:** Wasserbahnhof, Schloß Broich, Rathaus, Altes Rathaus Heißen, Alte Post, Ringlokschuppen, Bismarckturm, Villa Josef Thyssen, die Wasserkraftwerke Kahlenberg und Raffelberg, die Hochhäuser am Hans-Böckler-Platz, die Hochschule Ruhr West, zwei Krankenhäuser und viele Kirchen.
+- **Nach dem Luftbild gestaltet:** 172 Parks mit Wiesen, Beeten und Wegen, Friedhöfe, Schulhöfe, Parkplätze, Firmengelände, Golfplätze, Waldwege, Verkehrsinseln und Mittelstreifen.
 - **An der Ruhr:** Stadthafen, Yachthafen, Stege und Kranbahnen, der Leinpfad mit seiner Mauer und Weiden mit Pferden und Kühen.
 - **Orte zum Entdecken:** Rennbahn Raffelberg mit trainierenden Pferden, Flughafen, Golfplätze, 70 Kleingartenanlagen, Friedhöfe, Freibäder und der Witthausbusch mit seinen Tieren.
 - **Entlang der Straße:** Tankstellen, Supermärkte, Brunnen, Litfaßsäulen, Ortsschilder, Strommasten und Gedenksteine für alte Zechenschächte. An der Autobahn stehen die Schilder mit den echten Ausfahrten, Leitplanken und Lärmschutzwände.
 
 ### Das Leben
 
-- **Unterwegs:** Fußgänger, Radfahrer, Hunde, Enten, Schwäne, Autos und Robotaxis. Wer klingelt, bekommt Platz.
+- **Unterwegs:** Fußgänger, Radfahrer, Hunde, Enten, Schwäne, Autos und Robotaxis. Wer klingelt, bekommt Platz. Wie voll die Autobahnen und großen Straßen sind, richtet sich nach echten Verkehrszählungen.
 - **Alltag:** Müllabfuhr und Paketboten arbeiten werktags. An 36 Schulen kommen Kinder mit Ranzen, spielen in der Pause auf dem Hof und gehen wieder nach Hause. Auf Sport- und Spielplätzen ist Betrieb.
 - **Einsätze:** Ab und zu fahren Feuerwehr, Rettungsdienst oder Polizei mit Blaulicht und Martinshorn. Dann machen die Autos Platz.
 - **Tiere:** Katzen lassen sich streicheln, im Wald leben Rehe, Füchse und Eichhörnchen.
@@ -35,6 +36,11 @@ Los geht es auf dem Heißener Marktplatz. Von dort fährst du, wohin du willst: 
 - **U 18:** Neun Haltestellen von Rhein-Ruhr-Zentrum bis Hauptbahnhof kannst du mit dem Rad betreten, über Treppen, Rolltreppen oder den Aufzug.
 - **Selbst fahren:** In U 18 und Straßenbahn darfst du in den Führerstand (Taste `U`). Du gibst Strom, bremst und hältst an der Tafel „H“.
 - **Weiße Flotte:** Die Ausflugsschiffe fahren nach Fahrplan vom Wasserbahnhof bis Kettwig oder kommen auf Ruf an jeden Anleger.
+- **Kanu:** An acht Stegen vom Schloss Broich bis Mintard steigst du ein und paddelst selbst, das Rad liegt im Boot. Treten heißt dann paddeln, lenken geht auch im Stand. An der Schleuse und an den beiden Wehren trägst du das Boot um. Schiffe haben Vorfahrt: Ihre Bugwelle schiebt dich zur Seite.
+- **Echte Felder:** Auf den Äckern steht, was dort 2024 wirklich wuchs: Weizen, Gerste, Mais, Raps, Rüben, Kartoffeln und mehr. Sie wachsen mit der Jahreszeit: Im Frühling blüht der Raps, im Sommer ist das Getreide reif oder schon geerntet und es liegen Strohballen da, im Winter stehen Maisstoppeln. Ab und zu arbeitet ein Trecker mit Grubber oder Spritze.
+- **Trecker:** An elf Feldern steht ein Trecker, den du selbst fahren kannst, auch über „Ausflüge“ im Menü. Mit `E` senkst du auf Stoppeln und offenem Boden den Grubber, der Boden dahinter wird dunkel, oben links stehen die geschafften Hektar.
+- **Drachenboot:** Am roten Schild an der Ruhrpromenade steigst du ins Drachenboot und fährst 250 m gegen drei andere Boote. Die Trommel gibt den Takt vor: Wer genau im Schlag tippt, wird schneller, einfach halten geht auch. In der Gruppe fahrt ihr im selben Rennen gegeneinander. Am zweiten Septemberwochenende stehen von 10 bis 18 Uhr Zelte und Zuschauer am Ufer, und die Boote fahren von allein Rennen.
+- **Ruderer:** Unter der Mendener Straße tragen Zweier, Vierer, Einer und Achter ihr Training aus, der Trainer folgt im Motorboot. Von März bis Oktober werktags ab 9:30, 16:15 und 17:45 Uhr, am Wochenende ab 9:30, 11 und 15 Uhr; im Winter werktags ab 10 und 14:45 Uhr, am Wochenende ab 10 und 13 Uhr. Bei Nacht rudert niemand. Vor Schiffen und deinem Kanu halten sie an.
 - **Luftschiff:** Am Flughafen oder im Hauptmenü steigst du ein und fliegst über die Stadt. Dabei kannst du Luftbilder von heute bis zurück ins Jahr 1926 einblenden.
 
 ### Dein Rad
@@ -83,11 +89,12 @@ Die Browser verbinden sich direkt miteinander. Den ersten Kontakt vermitteln [Pe
 
 ## Gut zu wissen
 
+- **Zeitreise im Stadtplan:** Oben im Stadtplan wechselst du von der Karte zu Luftbildern von heute bis 1926 und zu zwei alten Landkarten von 1892 und um 1843.
 - **Dein Haus finden:** Gib im Stadtplan Straße und Hausnummer ein, zum Beispiel „Am Rathaus 1“. Neben den Haustüren hängen die Hausnummern, soweit sie in OpenStreetMap stehen.
 - **Es ruckelt?** Wähle im Menü unter „Einstellungen“ eine niedrigere Grafikstufe.
 - **Du steckst fest?** Am Computer setzt `R` dich zurück auf den Weg. Auf dem Handy wählst du im Menü unter „Startort“ einen neuen Ort und tippst auf „Hier losfahren“.
 - **Fahrplan:** Er gilt bis 31. März 2027. Verspätungen und Ausfälle kennt das Spiel nicht, also bitte nicht danach zum Zug gehen.
-- **Datenschutz:** Andere Dienste fragt das Spiel nur bei Bedarf: beim Zusammenfahren, für die Luftbilder beim Fliegen und im Stadtplan (Regionalverband Ruhr) und für das echte Wetter bei „Wie draußen“ (Bright Sky). Einstellungen merkt sich nur dein Browser.
+- **Datenschutz:** Andere Dienste fragt das Spiel nur bei Bedarf: beim Zusammenfahren, für die Luftbilder beim Fliegen und im Stadtplan (Regionalverband Ruhr), für die alten Landkarten im Stadtplan (Geobasis NRW) und für das echte Wetter bei „Wie draußen“ (Bright Sky). Einstellungen merkt sich nur dein Browser.
 
 ## Quellen und Lizenzen
 
@@ -96,13 +103,16 @@ Die Browser verbinden sich direkt miteinander. Den ersten Kontakt vermitteln [Pe
 - Radverkehrsnetz und Knotenpunkte: Radverkehrsnetz NRW, Ministerium für Umwelt, Naturschutz und Verkehr des Landes Nordrhein-Westfalen, [Datenlizenz Deutschland – Zero – Version 2.0](https://www.govdata.de/dl-de/zero-2-0), aufbereitet. Namen und Verlauf der Themenrouten und die Standorte kartierter Wegweiser stammen aus OpenStreetMap (ODbL).
 - Gelände: Digitales Geländemodell DGM1, [Geobasis NRW](https://www.opengeodata.nrw.de/produkte/geobasis/hm/dgm1_tiff/dgm1_tiff/), [Datenlizenz Deutschland – Zero – Version 2.0](https://www.govdata.de/dl-de/zero-2-0), aufbereitet von [Mapterhorn](https://mapterhorn.com/attribution/).
 - Gebäudeformen: [3D-Gebäudemodell LoD2](https://www.opengeodata.nrw.de/produkte/geobasis/3dg/lod2_gml/), Geobasis NRW, [Datenlizenz Deutschland – Zero – Version 2.0](https://www.govdata.de/dl-de/zero-2-0), vereinfacht.
-- Dachfarben, Bodenbeläge, Fahrbahnmarkierungen, Kreisverkehre und Solaranlagen: abgeleitet aus den Luftbildern des [Regionalverbands Ruhr](https://www.rvr.ruhr) ([Kartendienst](https://geodaten.metropoleruhr.de/dop/dop?SERVICE=WMS&REQUEST=GetCapabilities)), [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0). Die Bilder selbst sind nicht enthalten.
+- Dachfarben, Bodenbeläge, Parks, Höfe, Parkplätze, Golfplätze, Waldwege, Fahrbahnmarkierungen, Kreisverkehre, Verkehrsinseln, Schutzwände und Solaranlagen: abgeleitet aus den Luftbildern des [Regionalverbands Ruhr](https://www.rvr.ruhr) ([Kartendienst](https://geodaten.metropoleruhr.de/dop/dop?SERVICE=WMS&REQUEST=GetCapabilities)), [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0). Die Bilder selbst sind nicht enthalten.
 - Luftbilder im Luftschiff und im Stadtplan: heutige und [historische Luftbilder](https://geodaten.metropoleruhr.de/lubi/lubi_1926?SERVICE=WMS&REQUEST=GetCapabilities) von 1926 bis 1998, Regionalverband Ruhr, [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0). Sie sind nicht enthalten, sondern werden beim Mitfliegen und im Stadtplan direkt vom Regionalverband abgerufen.
+- Alte Landkarten im Stadtplan: [Preußische Neuaufnahme](https://www.wms.nrw.de/geobasis/wms_nw_neuaufnahme?SERVICE=WMS&REQUEST=GetCapabilities) (Blatt Mülheim, 1892 aufgenommen) und [Uraufnahme](https://www.wms.nrw.de/geobasis/wms_nw_uraufnahme?SERVICE=WMS&REQUEST=GetCapabilities) (um 1843), 1:25 000, Geobasis NRW, [Datenlizenz Deutschland – Zero – Version 2.0](https://www.govdata.de/dl-de/zero-2-0). Auch sie sind nicht enthalten, sondern werden erst beim Antippen direkt vom Land abgerufen.
 - Einzelbäume: [Regionalverband Ruhr](https://www.rvr.ruhr), Einzelbäume 2024 ([Kartendienst](https://geodaten.metropoleruhr.de/einzelbaum/einzelbaum_2024?SERVICE=WMS&REQUEST=GetCapabilities)), [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0). Lage, Höhe und Krone gerundet, Stämme verschoben, Arten ergänzt.
 - Gebäudehöhen: [ETHOS.BUILDA 1.0.0](https://doi.org/10.5281/zenodo.11845992) (Dabrock, Pflugradt, Weinand, Stolten 2024), [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Darin enthalten: 3D-Gebäudemodell LoD2, Geobasis NRW, Stand April 2022, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0), bearbeitet.
+- Verkehrsmengen: Bundesanstalt für Straßen- und Verkehrswesen, [Dauerzählstellen 2025](https://www.bast.de/DE/Themen/Digitales/HF_1/Massnahmen/verkehrszaehlung/zaehl_node.html), Jahresauswertung und Stundenwerte, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), zu mittleren Tagesgängen zusammengefasst; Stadtstraßen aus dem [Lärmaktionsplan Mülheim an der Ruhr 2022](https://beteiligung.muelheim-ruhr.de/sites/beteiligung.muelheim-ruhr.de/files/2022_laermaktionsplan_entwurf.pdf) (Tabelle 5 und Abbildung 23, Stand der Zählung 2016)
 - Haltestellen und Fahrpläne: Verkehrsverbund Rhein-Ruhr (VRR AöR), [Soll-Fahrplandaten](https://opendata.ruhr/dataset/soll-fahrplandaten-vrr), Ausgabe Dezember 2026, [Creative Commons Namensnennung (CC BY)](https://opendefinition.org/licenses/cc-by/), für Mülheim ausgewählt, Namen ausgeschrieben, Lage und Linienwege an OpenStreetMap angepasst. Ohne Gewähr; es gibt keine Echtzeitdaten.
 - Weiße Flotte: nach dem Fahrplan 2027 auf [mein-muelheim.de](https://www.mein-muelheim.de/freizeit-an-der-ruhr/weisse-flotte/linienfahrten), vereinfacht, ohne Gewähr.
 - Oberleitungsmasten und Signale: OpenStreetMap, abgefragt am 28.12.2026 (`werkzeuge/rohdaten/masten.json`, `signale.json`). Wo dort nichts steht, sind Masten nach üblichem Abstand ergänzt.
+- Feldfrüchte: [Thünen-Institut, Ackerkulturen 2024](https://zenodo.org/records/17197830) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de)), vereinfacht. Blüte, Reife und Ernte: [Deutscher Wetterdienst, Phänologie](https://opendata.dwd.de/climate_environment/CDC/observations_germany/phenology/) (CC BY 4.0), Mittelwerte im Umkreis von 60 km.
 - Echtes Wetter: [Deutscher Wetterdienst](https://www.dwd.de) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de)) über [Bright Sky](https://brightsky.dev), wird nur bei der Einstellung „Wie draußen“ abgerufen.
 - Fernzüge: [GTFS.de](https://gtfs.de/de/feeds/de_fv/) / DELFI e.V., Schienenfernverkehr Deutschland, Ausgabe vom 26.12.2026, [Creative Commons Namensnennung 4.0](https://creativecommons.org/licenses/by/4.0/deed.de), ausgewählt und vereinfacht (`daten/fernzuege.json`). Die Fahrten der Güterzüge sind erfunden.
 - Oberflächen und Himmel: [Poly Haven](https://polyhaven.com) und [ambientCG](https://ambientcg.com), CC0.

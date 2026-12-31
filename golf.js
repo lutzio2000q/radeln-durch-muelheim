@@ -4,7 +4,7 @@ const Golf = (() => {
   FORMEN.golffahne = () => form([[rohr, '#f1efe6', [0, 1.1, 0], [.014, 2.2, .014], PLA], [kiste, '#c9212b', [.24, 1.98, 0], [.46, .34, .012], [.7, 0, 0]], [rohr, '#101210', [0, .012, 0], [.055, .02, .055], PLA]]);
   /** Rasen und Sand kommen als Bodenflächen dazu, unter Wasser, Parkplatz und Pflaster */
   function lesen(T, d, X, Z) {
-    const g = d.gf; T.golf = null; if (!g) return; T.golf = { X, Z, rasen: [[], []], gruen: [] }; T.golf.fahnen = [];
+    const g = d.gf; T.golf = null; if (d.go && T.wege) T.wege = T.wege.filter(w => !d.go.includes(w.nr)); if (!g) return; T.golf = { X, Z, rasen: [[], []], gruen: [] }; T.golf.fahnen = [];
     for (const [a, ...r] of g) { if (a === 4) { for (let i = 0; i < r.length; i += 2) T.golf.fahnen.push([X + r[i] / 10, Z + r[i + 1] / 10]); continue; } if (a < 3) T.golf.rasen[a >> 1].push(r); if (a === 2) T.golf.gruen.push(r); }
     if (d.golfdrin) return; d.golfdrin = true; const vorn = d.f.filter(f => f[0] !== F_SAND && f[0] !== F_WASSER && f[0] !== F_PARKPLATZ && f[0] !== F_PFLASTER), oben = d.f.filter(f => !vorn.includes(f)); d.f = [...vorn, ...g.filter(q => q[0] < 3).map(q => [F_SPORT, q.slice(1)]), ...oben, ...g.filter(q => q[0] === 3).map(q => [F_SAND, q.slice(1)])];
   }

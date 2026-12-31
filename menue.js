@@ -5,6 +5,8 @@ const Menue = (() => {
   // Name, Stadtteil, x, z, Blickrichtung in Grad (0 = Norden), Bild
   const ORTE = [['Heißener Marktplatz', 'Heißen', 0, 0, 90, 'markt'], ['Schloßstraße', 'Innenstadt', -2895, 488, 236, 'schlossstr'], ['Ruhrbrücke des RS1', 'Radschnellweg', -3300, 332, 265, 'rs1'], ['Ruhrufer am Wasserbahnhof', 'Schleuseninsel', -3390, 1219, 4, 'wasserbahnhof'], ['MüGa-Park', 'Broich', -3611, 531, 225, 'muega'], ['Kloster Saarn', 'Saarn', -2961, 3341, 286, 'saarn'],
     ['Witthausbusch', 'Holthausen', -1892, 2194, 207, 'witthausbusch'], ['Luftschiffhalle', 'Flughafen', 1116, 2850, 155, 'flughafen'], ['Mausegattsiedlung', 'Heißen', -80, 568, 56, 'mausegatt'], ['Schlosspark Styrum', 'Styrum', -4743, -1314, 175, 'styrum'], ['Raffelbergpark', 'Speldorf', -6975, -890, 207, 'raffelberg'], ['Ruhrtalbrücke', 'Mintard', -2147, 6332, 39, 'mintard']];
+  // Name, was man dort macht, Bild und id, Aufruf in spiel.js
+  const AUSFLUEGE = [['U 18', 'als Gast oder Fahrer', 'u18', 'mitbahn'], ['Luftschiff', 'über die Stadt', 'flug', 'mitfliegen'], ['Weiße Flotte', 'an Bord auf der Ruhr', 'schiff', 'mitschiff'], ['Robotaxi', 'Stadtrundfahrt', 'robo', 'mitrobo'], ['Kanu', 'auf der Ruhr paddeln', 'kanu', 'mitkanu'], ['Drachenboot', '250 m im Takt', 'drache', 'mitdrache'], ['Trecker', 'über die Felder', 'trecker', 'mittrecker']];
   const neu = (art, was = {}, ...drin) => { const e = Object.assign(document.createElement(art), was); e.append(...drin); return e; };
   const tafel = (id, text, wert) => { const e = $(id); if (!e) return; e.children[0].textContent = text; e.children[1].textContent = wert || ''; };
 
@@ -32,13 +34,16 @@ const Menue = (() => {
     r.oninput = () => { Klang.staerke(r.value / 100); zeigen(); }; r.onchange = () => +r.value && Klang.klingel(1); zeigen(); e.append(neu('section', {}, neu('h3', {}, neu('label', { htmlFor: 'm-ton', textContent: 'Lautstärke' })), neu('div', { className: 'm-regler' }, r, z)));
     e.append(wahlreihe('Grafik', Object.keys(STUFEN).map(k => [k, k[0].toUpperCase() + k.slice(1)]), () => stufe, k => k !== stufe && S.grafik(k), 'Beim Umstellen lädt das Spiel kurz neu. Ruckelt es, wähle eine Stufe niedriger.'));
   }
+  /** Kachel mit Vorschaubild, Name und einer Zeile Text */
+  function kachel(bild, n, text, onclick, id = '') { const c = neu('canvas', { width: 400, height: 225 }); foto(`bilder/${bild}.jpg`).then(f => c.getContext('2d').drawImage(f, 0, 0, 400, 225), () => c.classList.add('leer')); return neu('button', { id, onclick }, c, neu('b', { textContent: n }), neu('span', { textContent: text })); }
+  const ausfluege = e => e.append(neu('div', { className: 'm-orte' }, ...AUSFLUEGE.map(([n, text, b, tun]) => kachel('ausflug_' + b, n, text, () => S[tun](), 'm-t-' + b))));
   function orte(e) {
     const l = neu('div', { className: 'm-orte' }), malen = () => [...l.children].forEach((b, i) => b.setAttribute('aria-pressed', i === wahl)); e.append(neu('button', { id: 'm-plan', textContent: 'Straße oder Ort auf dem Stadtplan suchen', onclick: S.plan }), l);
-    ORTE.forEach(([n, teil, x, zz, k, b], i) => { const c = neu('canvas', { width: 400, height: 225 }), q = neu('button', { onclick: () => { wahl = i; malen(); S.hin(x, zz, k / 57.29578); } }, c, neu('b', { textContent: n }), neu('span', { textContent: teil })); l.append(q); foto(`bilder/ort_${b}.jpg`).then(f => c.getContext('2d').drawImage(f, 0, 0, 400, 225), () => c.classList.add('leer')); });
+    ORTE.forEach(([n, teil, x, zz, k, b], i) => l.append(kachel('ort_' + b, n, teil, () => { wahl = i; malen(); S.hin(x, zz, k / 57.29578); })));
     malen(); e.append(neu('button', { id: 'm-hier', textContent: 'Hier losfahren', onclick: S.los }));
   }
   const seite = (name, titel, bauen) => seiten.set(name, { titel, bauen });
-  seite('orte', 'Startort', orte); seite('einstellungen', 'Einstellungen', einstellungen); seite('steuerung', 'Steuerung'); seite('quellen', 'Quellen und Lizenzen');
+  seite('orte', 'Startort', orte); seite('ausfluege', 'Ausflüge', ausfluege); seite('einstellungen', 'Einstellungen', einstellungen); seite('steuerung', 'Steuerung'); seite('quellen', 'Quellen und Lizenzen');
   /** Eine weitere Tafel am Wegweiser, die eine Seite öffnet */
   function anbauen(name, text, wert, bauen) { seite(name, text, bauen); const b = neu('button', { id: 'm-t-' + name, disabled: $('zusammen').disabled, onclick: () => blaettern(name) }, neu('b', { textContent: text }), neu('span', { textContent: wert || '' })); $('m-t-einstellungen').before(b); }
   function blaettern(name) {
@@ -64,7 +69,7 @@ const Menue = (() => {
   }
   function anbinden(s) {
     S = s; try { const a = JSON.parse(localStorage.getItem('radmuelheim')); if (a && Number.isFinite(a.x) && Math.hypot(a.x, a.z) > 60) zuletzt = a; } catch { }
-    for (const n of ['orte', 'einstellungen', 'steuerung', 'quellen']) $('m-t-' + n).onclick = () => blaettern(n); $('m-zurueck').onclick = () => blaettern(''); $('weiter').onclick = () => S.fortsetzen(zuletzt); $('m-t-flug').onclick = S.mitfliegen; $('m-t-u18').onclick = S.mitbahn; $('m-t-schiff').onclick = S.mitschiff; $('m-t-robo').onclick = S.mitrobo;
+    for (const n of ['orte', 'ausfluege', 'einstellungen', 'steuerung', 'quellen']) $('m-t-' + n).onclick = () => blaettern(n); $('m-zurueck').onclick = () => blaettern(''); $('weiter').onclick = () => S.fortsetzen(zuletzt);
   }
   return { anbinden, laden, bereit, auf, zu, taste, beschriften, seite, anbauen, blaettern, wahlreihe, draussen, wetter, zeitGewechselt: () => { stellung = String(zeit); merk.setz('radzeit', stellung); wetter(); }, get startzeit() { return gestellt = stellung === 'echt' ? draussen() : klemmeZeit(+stellung); }, get offen() { return offen; }, ORTE };
   function klemmeZeit(n) { return Number.isInteger(n) && n >= 0 && n < ZEITEN.length ? n : 0; }

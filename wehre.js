@@ -58,7 +58,6 @@ const Wehre = (() => {
       [[-2176, 2779.4], [-2167.1, 2801.1], 2.5, '#62696e', [[-2173.7, 2782, -2171, 2781], [-2171.7, 2786.9, -2168.3, 2785.5], [-2169.3, 2792.3, -2166, 2791.1], [-2167.3, 2797.7, -2164, 2796.5]]]]) {
       const y = H((a[0] + e[0]) / 2, (a[1] + e[1]) / 2) + .32; T.push([balken(a, e, b, y - .1, y), f], [balken(a, e, b - .3, y - .5, y - .1), '#4b5053']); for (const [x1, z1, x2, z2] of finger) { const l = Math.hypot(x2 - x1, z2 - z1), hoch = Math.max(y, H(x2 + (x2 - x1) / l * .9, z2 + (z2 - z1) / l * .9)), k = new THREE.BoxGeometry(2, .1, l + .6).rotateX(-Math.atan2(hoch - y, l)).rotateY(Math.atan2(x2 - x1, z2 - z1)).translate((x1 + x2) / 2, (y + hoch) / 2 - .06, (z1 + z2) / 2); T.push([k, f]); }
     }
-    for (const [x, z, l, b, f, w] of [[-2170.2, 2797.9, 9.2, .75, '#eef0f0', .39], [-2175.6, 2784.4, 5.6, .6, '#c4342b', -.42]]) T.push([new THREE.SphereGeometry(1, 14, 6, 0, 6.2832, 1.57, 1.57).scale(b / 2, .3, l / 2).rotateY(w).translate(x, H(x, z) + .28, z), f], [new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2).scale(b / 2, 1, l / 2).rotateY(w).translate(x, H(x, z) + .27, z), '#8b6b45']);
     const o = new THREE.Mesh(netz(T), pbr({ vertexColors: true, roughness: .8, side: THREE.DoubleSide })); o.castShadow = o.receiveShadow = true; g.add(o); return g;
   }
   function bild(dt, R, zeit) {

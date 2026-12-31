@@ -12,7 +12,7 @@ const Fahrplan = (() => {
     const l = ms + diff, tag = Math.floor(l / TAG); return { tag, sek: (l - tag * TAG) / 1000 };
   }
   /** Nur für Prüfungen: feste Zeit, die mit dem Spiel weiterläuft */
-  const uhr = ms => { probe = ms; gilt = 0; listen.clear(); }, takt = dt => { if (probe != null) probe += dt * 1000; };
+  const jetztMs = () => (probe ?? Date.now()) + versatz, uhr = ms => { probe = ms; gilt = 0; listen.clear(); }, takt = dt => { if (probe != null) probe += dt * 1000; };
 
   /** Vorspulen an der Haltestelle, nur für Busse, Bahnen und Schiffe auf diesem Gerät */
   const vor = sek => { versatz += sek * 1000; gilt = 0; naechstes = 0; };
@@ -129,5 +129,5 @@ const Fahrplan = (() => {
     return rufe = ids.length ? abfahrten(ids, 1e9, 90000).filter(a => { if (!a.mit || a.abruf || a.linie === 'U18' || a.tief !== !!R.unten || !kante(a)) return false; const k = a.linie + '>' + (mast ? a.M.ids[a.i + 1] : a.q > 0); a.k = k; return !da.has(k) && da.add(k); }).filter(a => mast || Math.abs(a.q) < nah[a.q > 0 ? 1 : 0] + 1.6) : [];
   }
 
-  return { laden, bild, takt, uhr, vor, rufbar, rand, jetzt, feiertag, nahe, zeitAm, abfahrten, linienAn, busweg, punktBei, FARBE, /** Steige des Mastes, an dem man steht */ get mast() { return feldAn && feldAn[0]; }, get da() { return !!D; }, get halte() { return D ? D.halte : []; }, get muster() { return muster; }, get stand() { return D && D.stand; } };
+  return { laden, bild, takt, uhr, get ms() { return jetztMs(); }, vor, rufbar, rand, jetzt, feiertag, nahe, zeitAm, abfahrten, linienAn, busweg, punktBei, FARBE, /** Steige des Mastes, an dem man steht */ get mast() { return feldAn && feldAn[0]; }, get da() { return !!D; }, get halte() { return D ? D.halte : []; }, get muster() { return muster; }, get stand() { return D && D.stand; } };
 })();

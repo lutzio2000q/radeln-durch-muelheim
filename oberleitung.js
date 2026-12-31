@@ -11,7 +11,7 @@ const Oberleitung = (() => {
   }
   function bauen(T, gr, sperren) {
     const L = T.leitung; if (!L) return; const { X, Z, o } = L, p = [], n = [], c = [], ix = [], S = (...a) => stab(p, n, c, ix, ...a), x_ = v => X + v / 10, z_ = v => Z + v / 10;
-    const m = o.m || []; for (let i = 0; i < m.length; i += 5) { const [art, x, z, y0, y1] = [m[i], x_(m[i + 1]), z_(m[i + 2]), m[i + 3] / 10, m[i + 4] / 10], f = art ? TRAM_ : STAHL; S([x, y0, z], [x, y1, z], art ? .24 : .34, art ? .14 : .2, f); S([x, y0, z], [x, y0 + (art ? .45 : .35), z], art ? .34 : .7, art ? .32 : .66, art ? f : [.55, .54, .5]); sperren(x, z, .05); }
+    const m = o.m || []; for (let i = 0; i < m.length; i += 5) { const [art, x, z, y1] = [m[i], x_(m[i + 1]), z_(m[i + 2]), m[i + 4] / 10], auf = Ruhrbruecken.oben(x, z, y1), y0 = auf ? auf.y : m[i + 3] / 10, f = auf ? auf.f : art ? TRAM_ : STAHL; S([x, y0, z], [x, y1, z], art ? .24 : .34, art ? .14 : .2, f); S([x, y0, z], [x, y0 + (art ? .45 : .35), z], art ? .34 : .7, art ? .32 : .66, art ? f : [.55, .54, .5]); sperren(x, z, .05); }
     const a = o.a || []; for (let i = 0; i < a.length; i += 6) { // Ausleger: Stützrohr, Spitzenrohr, Seitenhalter
       const art = a[i], x = x_(a[i + 1]), z = z_(a[i + 2]), y = a[i + 3] / 10, e = [x_(a[i + 4]), z_(a[i + 5])], l = Math.hypot(e[0] - x, e[1] - z) || 1, ux = (e[0] - x) / l, uz = (e[1] - z) / l, P = (s, h) => [x + ux * s, y + h, z + uz * s];
       if (art) { S(P(0, .62), P(l + .3, .42), .07, .055, ROHR); if (l > 2.4) S(P(0, 1.15), P(l * .72, .5), .02, .02, ROHR); S(P(l, .42), P(l, .02), .03, .03, ISO); }
@@ -53,12 +53,23 @@ const Oberleitung = (() => {
     const G = new THREE.BufferGeometry(); for (const k of ['position', 'color']) G.setAttribute(k, new THREE.BufferAttribute(new Float32Array(LMAX * 3), 3)); lichter = new THREE.Points(G, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), vertexColors: true, size: .5, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }));
     lichter.material.onBeforeCompile = m => { m.vertexShader = m.vertexShader.replace('#include <logdepthbuf_vertex>', 'gl_PointSize=max(gl_PointSize,3.2);\n#include <logdepthbuf_vertex>'); }; lichter.frustumCulled = false; szene.add(lichter);
   }
-  /** Grün, wenn ein Zug in dieser Richtung auf das Signal zufährt und nicht gerade am Bahnsteig wartet; sonst Rot */
+  /** Steht oder fährt auf dem Gleis zwischen a und b schon ein anderer Zug in dieselbe Richtung? */
+  function besetzt(Z, a, b) {
+    const w = Z.linie.weg; for (const Y of Verkehr.zuege) { if (Y === Z || Y.k !== Z.k || Y.tram !== Z.tram || Y.tief > 1 || Math.hypot(Y.x - Z.x, Y.z - Z.z) > b - Z.s + Y.lang) continue; const P = Y.punkte; for (let s = a + 6; s < Math.min(b, Z.linie.M.lang); s += 18) { const o = w.ort(s); for (let i = 0; i < P.length; i += 2) { const p = P[i], dx = p.x - o.x, dz = p.z - o.z; if (Math.abs(dx * o.uz - dz * o.ux) < 1.5 && Math.abs(dx * o.ux + dz * o.uz) < 10 && Math.abs(p.y - o.y) < 2.5 && Math.sin(p.kurs) * o.ux - Math.cos(p.kurs) * o.uz > .3) return true; } } } return false;
+  }
+  /** Grün, wenn ein Zug in dieser Richtung auf das Signal zufährt, nicht gerade am Bahnsteig wartet und der Abschnitt bis zum nächsten Signal frei ist; sonst Rot. Z.signal: dort hält der Zug */
   function schalten(R) {
     const da = []; for (const T of kacheln.values()) if (T.signale && T.signale.length && abstand(T, R.x, R.z) < 350) for (const s of T.signale) if (Math.hypot(s.x - R.x, s.z - R.z) < (s.art > 2 ? 160 : 420)) { s.frei = false; da.push(s); }
-    if (!da.length) { if (lichter) lichter.visible = false; return; }
-    for (const Z of Verkehr.zuege || []) { if (Z.halt || Z.tief > 1) continue; const w = Z.linie.weg, weit = Z.tram ? 60 : 900; for (let v = 0; v < weit; v += 12) { const s0 = Z.s + v; if (s0 > Z.linie.M.lang) break; const a = w.ort(s0); for (const s of da) { if (s.frei || s.art > 2 !== Z.tram) continue; const dx = s.x - a.x, dz = s.z - a.z; if (dx * dx + dz * dz > 190) continue; const vor = dx * a.ux + dz * a.uz; if (vor < -1 && v < 12 || Math.abs(vor) > 7 || Math.abs(dx * a.uz - dz * a.ux) > (Z.tram ? 8.5 : 3.6) || s.fx * a.ux + s.fz * a.uz < .7 || Math.abs(s.y - a.y) > 3) continue; s.frei = true; } } }
+    const bue = []; for (const T of kacheln.values()) if (T.lichtzeichen && abstand(T, R.x, R.z) < 220) for (const s of T.lichtzeichen) { const l = Bahnschutz.licht(s, .4); if (l) bue.push([s, l]); }
+    if (!da.length && !bue.length) { if (lichter) lichter.visible = false; return; }
+    for (const Z of Verkehr.zuege || []) {
+      Z.signal = null; if (Z.tief > 1) continue; const w = Z.linie.weg, weit = Z.tram ? 60 : 900, vorn = []; for (let v = 0; v < weit; v += 12) { const s0 = Z.s + v; if (s0 > Z.linie.M.lang) break; const a = w.ort(s0); for (const s of da) { if (s.art > 2 !== Z.tram || vorn.some(e => e[0] === s)) continue; const dx = s.x - a.x, dz = s.z - a.z; if (dx * dx + dz * dz > 190) continue; const vor = dx * a.ux + dz * a.uz; if (vor < -1 && v < 12 || Math.abs(vor) > 7 || Math.abs(dx * a.uz - dz * a.ux) > (Z.tram ? 8.5 : 3.6) || s.fx * a.ux + s.fz * a.uz < .7 || Math.abs(s.y - a.y) > 3) continue; vorn.push([s, s0 + vor]); } }
+      const halten = vorn.filter(e => e[0].art !== 2 && e[0].art !== 3); vorn.sort((a, b) => a[1] - b[1]); let zu = false; // Vorsignal und Fahrsignal gelten für sich
+      for (const [s, s0] of vorn) { if (s.art === 2 || s.art === 3) { if (!Z.halt && !zu) s.frei = true; continue; } const n = halten.find(e => e[1] > s0 + 30), bis = Math.min(n ? n[1] : s0 + 700, s0 + 1200); if (!zu && besetzt(Z, s0, bis)) { zu = true; Z.signal = s0; } if (!Z.halt && !zu) s.frei = true; }
+      if (zu) for (const [s, s0] of vorn) if (s.art === 2 && s0 < Z.signal && !halten.some(e => e[1] > s0 && e[1] < Z.signal - 1)) s.frei = false; // kündigt Halt an
+    }
     if (!lichter) lichtNetz(); const P = lichter.geometry.attributes.position, C = lichter.geometry.attributes.color; let n = 0; for (const s of da) { if ((kam.position.x - s.x) * s.fx + (kam.position.z - s.z) * s.fz > .1) continue; for (const [o, f] of s.frei ? s.gruen : s.rot) if (n < LMAX) { P.setXYZ(n, ...o); C.setXYZ(n++, ...f); } }
+    for (const [s, [o, f]] of bue) if ((kam.position.x - s.x) * s.fx + (kam.position.z - s.z) * s.fz < 0 && n < LMAX) { P.setXYZ(n, ...o); C.setXYZ(n++, ...f); }
     lichter.visible = n > 0; lichter.geometry.setDrawRange(0, n); P.needsUpdate = C.needsUpdate = true;
   }
   /** Dünne dunkle Linie, die mit der Entfernung verblasst; sonst wirkte sie weit weg viel zu dick */

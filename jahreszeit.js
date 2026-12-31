@@ -4,6 +4,7 @@
 const Jahr = (() => {
   const NAMEN = { datum: 'Nach Datum', fruehling: 'Frühling', sommer: 'Sommer', herbst: 'Herbst', winter: 'Winter', schnee: 'Schnee' }, FEST = { fruehling: [0, 0, 1, 0], sommer: [0, 0, 0, 0], herbst: [1, 0, 0, 0], winter: [0, 1, 0, 0], schnee: [0, 1, 0, 1] };
   let wahl = merk.lies('radjahr') || 'datum', wetter = null, melde = () => {}, geholt = 0, flocken = null, blaetter = null; if (!NAMEN[wahl]) wahl = 'datum';
+  const FELDTAG = { fruehling: 112, sommer: 189, herbst: 284, winter: 20, schnee: 20 }, tagDesJahres = (d = new Date()) => (Date.UTC(2001, d.getMonth(), d.getDate()) - Date.UTC(2001, 0, 1)) / 864e5 + 1; // Felder (felder.js): Raps in Blüte, reifer Weizen, Maisernte
   const rampe = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
   /** Werte zum Tag des Jahres in Mülheim: Laubfall bis Ende November, Austrieb ab Ende März */
   function nachDatum(d = new Date()) {
@@ -12,7 +13,7 @@ const Jahr = (() => {
   }
   function anwenden() {
     const j = (FEST[wahl] || nachDatum()).slice(); if (wetter) { if (wetter.schnee > .1 && j[1] < 1) j[3] = wetter.schnee * .5; else j[3] = Math.max(j[3], wetter.schnee); }
-    U.uJahr.value.set(...j); if (vorrat.gras) vorrat.gras.m.visible = j[3] < .5;
+    U.uJahr.value.set(...j); Felder.stellen(FELDTAG[wahl] || tagDesJahres()); if (vorrat.gras) vorrat.gras.m.visible = j[3] < .5;
   }
   function stellen(w) { wahl = NAMEN[w] ? w : 'datum'; merk.setz('radjahr', wahl); anwenden(); }
 

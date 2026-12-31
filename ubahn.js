@@ -2,13 +2,13 @@
 // Haltestellen der U18: Bahnsteige in Einstiegshöhe, Dächer, Mauern, Bänke und Namensschilder. Lage nach OpenStreetMap, Dächer nach Luftbild und 3D-Hausdaten, Aussehen nach Fotos.
 // Jeder Steig folgt der Gleisachse g; q zählt von dort quer zum Steig hin (s = Seite), von/bis entlang der Achse von ihrem ersten Punkt aus.
 const Ubahn = (() => {
-  const KANTE = 1.45, HOCH = 1.05; // Abstand der Bahnsteigkante von der Gleisachse, Höhe über dem Gelände am Gleis (Schiene .15 + .9)
+  const KANTE = 1.45, HOCH = .98; // Abstand der Bahnsteigkante von der Gleisachse, Höhe über dem Gelände am Gleis (Schiene .13 + .85 wie in den Bahnhöfen unter der Erde)
   const HALTE = [
     { n: 'Rosendeller Straße', m: [1700, -463], dachfarbe: '#d8b52c', rand: '#efece0', steige: [
-      { g: [[1566, -384], [1653.5, -435.4], [1688, -455]], s: 1, breit: 3.3, von: 54, bis: 121.5, rampe: null, dach: [51, 136, -.35, 3.2], mauer: 1 },
-      { g: [[1715, -470.2], [1752.4, -495.6], [1824, -536]], s: -1, breit: 3.1, von: 14, bis: 91, rampe: null, dach: [2, 92, -.35, 3.9], mauer: 1 }] },
+      { g: [[1565.94, -384.11], [1659.25, -438.8], [1664.9, -442.09], [1674.85, -447.8], [1682.39, -452.27], [1687.79, -455.37]], s: 1, breit: 3.3, von: 54, bis: 121.5, rampe: null, dach: [51, 136, -.35, 3.2], mauer: 1 },
+      { g: [[1713.81, -472.44], [1715.44, -473.31], [1717.64, -474.54], [1719.81, -475.8], [1749.26, -493.68], [1777.15, -510.87], [1795.78, -522.45], [1822.16, -538.95]], s: -1, breit: 3.1, von: 14, bis: 91, rampe: null, dach: [2, 92, -.35, 3.9], mauer: 1 }] },
     { n: 'Rhein-Ruhr-Zentrum', m: [2272, -722], dachfarbe: '#a2a7a5', rand: '#dfe2e1', glas: true, steige: [
-      { g: [[2211.7, -711.1], [2277.4, -717.7], [2315, -721.2]], s: -1, breit: 6.5, von: 31.5, bis: 96, rampe: null, dach: [30, 96, -.2, 6.7], insel: true }] }];
+      { g: [[2211.7, -711.09], [2236.37, -714.08], [2240.56, -714.55], [2244.75, -714.96], [2269.19, -717.04], [2277.49, -717.7], [2315.05, -720.49]], s: -1, breit: 6.85, von: 31.5, bis: 96, rampe: null, dach: [30, 96, -.2, 6.7], insel: true }] }];
   // Dächer der Karte, die hier genauer gebaut werden (Mitte des Umrisses)
   const WEG = [[1761, -504, 26], [1639, -424, 26], [1674, -444, 9], [1722, -480, 9], [2275, -722, 12], [2236, -718.5, 6], [926, -105, 10]];
   const imRing = (x, z, r) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
@@ -17,8 +17,8 @@ const Ubahn = (() => {
   function achse(S, t) { let r = t; const g = S.g; for (let i = 1; ; i++) { const [ax, az] = g[i - 1], [bx, bz] = g[i], l = Math.hypot(bx - ax, bz - az); if (r > l && i < g.length - 1) { r -= l; continue; } const ux = (bx - ax) / l, uz = (bz - az) / l; return { x: ax + ux * r, z: az + uz * r, ux, uz, nx: -uz * S.s, nz: ux * S.s }; } }
   /** Lage im Steig: t entlang, q quer ab Gleisachse; null, wenn weit weg */
   function lage(S, x, z) { let best = null, l0 = 0; const g = S.g; for (let i = 1; i < g.length; i++) { const [ax, az] = g[i - 1], [bx, bz] = g[i], l = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l, dx = x - ax, dz = z - az, t = dx * ux + dz * uz, q = (dx * -uz + dz * ux) * S.s; if ((t >= 0 || i === 1) && (t <= l || i === g.length - 1)) if (!best || Math.abs(q) < Math.abs(best[1])) best = [l0 + t, q]; l0 += l; } return best; }
-  /** Oberkante: gerade Linie zwischen den Geländehöhen an beiden Enden, an der Rampe hinunter */
-  function vermessen(S) { if (S.h0 != null) return; const p = achse(S, S.von), q = achse(S, S.bis), k = KANTE + S.breit / 2; S.h0 = H(p.x + p.nx * k, p.z + p.nz * k) + HOCH; S.h1 = H(q.x + q.nx * k, q.z + q.nz * k) + HOCH; for (let t = S.von; t <= S.bis; t += 4) { const a = achse(S, t), g = H(a.x + a.nx * k, a.z + a.nz * k) + HOCH - .1, y = S.h0 + (S.h1 - S.h0) * (t - S.von) / (S.bis - S.von); if (g > y) { S.h0 += g - y; S.h1 += g - y; } } }
+  /** Oberkante: Ausgleichsgerade durch die Höhen des Gleises daneben, an der Rampe hinunter */
+  function vermessen(S) { if (S.h0 != null) return; let n = 0, a = 0, b = 0, c = 0, d = 0; for (let t = S.von; t <= S.bis; t += 3) { const p = achse(S, t), y = H(p.x, p.z) + HOCH, u = (t - S.von) / (S.bis - S.von); n++; a += u; b += u * u; c += y; d += u * y; } const m = (n * d - a * c) / (n * b - a * a); S.h0 = (c - m * a) / n; S.h1 = S.h0 + m; }
   const LANG = S => S.stufen ? 2.1 : 9; // Treppe oder Rampe am Ende
   const eben = (S, t) => S.h0 + (S.h1 - S.h0) * (t - S.von) / (S.bis - S.von);
   /** Anfang und Ende der Rampe: bei vor liegt sie außerhalb des Steigs */

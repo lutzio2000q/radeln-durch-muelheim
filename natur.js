@@ -19,7 +19,7 @@ function form(teile) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('rm', new THREE.Float32BufferAttribute(rm, 3)); return g;
 }
-const kiste = new THREE.BoxGeometry(1, 1, 1), rohr = new THREE.CylinderGeometry(1, 1, 1, 10, 1), kugelF = new THREE.SphereGeometry(1, 14, 10), mastR = new THREE.CylinderGeometry(.62, 1, 1, 10, 1, true);
+const kiste = new THREE.BoxGeometry(1, 1, 1), glocke = new THREE.SphereGeometry(1, 8, 5), rohr = new THREE.CylinderGeometry(1, 1, 1, 10, 1), kugelF = new THREE.SphereGeometry(1, 14, 10), mastR = new THREE.CylinderGeometry(.62, 1, 1, 10, 1, true);
 const MET = [.45, .7, 0], LACK = [.4, .1, 0], PLA = [.6, 0, 0], HOLZ = [.75, 0, 0];
 // Bank: Sitzfläche zeigt nach +x, Lehne steht bei -x
 const BANK = [...[0, 1, 2, 3].map(i => [kiste, '#7d5a3a', [-.21 + i * .125, .45, 0], [.105, .04, 1.8], HOLZ]), ...[0, 1, 2].map(i => [kiste, '#7d5a3a', [-.30 - i * .035, .62 + i * .125, 0], [.035, .1, 1.8], HOLZ, [0, 0, .26]]), ...[-.7, .7].flatMap(z => [[kiste, '#2d3236', [-.02, .21, z], [.44, .05, .05], MET], [kiste, '#2d3236', [.16, .21, z], [.05, .43, .05], MET], [kiste, '#2d3236', [-.2, .21, z], [.05, .43, .05], MET], [kiste, '#2d3236', [-.33, .66, z], [.03, .5, .05], MET, [0, 0, .26]]])];
@@ -28,15 +28,27 @@ const taxiSchrift = (x, y, h, f) => [1, -1].flatMap(s => [[0, .42, .68, .17, 0],
 const FORMEN = {
   taxischild: () => form([[kiste, '#ffd21f', [0, .10, 0], [.12, .15, .46], [.35, 0, 1.6]], [kiste, '#17191b', [0, .012, 0], [.10, .025, .40], PLA], ...taxiSchrift(.062, .10, .115, '#141414')]),
   laterne: () => form([[mastR, '#7e8683', [0, 2.9, 0], [.085, 5.8, .085], MET], [rohr, '#7e8683', [0, .45, 0], [.105, .9, .105], MET], [rohr, '#7e8683', [.42, 5.86, 0], [.032, .9, .032], MET, [0, 0, Math.PI / 2 - .12]], [kiste, '#6d7472', [1.05, 5.93, 0], [.74, .09, .25], LACK, [0, 0, .06]], [kiste, '#ffe0b0', [1.08, 5.875, 0], [.56, .03, .19], [.3, 0, 14], [0, 0, .06]]]),
+  // Zwei Glocken an Krummstäben auf einem hohen Mast, wie auf der Schloßbrücke
+  kandelaber: () => { const f = '#3f9f99', t = [[mastR, f, [0, 3.2, 0], [.085, 6.4, .085], MET], [rohr, f, [0, .5, 0], [.11, 1, .11], MET], [rohr, f, [0, 5.95, 0], [.1, .16, .1], MET]], b = [[0, 6.2], [.13, 6.62], [.42, 6.92], [.75, 6.86], [.94, 6.6], [.98, 6.3]]; for (const s of [1, -1]) { for (let i = 1; i < b.length; i++) { const [x0, y0] = b[i - 1], [x1, y1] = b[i], l = Math.hypot(x1 - x0, y1 - y0); t.push([rohr, f, [s * (x0 + x1) / 2, (y0 + y1) / 2, 0], [.034, l * 1.08, .034], MET, [0, 0, -s * Math.atan2(x1 - x0, y1 - y0)]]); } t.push([mastR, f, [s * .98, 6.2, 0], [.1, .24, .1], MET], [mastR, f, [s * .98, 6, 0], [.27, .22, .27], MET], [glocke, '#ffe9c4', [s * .98, 5.9, 0], [.22, .15, .22], [.3, 0, 9]]); } return form(t); },
   ampel: () => {
     const t = [[mastR, '#8b918f', [0, 1.75, 0], [.075, 3.5, .075], MET]], dach = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true, Math.PI * .5, Math.PI);
     t.push([kiste, '#15181a', [-.13, 2.95, 0], [.17, .92, .31], PLA], [kiste, '#e9e9e4', [-.05, 2.95, 0], [.02, 1.02, .41], PLA]);
     [['#ff2010', 3.24, 2], ['#ffb000', 2.95, 3], ['#10ff70', 2.66, 4]].forEach(([f, y, k]) => { t.push([rohr, f, [-.222, y, 0], [.105, .02, .105], [.25, 0, k], [0, 0, Math.PI / 2]], [dach, '#101214', [-.29, y, 0], [.12, .16, .12], PLA, [Math.PI, 0, Math.PI / 2]]); });
     return form([...t, [kiste, '#e8c31c', [.0, 1.15, .1], [.12, .2, .07], PLA]]);
   },
+  /** Hoher Mast mit Ausleger nach links über die Fahrbahn, steht um den niedrigen Ampelmast herum */
+  ampelarm: () => {
+    const G = '#8b918f', t = [[mastR, G, [0, 2.75, 0], [.095, 5.5, .095], MET]], b = [[5.4, 0], [5.72, -.22], [5.86, -.6], [5.92, -3.9]], dach = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true, Math.PI * .5, Math.PI);
+    for (let i = 1; i < b.length; i++) { const [y0, z0] = b[i - 1], [y1, z1] = b[i], l = Math.hypot(y1 - y0, z1 - z0); t.push([rohr, G, [0, (y0 + y1) / 2, (z0 + z1) / 2], [.058, l * 1.04, .058], MET, [Math.atan2(z1 - z0, y1 - y0), 0, 0]]); }
+    t.push([kiste, '#15181a', [-.13, 5.42, -3.8], [.17, .92, .31], PLA], [kiste, '#e9e9e4', [-.05, 5.42, -3.8], [.02, 1.22, .62], PLA], [kiste, '#15181a', [-.044, 5.42, -3.8], [.012, 1.28, .68], PLA]);
+    [['#ff2010', 5.71, 2], ['#ffb000', 5.42, 3], ['#10ff70', 5.13, 4]].forEach(([f, y, k]) => { t.push([rohr, f, [-.222, y, -3.8], [.105, .02, .105], [.25, 0, k], [0, 0, Math.PI / 2]], [dach, '#101214', [-.29, y, -3.8], [.12, .16, .12], PLA, [Math.PI, 0, Math.PI / 2]]); });
+    return form(t);
+  },
   halt: () => form([[rohr, '#8b918f', [0, 1.35, 0], [.035, 2.7, .035], MET], [rohr, '#f2c811', [0, 2.72, 0], [.235, .03, .235], LACK, [Math.PI / 2, 0, 0]], [rohr, '#0b6b3a', [0, 2.72, 0], [.25, .024, .25], LACK, [Math.PI / 2, 0, 0]], ...[-1, 1].flatMap(s => [[kiste, '#0b6b3a', [-.07, 2.72, s * .018], [.045, .24, .006], LACK], [kiste, '#0b6b3a', [.07, 2.72, s * .018], [.045, .24, .006], LACK], [kiste, '#0b6b3a', [0, 2.72, s * .018], [.1, .045, .006], LACK]]), [kiste, '#f4f4f2', [0, 1.55, 0], [.36, .5, .03], LACK]]),
   haus: () => form([...[[-1.9, -.65], [-1.9, .65], [1.9, -.65], [0, -.65]].map(([x, z]) => [kiste, '#3c4246', [x, 1.2, z], [.07, 2.4, .07], MET]), [kiste, '#3c4246', [0, 2.44, 0], [4.2, .1, 1.7], MET], [kiste, '#dfe3e4', [0, 2.38, 0], [4.0, .03, 1.5], [.4, 0, .9]], [kiste, '#7a5638', [-.2, .48, -.4], [2.4, .05, .36], HOLZ], [kiste, '#3c4246', [-1.1, .23, -.4], [.05, .46, .3], MET], [kiste, '#3c4246', [.7, .23, -.4], [.05, .46, .3], MET], [kiste, '#e8ecee', [1.9, 1.2, 0], [.09, 1.75, 1.1], [.2, 0, 1.6]], [kiste, '#b4552c', [1.952, 1.2, 0], [.01, 1.6, .98], [.3, 0, 1.2]], [kiste, '#3c4246', [0, .08, -.65], [3.8, .06, .05], MET]]),
   scheibe: () => { const g = new THREE.BufferGeometry(), p = [], n = []; for (const [a, b, c] of [[[-1.87, .15, -.65], [1.87, .15, -.65], 0], [[-1.9, .15, -.62], [-1.9, .15, .62], 1]]) { const q = [a, b, [b[0], 2.3, b[2]], [a[0], 2.3, a[2]]]; for (const i of [0, 1, 2, 0, 2, 3]) { p.push(...q[i]); n.push(...(c ? [1, 0, 0] : [0, 0, 1])); } } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); return g; },
+  /** Rundballen aus Stroh, liegt auf der Seite */
+ballen: () => form([[new THREE.CylinderGeometry(1, 1, 1, 14, 1), '#b8995a', [0, .66, 0], [.68, 1.2, .68], [.9, 0, 0], [0, 0, Math.PI / 2]], ...[-1, 1].flatMap(s => [.6, .42, .22].map((r, i) => [new THREE.CircleGeometry(1, 10), i % 2 ? '#a58748' : '#c9ab69', [s * (.604 + i * .004), .66, 0], [r, r, 1], [.9, 0, 0], [0, s * Math.PI / 2, 0]]))]),
   bank: () => form(BANK), bankplatte: () => form([...BANK, [kiste, '#6b655b', [0, -.25, 0], [1.24, .5, 2.2], [.9, 0, 0]]]), // Platte reicht bis an den Wegrand, Oberkante bei 0
   korb: () => form([[rohr, '#6a7276', [.24, .55, 0], [.028, 1.1, .028], MET], [mastR, '#d9641a', [0, .72, 0], [.2, .55, .2], PLA, [Math.PI, 0, 0]], [rohr, '#1b1d1e', [0, .985, 0], [.19, .02, .19], PLA], [rohr, '#d9641a', [0, 1.02, 0], [.21, .03, .21], PLA]]),
   /** Mülleimer mit Presse: blauer Kasten, Edelstahlklappe, orange Streifen, Fußpedal; vorn ist +x. Nach einem Foto vom Stadthafen */
@@ -156,7 +168,7 @@ async function naturLaden() {
   M.autos.forEach((a, i) => { new Schwarm('auto' + i, autoForm(a, 0, i), autoMat, 40, FERN ? 16 : 32, { schluessel: 'nah' + i, schatten: true, farben: LACKE }); new Schwarm('auto' + i, autoForm(a, 1, i), autoMat, 260, FERN ? 170 : 300, { schluessel: 'fern' + i, ab: FERN ? 16 : 32, schatten: true, farben: LACKE }); });
   new Schwarm('robotaxi', FORMEN.robotaxi(), dingMat, 1, 1, { schluessel: 'nah3', farben: ['#ffffff'] }); new Schwarm('robotaxi', FORMEN.robotaxiFern(), dingMat, 1, 1, { schluessel: 'fern3', farben: ['#ffffff'] }); // fahren nur im Verkehr (verkehr.js)
   // Straßenmöbel
-  const w = FERN ? .55 : 1; for (const [n, max, weit] of [['laterne', 420, 380], ['ampel', 90, 260], ['halt', 40, 160], ['haus', 24, 200], ['bank', 80, 110], ['bankplatte', 80, 110], ['korb', 60, 90], ['meg', 40, 110], ['post', 12, 120], ['zebra', 30, 130], ['taxischild', 1, 150], ['golffahne', 40, 330]]) new Schwarm(n, FORMEN[n](), dingMat, max, weit * w, { schatten: true });
+  const w = FERN ? .55 : 1; for (const [n, max, weit] of [['laterne', 420, 380], ['kandelaber', 40, 380], ['ampel', 90, 260], ['ampelarm', 40, 260], ['halt', 40, 160], ['haus', 24, 200], ['ballen', FERN ? 110 : 240, 330], ['bank', 80, 110], ['bankplatte', 80, 110], ['korb', 60, 90], ['meg', 40, 110], ['post', 12, 120], ['zebra', 30, 130], ['taxischild', 1, 150], ['golffahne', 40, 330], ['prellbock', 40, 260], ['andreas', 16, 200], ['andreasblitz', 8, 200], ['andreaslicht', 8, 220], ['andreasblitzlicht', 8, 220], ['schranke', 8, 240], ['umlauf', 12, 140]]) new Schwarm(n, FORMEN[n](), dingMat, max, weit * w, { schatten: true });
   new Schwarm('haus', FORMEN.scheibe(), pbr({ color: '#0d1214', roughness: .04, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false }, null, 'scheibe'), 24, 200 * w, { schluessel: 'scheibe', empf: false });
   if (Q.gras) grasBauen();
 }
@@ -204,9 +216,9 @@ function waldDichte(x, z, sprung) {
 }
 const R0 = { kurs: 0 }; let vorOrt = null, kachelStand = 0; const lampenNah = [];
 function umgebungFuellen(x, z, kurs) {
-  R0.kurs = kurs; grasNachfuehren(x, z); if (vorOrt && Math.hypot(vorOrt[0] - x, vorOrt[1] - z) < 5 && vorOrt[2] === kachelStand) return; waldDichte(x, z, !vorOrt || Math.hypot(vorOrt[0] - x, vorOrt[1] - z) > 40); vorOrt = [x, z, kachelStand];
+  R0.kurs = kurs; grasNachfuehren(x, z); Felder.nachfuehren(x, z, kurs); if (vorOrt && Math.hypot(vorOrt[0] - x, vorOrt[1] - z) < 5 && vorOrt[2] === kachelStand) return; waldDichte(x, z, !vorOrt || Math.hypot(vorOrt[0] - x, vorOrt[1] - z) > 40); vorOrt = [x, z, kachelStand];
   const ax = Math.round(x / 200) * 200, az = Math.round(z / 200) * 200; for (const k in vorrat) vorrat[k].fuellen && vorrat[k].fuellen(x, z, ax, az);
-  lampenNah.length = 0; for (const T of kacheln.values()) { const L = T.dinge && T.dinge.laterne; if (L && T.gruppe.parent && abstand(T, x, z) < 90) for (let i = 0; i < L.length; i += 8) { const d = Math.hypot(L[i] - x, L[i + 2] - z); if (d < 90) lampenNah.push([L[i] + Math.cos(L[i + 3]) * 1.08, L[i + 1] + 5.85, L[i + 2] - Math.sin(L[i + 3]) * 1.08]); } }
+  lampenNah.length = 0; for (const T of kacheln.values()) { const L = T.dinge && T.dinge.laterne; if (L && T.gruppe.parent && abstand(T, x, z) < 90) for (let i = 0; i < L.length; i += 8) { const d = Math.hypot(L[i] - x, L[i + 2] - z); if (d < 90) lampenNah.push([L[i] + Math.cos(L[i + 3]) * 1.08, L[i + 1] + 5.85, L[i + 2] - Math.sin(L[i + 3]) * 1.08]); } const D = T.dinge && T.dinge.kandelaber; if (D && T.gruppe.parent && abstand(T, x, z) < 90) for (let i = 0; i < D.length; i += 8) if (Math.hypot(D[i] - x, D[i + 2] - z) < 90) lampenNah.push([D[i], D[i + 1] + 5.9 * D[i + 4], D[i + 2]]); }
 }
 function lampenSetzen(x, z) {
   if (!U.uNacht.value) return; for (const l of lampenNah) l[3] = Math.hypot(l[0] - x, l[2] - z); lampenNah.sort((a, b) => a[3] - b[3]); const grenze = lampenNah[LAMPEN] ? lampenNah[LAMPEN][3] : 85;

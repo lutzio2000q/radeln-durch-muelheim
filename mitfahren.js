@@ -46,12 +46,13 @@ const Mit = (() => {
     if (d.a === 's') stand(a, d.s);
     else if (d.a === 'rad') umbauen(a, d.r);
     else if (d.a === 'wer') { a.tuer = d.t ? 1 : 0; if (Array.isArray(d.l)) for (const i of d.l.slice(0, VIELE)) if (typeof i === 'string' && i.length < 60 && ich.id < i && !andere.has(i) && andere.size < VIELE - 1 && uhr() - (gegangen.get(i) || -1e9) > 30000) rufen(i); }
+    else if (d.a === 'drachen') Drachen.hoeren(a, d);
     else if (d.a === 'klingel') { if (uhr() - a.klingelt > 400) { a.klingelt = uhr(); const w = wo(id), s = w ? Math.hypot(w.x - spiel.R.x, w.z - spiel.R.z) : 1e9; if (s < 120) spiel.laeuten(Math.min(1, 1.1 / (1 + s / 14))); } }
     else if (d.a === 'zeit') { if (Number.isInteger(d.z) && d.z >= 0 && d.z < ZEITEN.length && d.z !== zeit) { tageszeit(d.z); spiel.melde(`${a.name} hat umgestellt: ${ZEITEN[d.z].n}`); } }
     else if (d.a === 'weg') { gegangen.set(id, uhr()); weg(a, `${a.name} ist abgestiegen`); }
   }
   function getrennt(c) { const a = andere.get(c.peer); if (a && a.leitung === c) { verloren.set(a.id, uhr()); versuche.delete(a.id); weg(a, `Verbindung zu ${a.name} verloren`); } }
-  function weg(a, text) { andere.delete(a.id); if (a.rad) a.rad.abbauen(); if (a.schild) a.schild.remove(); setTimeout(() => a.leitung.close(), 300); spiel.melde(text); liste(); }
+  function weg(a, text) { andere.delete(a.id); Kanu.freundWeg(a); Trecker.freundWeg(a); if (a.rad) a.rad.abbauen(); if (a.schild) a.schild.remove(); setTimeout(() => a.leitung.close(), 300); spiel.melde(text); liste(); }
   const freieNummer = l => { const b = new Set(l.map(a => a.nr)); for (let i = 0; i < VIELE; i++) if (!b.has(i)) return i; return 0; };
   /** Radart und Farben des anderen; bei einer Änderung wird sein Rad neu gebaut */
   function umbauen(a, r) { const l = MeinRad.lesen(r), s = l.join(); if (s === a.radwahl) return; a.radwahl = s; a.bau = MeinRad.bau(l); if (a.rad) { a.rad.abbauen(); a.rad = null; } }
@@ -81,14 +82,14 @@ const Mit = (() => {
     } catch (e) { if (l === lauf) { if (still && e.message !== 'voll' && mal < 8) { aufraeumen(); const m = lauf; lage = 'sucht'; liste(); return void setTimeout(() => m === lauf && beginnen(false, c, true, mal + 1), 4000); } aufraeumen(); text(FEHLER[e.message] || FEHLER.netz); liste(); } }
   }
   const wiederkommen = () => { const c = code; if (lage === 'faehrt') beginnen(false, c, true); };
-  function aufraeumen() { lauf++; clearInterval(uhrwerk); lage = 'aus'; for (const a of andere.values()) { senden(a, { a: 'weg' }); if (a.rad) a.rad.abbauen(); if (a.schild) a.schild.remove(); } andere.clear(); for (const m of [verloren, gegangen, versuche, gemeldet]) m.clear(); const p = [selbst, tuer]; selbst = tuer = null; setTimeout(() => p.forEach(q => q && q.destroy()), 250); if (rad) rad.faerben(0); }
+  function aufraeumen() { lauf++; clearInterval(uhrwerk); lage = 'aus'; for (const a of andere.values()) { senden(a, { a: 'weg' }); Kanu.freundWeg(a); Trecker.freundWeg(a); if (a.rad) a.rad.abbauen(); if (a.schild) a.schild.remove(); } andere.clear(); for (const m of [verloren, gegangen, versuche, gemeldet]) m.clear(); const p = [selbst, tuer]; selbst = tuer = null; setTimeout(() => p.forEach(q => q && q.destroy()), 250); if (rad) rad.faerben(0); }
   function verlassen() { aufraeumen(); sitzung.setz(''); text('Du fährst wieder allein.'); liste(); }
 
   // ---------- Takt: eigenen Stand senden, Gruppe zusammenhalten
   const rund = (v, n) => +v.toFixed(n);
   function takt() {
     const t = uhr(), R = spiel.R, ruht = document.hidden || spiel.pause(); if (t - wach > 20000) { for (const a of andere.values()) a.gehoert = Math.max(a.gehoert, t - 9000); } wach = t; // nach dem Aufwachen erst einmal zuhören
-    const s = [rund(R.x, 2), rund(R.y + R.hub, 2), rund(R.z, 2), rund(R.kurs, 3), rund(R.lenk, 2), rund(R.neig, 3), rund(R.nick, 3), ruht ? 0 : rund(R.tritt || 0, 2)], k = s.join(); if (k !== letzter || t - letzterT > 500) { letzter = k; letzterT = t; alle({ a: 's', s: [Math.round(t), ...s] }); }
+    const s = [rund(R.x, 2), rund(R.y + R.hub, 2), rund(R.z, 2), rund(R.kurs, 3), rund(R.lenk, 2), rund(R.neig, 3), rund(R.nick, 3), Drachen.an ? Drachen.kode() : Trecker.an ? Trecker.kode() : Kanu.an ? Kanu.kode(ruht ? {} : R) : ruht ? 0 : rund(R.tritt || 0, 2)], k = s.join(); if (k !== letzter || t - letzterT > 500) { letzter = k; letzterT = t; alle({ a: 's', s: [Math.round(t), ...s] }); }
     for (const a of andere.values()) if (t - a.gehoert > 12000) getrennt(a.leitung);
     if (++takte % 20) return; if (takte % 40 === 0) alle(wer());
     for (const [id, seit] of verloren) if (t - seit > 120000) verloren.delete(id); else rufen(id);
@@ -111,15 +112,15 @@ const Mit = (() => {
   function bild(dt) {
     if (!andere.size) return; kam.updateMatrixWorld(); const R = spiel.R, W = innerWidth, B = innerHeight;
     for (const a of andere.values()) {
-      if (!a.staende.length) continue; const s = zwischen(a), [, x, y, z] = s, d = Math.hypot(x - R.x, z - R.z), nah = d < Math.min(SICHT, 380);
+      if (!a.staende.length) continue; const s = zwischen(a), [, x, y, z] = s, d = Math.hypot(x - R.x, z - R.z), nah = d < Math.min(SICHT, 380), kode = a.staende.at(-1)[8], trecker = kode >= 30, drache = kode >= 20 && !trecker, paddelt = kode >= 10; if (drache) Drachen.freund(a, x, z, kode); if (!paddelt || drache || trecker) Kanu.freundWeg(a); if (!trecker) Trecker.freundWeg(a);
       if (nah && !a.rad) { a.rad = radBauen(a.nr, a.bau); a.vx = x; a.vz = z; }
-      if (a.rad) { a.rad.visible = nah; if (nah) { a.rad.position.set(x, y, z); a.rad.rotation.set(s[7], -s[4], s[6], 'YXZ'); const dx = x - a.vx, dz = z - a.vz, weit = Math.abs(dx) + Math.abs(dz) > 20 ? 0 : dx * Math.sin(s[4]) - dz * Math.cos(s[4]), tempo = dt > 0 ? Math.abs(weit) / dt : 0; a.rad.treten(s[8] ? Math.max(tempo, 1) * dt * s[8] : 0, weit / .345, -s[5] * .5 / (1 + tempo * .25)); a.tempo = weit > 0 ? tempo : 0; } a.vx = x; a.vz = z; }
+      if (a.rad) { a.rad.visible = nah && !paddelt; if (nah) { a.rad.position.set(x, y, z); a.rad.rotation.set(s[7], -s[4], s[6], 'YXZ'); const dx = x - a.vx, dz = z - a.vz, weit = Math.abs(dx) + Math.abs(dz) > 20 ? 0 : dx * Math.sin(s[4]) - dz * Math.cos(s[4]), tempo = dt > 0 ? Math.abs(weit) / dt : 0; if (drache); else if (trecker) Trecker.freund(a, dt, x, y, z, s[4], s[6], s[7], s[5], a.tempo || 0, kode, nah); else if (paddelt) Kanu.freund(a, dt, x, y, z, s[4], s[6], a.tempo || 0, kode, nah); else a.rad.treten(s[8] ? Math.max(tempo, 1) * dt * Math.min(1.35, s[8]) : 0, weit / .345, -s[5] * .5 / (1 + tempo * .25)); a.tempo = weit > 0 ? tempo : 0; } else { if (a.kanu) a.kanu.g.visible = false; if (a.trecker) a.trecker.g.visible = false; } a.vx = x; a.vz = z; }
       if (!a.schild) { a.schild = document.createElement('div'); a.schild.style.borderColor = JACKEN[a.nr]; $('schilder').append(a.schild); }
       v.set(x, y + 2.05 + d * .012, z).project(kam); const da = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && d < 1500 && d > .5; a.schild.hidden = !da; if (da) { const t = a.name + (d > 30 ? ` · ${weite(d)}` : ''); if (a.schild.textContent !== t) a.schild.textContent = t; a.schild.style.transform = `translate(${((v.x + 1) / 2 * W).toFixed(1)}px,${((1 - v.y) / 2 * B).toFixed(1)}px) translate(-50%,-100%)`; }
     }
   }
   const weite = d => d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km';
-  const punkte = () => [...andere.values()].filter(a => a.staende.length).map(a => { const s = zwischen(a); return { id: a.id, x: s[1], y: s[2], z: s[3], v: a.tempo || 0, kurs: s[4], name: a.name, farbe: JACKEN[a.nr] }; });
+  const punkte = () => [...andere.values()].filter(a => a.staende.length).map(a => { const s = zwischen(a); return { id: a.id, x: s[1], y: s[2], z: s[3], v: a.tempo || 0, kurs: s[4], name: a.name, farbe: JACKEN[a.nr], kanu: s[8] >= 9 }; });
 
   // ---------- Fenster „Zusammen fahren“
   const text = s => { $('g-text').textContent = s; $('g-text').hidden = !s; };

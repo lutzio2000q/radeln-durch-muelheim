@@ -71,5 +71,5 @@ const Linien = (() => {
     /** Höchstgeschwindigkeit wegen Kurven auf den nächsten Metern; quer: erträgliche Querbeschleunigung */
     kurven(s, v, quer, brems, mind) { let best = v; const weit = Math.min(60, v * v / 2 / brems + 8), i0 = Math.floor(s / 2) * 2; this.kv ??= new Map(); for (let i = i0; i < s + weit; i += 2) { let k = this.kv.get(i); if (k === undefined) { const w = Math.abs(this.knick(i - 5, i + 5)); k = w < .06 ? 99 : Math.max(mind, Math.sqrt(quer * 10 / w)); this.kv.set(i, k); } if (k < 99) best = Math.min(best, Math.sqrt(k * k + 2 * brems * Math.max(0, i - s - 3))); } return best; }
   }
-  return { bus, beschriften, Weg, BUS, TAXIBUS };
+  return { bus, beschriften, Weg, gleise: (T, r) => Weg.prototype.gleise(T, r), BUS, TAXIBUS };
 })();

@@ -3,7 +3,7 @@
 /** Knopf für alles, was man an einer Stelle tun kann. Wer etwas anzubieten hat, ruft biete() in jedem Bild auf. */
 const Tun = (() => {
   let jetzt = null, neu = null, text = '';
-  const biete = (t, tun, nah = 0) => { if (!neu || nah < neu.nah) neu = { t, tun, nah }; }, los = () => { const j = jetzt; if (j) j.tun(); };
+  const biete = (t, tun, nah = 0) => { if ((Kanu.an || Trecker.an) && nah >= 0) return; /* vom Kanu aus gibt es weder Bus noch Büdchen */ if (!neu || nah < neu.nah) neu = { t, tun, nah }; }, los = () => { const j = jetzt; if (j) j.tun(); };
   function bild(zeigen) { jetzt = zeigen ? neu : null; neu = null; const t = jetzt ? jetzt.t : ''; if (t !== text) { text = t; const k = document.getElementById('tun'); k.hidden = !t; if (t) k.firstElementChild.textContent = t; } }
   return { biete, los, bild };
 })();

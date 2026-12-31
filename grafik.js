@@ -118,7 +118,7 @@ const nass = (pf, po) => NASS.replace('PFUETZE', pf).replace('POROES', po);
 // ---------- Boden
 function bodenMaterial(t1, t2, golf = false) {
   const m = pbr({}, s => {
-    s.uniforms.uS1 = { value: t1 }; s.uniforms.uS2 = { value: t2 };
+    s.uniforms.uS1 = { value: t1 }; s.uniforms.uS2 = { value: t2 }; s.uniforms.uFeld = Felder.tafel;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vG;' + (golf ? 'attribute vec2 golf;varying vec2 vGolf;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvG=uv;' + (golf ? 'vGolf=golf;' : ''));
     einsetzen(s, ACHSEN + `
     vec2 x=vWelt.xz*vec2(1.,-1.),dx=dFdx(x),dy=dFdy(x);vec3 a1=texture2D(uS1,vG).rgb,a2=texture2D(uS2,vG).rgb;
@@ -128,7 +128,7 @@ function bodenMaterial(t1, t2, golf = false) {
     g.f=mix(g.f,vec3(dot(g.f,vec3(.3,.6,.1))),.16)*mix(vec3(.74,.66,.80),vec3(1.22,.92,1.05),r2)*mix(.84,1.12,r3);g.f=mix(g.f,g.f*vec3(1.35,1.08,.75),smoothstep(.58,.8,fbm(vWelt.xz*.13+9.))*.55);
     ${golf ? `{float k=(r1-.5)*.5,fw=smoothstep(-.35,.35,vGolf.x+k),gn=smoothstep(-.2,.2,vGolf.y+k*.4),kr=smoothstep(-1.7,-1.4,vGolf.y+k*.5)*(1.-gn),st=sin(dot(vWelt.xz,vec2(.83,.56))*.62),l=dot(g.f,vec3(.3,.6,.1));   // Golf: Bahnen in Mähstreifen, um das Grün ein Kragen
       g.f=mix(g.f,mix(g.f,vec3(.66,1.12,.40)*l,.75)*(.98+.13*smoothstep(-.25,.25,st)),max(fw,kr));g.f=mix(g.f,vec3(.068,.122,.038)*(.93+.14*r2+.07*smoothstep(-.2,.2,sin(dot(vWelt.xz,vec2(-.56,.83))*3.1))),gn*.92);g.n*=1.-.75*gn-.25*fw;}` : ''}
-    if(ack>.01){Stoff s=stoff2(15.,x/4.,dx/4.,dy/4.);float fu=sin(dot(vWelt.xz,vec2(.6,.8))*7.);s.f*=.8+.2*fu;float gr=smoothstep(.35,.6,fbm(vWelt.xz*.09+3.));s.f=mix(s.f,g.f*vec3(1.1,1.15,.8),gr*.75);g=mische(g,s,ack);}
+    ${Felder.BODEN}
     if(wald>.01){Stoff s=stoff2(1.,x/3.2,dx/3.2,dy/3.2);s.f*=mix(vec3(.42,.50,.44),vec3(.72,.76,.72),r3);g=mische(g,s,wald);}
     if(sand>.01)g=mische(g,stoff2(2.,x/2.4,dx/2.4,dy/2.4),sand);${golf ? 'g.f=mix(g.f,g.f*vec3(1.40,1.48,1.62),sand);' : ''}
     if(asp>.01){Stoff s=stoff2(4.,x/2.6,dx/2.6,dy/2.6);s.f*=mix(.85,1.3,r2)*mix(.94,1.05,r3);g=mische(g,s,asp);}
@@ -143,7 +143,7 @@ function bodenMaterial(t1, t2, golf = false) {
       for(int i=0;i<4;i++){float f=.55*pow(1.9,float(i)),am=1./f;vec2 di=vec2(sin(float(i)*2.4),cos(float(i)*2.4)),q=vWelt.xz*f+di*uZeit*(.5+.25*float(i));float e=.12;float c=rausch(q);w+=vec2(rausch(q+vec2(e,0.))-c,rausch(q+vec2(0.,e))-c)/e*am*f*.055;}
       vec3 wf=mix(vec3(.020,.034,.026),vec3(.045,.055,.035),smoothstep(.62,.40,a1.b));alb=mix(alb,wf,was);ra=mix(ra,.045+.12*(1.-gl),was);nt=mix(nt,w*mix(.35,1.,gl)*vec2(1.,-1.),was);}
     gGlanz=mix(.018,.03,max(was,pf));gF90=mix(mix(.04,.5,uNass),1.,max(was,pf));
-    nW=normalize(N+vec3(nt.x,0.,-nt.y)*mix(1.,.9,was));`, 'varying vec2 vG;uniform sampler2D uS1,uS2;' + (golf ? 'varying vec2 vGolf;' : ''));
+    nW=normalize(N+vec3(nt.x,0.,-nt.y)*mix(1.,.9,was));`, 'varying vec2 vG;uniform sampler2D uS1,uS2;uniform highp sampler2D uFeld;' + (golf ? 'varying vec2 vGolf;' : ''));
   }, golf ? 'bodengolf' : 'boden'); m.weg = () => { csm.shaders.delete(m); t1.dispose(); t2.dispose(); m.dispose(); }; return m;
 }
 

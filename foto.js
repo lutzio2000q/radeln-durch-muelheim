@@ -3,15 +3,15 @@
 const Foto = (() => {
   const $ = i => document.getElementById(i), finger = new Map(); let S, an = false, w = 0, neig = .16, weit = 5, hoch = 0, mitRad = true, bild = null, url = '';
   function auf() {
-    if (an || !S.unterwegs()) return; an = true; S.halt(); w = S.R.kurs + 2.5; neig = .16; const W = Fahrgast.dabei; weit = W ? W.blick[0][0] : MeinRad.jetzt.vorn ? 5.8 : 4.8; hoch = 0; $('hud').hidden = true; $('foto').hidden = false; $('f-bild').hidden = true; zeigen();
+    if (an || !S.unterwegs()) return; an = true; S.halt(); w = S.R.kurs + 2.5; neig = .16; const W = Fahrgast.dabei; weit = W ? W.blick[0][0] : Trecker.an ? 9.5 : MeinRad.jetzt.vorn ? 5.8 : 4.8; hoch = 0; $('hud').hidden = true; $('foto').hidden = false; $('f-bild').hidden = true; zeigen();
   }
   function zu() { if (!an) return; an = false; finger.clear(); weglegen(); $('foto').hidden = true; $('hud').hidden = false; S.halt(); }
-  const zeigen = () => { $('f-rad').textContent = mitRad ? 'Ohne Rad' : 'Mit Rad'; };
+  const zeigen = () => { $('f-rad').textContent = (mitRad ? 'Ohne ' : 'Mit ') + (Kanu.an ? 'Kanu' : Trecker.an ? 'Trecker' : 'Rad'); };
   /** Kamera um das Rad; true: Der Fotomodus bestimmt das Bild */
   function kamera(kam, R, boden) {
     if (!an) return false; const c = Math.cos(neig), W = Fahrgast.dabei, [mx, my, mz] = W ? W.mitte() : [R.x, R.y + R.hub, R.z], y0 = my + (W ? W.auge ?? 1.6 : 1.05) + hoch; // unterwegs mit Bus, Bahn, Schiff oder Luftschiff kreist die Kamera um das Fahrzeug
     let y = y0 + Math.sin(neig) * weit; const x = mx + Math.sin(w) * c * weit, z = mz - Math.cos(w) * c * weit; y = Math.max(y, boden(x, z, y) + .25);
-    kam.up.set(0, 1, 0); kam.position.set(x, y, z); kam.lookAt(mx, y0, mz); rad.visible = mitRad; if (mitRad) rad.koerper.visible = true; return true;
+    kam.up.set(0, 1, 0); kam.position.set(x, y, z); kam.lookAt(mx, y0, mz); rad.visible = mitRad && !Kanu.an && !Trecker.an; Kanu.zeigen(mitRad); Trecker.zeigen(mitRad); if (mitRad) rad.koerper.visible = true; return true;
   }
   function ziehen(e) {
     const a = finger.get(e.pointerId); if (!a) return; const dx = e.clientX - a[0], dy = e.clientY - a[1], andere = [...finger].find(([i]) => i !== e.pointerId);

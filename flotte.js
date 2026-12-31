@@ -20,6 +20,10 @@ const Flotte = (() => {
   const pegel = s => { let i = 1; while (i < PEGEL.length - 1 && PEGEL[i][0] < s) i++; const [a, h] = PEGEL[i - 1], [b, k] = PEGEL[i]; return h + (k - h) * klemme((s - a) / (b - a), 0, 1); };
   /** Auf freier Strecke hält sich jedes Schiff rechts, an den Anlegern und im Kanal fährt es in der Mitte */
   const rechts = s => { let d = (s - 700) / 200; for (const h of HALT) if (h.s) d = Math.min(d, (Math.abs(s - h.s) - 90) / 160); return 4.2 * weich(d); };
+  /** Unter zwei Brücken stehen Stützen im Fluss, dort geht es daneben durch: Stelle, Platz flussaufwärts und flussabwärts, halbe Länge */
+  const ENGE = [[877, -5.5, -11, 22], [2273, .4, -6, 26]];
+  /** Seitlicher Platz neben der Strecke; d: 1 flussaufwärts, -1 flussabwärts, dazwischen beim Wenden */
+  const seitlich = (s, d) => { let q = rechts(s) * d; for (const [m, auf, ab, l] of ENGE) q += ((auf + ab) / 2 + (auf - ab) / 2 * d - q) * weich(1 - (Math.abs(s - m) - l) / 80); return q; };
 
   // ---------- Fahrplan: Abschnitte einer Runde. d = 1: Bug zeigt nach Kettwig. Das Deck liegt hinter der Schiffsmitte, deshalb steht die Mitte je nach Richtung ein Stück neben dem Anleger.
   function runde(D, ganz) {
@@ -37,7 +41,7 @@ const Flotte = (() => {
     if (q.a === 'wende') w += Math.PI * weich(f / T); return { q, s, w, v: Math.abs(v), rueck: (q.s1 - q.s0) * q.d < 0 };
   }
   function pose(S) {
-    const { q, s, w, v, rueck } = S.lage, l = 8, a = punkt(s - l), b = punkt(s + l), m = punkt(s), k = Math.atan2(b[0] - a[0], -(b[1] - a[1])), seit = rechts(s) * (q.a === 'wende' ? Math.cos(w) : q.d); S.x = m[0] + Math.cos(k) * seit; S.z = m[1] + Math.sin(k) * seit; S.kurs = dreh(k + w); S.y = pegel(s); S.v = v; S.s = s; S.rueck = rueck;
+    const { q, s, w, v, rueck } = S.lage, l = 8, a = punkt(s - l), b = punkt(s + l), m = punkt(s), k = Math.atan2(b[0] - a[0], -(b[1] - a[1])), seit = seitlich(s, q.a === 'wende' ? Math.cos(w) : q.d); S.x = m[0] + Math.cos(k) * seit; S.z = m[1] + Math.sin(k) * seit; S.kurs = dreh(k + w); S.y = pegel(s); S.v = v; S.s = s; S.rueck = rueck;
   }
 
   // ---------- Aussehen, nach Fotos gebaut. Längs zählt k vom Heck an; x nach rechts, Bug nach -z
@@ -171,7 +175,7 @@ const Flotte = (() => {
   /** Vom Liegeplatz gegenüber dem Wasserbahnhof: erst geradeaus an der Heinrich Thöne vorbei, dann auf den gewohnten Weg */
   function ablegen(S) {
     const a = S.ab, q = S.lage.q, d = q.a === 'fahrt' && q.d === 1 ? S.lage.s - q.s0 : 0; if (d > 125) { S.ab = null; return; }
-    const ort = e => { const s = a.s + e, m = punkt(s), u = punkt(s - 8), o = punkt(s + 8), k = Math.atan2(o[0] - u[0], -(o[1] - u[1])), r = rechts(s), f = weich((e - 20) / 60); return [a.x + (m[0] + Math.cos(k) * r - a.x) * f, m[1] + Math.sin(k) * r + (a.z - a.z0) * (1 - weich(e / 120))]; };
+    const ort = e => { const s = a.s + e, m = punkt(s), u = punkt(s - 8), o = punkt(s + 8), k = Math.atan2(o[0] - u[0], -(o[1] - u[1])), r = seitlich(s, 1), f = weich((e - 20) / 60); return [a.x + (m[0] + Math.cos(k) * r - a.x) * f, m[1] + Math.sin(k) * r + (a.z - a.z0) * (1 - weich(e / 120))]; };
     [S.x, S.z] = ort(d); if (d > 0) { const u = ort(d - 5), o = ort(d + 5); S.kurs = Math.atan2(o[0] - u[0], -(o[1] - u[1])); } else S.kurs = Math.PI;
   }
   /** Am Liegeplatz geradewegs vom Ufer an Bord */
@@ -196,7 +200,7 @@ const Flotte = (() => {
     if (jetzt && !Fahrgast.dabei) { jetzt.stufe = 1; jetzt = null; } // durch Springen oder Zurücksetzen von Bord
     for (const S of [A, B]) { const w = Math.hypot(S.x - R.x, S.z - R.z); if (S.frei && jetzt !== S && !S.ruf && (w > 850 || S === B && w > 420 && S.lage.q.a !== 'halt')) { S.frei = false; S.leute = null; S.zuletzt = null; } if (w > 1300) { if (S.g) S.g.visible = false; continue; } if (!S.g) bauen(S); S.g.visible = true; malen(S, dt, zeit, t); besatzung(S, w < 160 && zeit !== 2); }
     // Freunde auf einem eigenen Schiff
-    const belegt = new Set(); for (const p of freunde || []) { if (Math.hypot(p.x - R.x, p.z - R.z) > 900 || untergrund(p.x, p.z) !== 'wasser' || Math.abs(p.y - 38.6) > 1.1 || [A, B].some(S => S.g && Math.hypot(S.x - p.x, S.z - p.z) < 14)) continue; let F = fremd.get(p.id); if (!F) { F = { ...B, name: B.name, g: null, lage: null, frei: false, leute: null }; bauen(F); fremd.set(p.id, F); } const l = F.lang / 2 - 3; F.kurs = p.kurs; F.x = p.x + Math.sin(p.kurs) * l; F.z = p.z - Math.cos(p.kurs) * l; F.y = p.y - DECK - .02; F.v = 3; malen(F, dt, zeit, t); belegt.add(p.id); }
+    const belegt = new Set(); for (const p of freunde || []) { if (p.kanu || Math.hypot(p.x - R.x, p.z - R.z) > 900 || untergrund(p.x, p.z) !== 'wasser' || Math.abs(p.y - 38.6) > 1.1 || [A, B].some(S => S.g && Math.hypot(S.x - p.x, S.z - p.z) < 14)) continue; let F = fremd.get(p.id); if (!F) { F = { ...B, name: B.name, g: null, lage: null, frei: false, leute: null }; bauen(F); fremd.set(p.id, F); } const l = F.lang / 2 - 3; F.kurs = p.kurs; F.x = p.x + Math.sin(p.kurs) * l; F.z = p.z - Math.cos(p.kurs) * l; F.y = p.y - DECK - .02; F.v = 3; malen(F, dt, zeit, t); belegt.add(p.id); }
     for (const [id, F] of fremd) F.g.visible = belegt.has(id);
     if (!stege && HALT.some(h => Math.hypot(h.land[0] - R.x, h.land[1] - R.z) < 900 && kachelBei(...h.land))) anleger(); if (stege) for (const h of HALT) h.g.visible = Math.hypot(h.land[0] - R.x, h.land[1] - R.z) < 900;
     const nah = [A, B].filter(S => S.g && S.g.visible).reduce((a, S) => { const w = Math.hypot(S.x - R.x, S.z - R.z); return Math.max(a, (jetzt === S ? .8 : 1) * (S.v > .1 || jetzt === S ? 1 : .35) * Math.max(0, 1 - w / 130) ** 2); }, 0); Klang.schiff && Klang.schiff(faehrt ? nah : 0);
@@ -216,5 +220,5 @@ const Flotte = (() => {
       if (da) { if (da.frei || da.lage.q.t1 - (da.t ?? 0) > 9) Tun.biete(`Einsteigen · ${da.kurz}`, () => einsteigen(da, i, R), w); } else if (rufbar) Tun.biete('Schiff rufen', () => rufen(i), w);
     }
   }
-  return { bild, rufen, HALT, A, B, lage, plan, punkt, pose, pegel, uhr, naechste, einsteigen, bereitlegen, anBord, melder: f => melden = f, get leute() { return leute; }, get jetzt() { return jetzt; }, get stege() { return stege; } };
+  return { bild, rufen, HALT, A, B, lage, plan, strecke, punkt, pose, pegel, uhr, naechste, einsteigen, bereitlegen, anBord, melder: f => melden = f, get leute() { return leute; }, get jetzt() { return jetzt; }, get stege() { return stege; } };
 })();
