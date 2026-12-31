@@ -174,7 +174,10 @@ function stufen(B, w, h, dy, wege) { // Wo die Treppe unten bis zur Straßenmitt
     const a = q[i - 1], c = q[i], m = (a.h + c.h) / 2 + dy, u = c.h - a.h; if (aufStrasse((a.x + c.x) / 2, (a.z + c.z) / 2, m - dy)) { vor = null; continue; } B.quer = [a.qx, a.qz, 0]; B.art = flach; B.platte([P(a, -h, m), P(c, -h, m), P(c, h, m), P(a, h, m)], hin, WEISS);
     if (vor != null && Math.abs(vor - m) > .01) { const auf = m > vor ? -1 : 1; B.platte([P(a, -h, Math.min(vor, m)), P(a, h, Math.min(vor, m)), P(a, h, Math.max(vor, m)), P(a, -h, Math.max(vor, m))], [a.tx * auf, 0, a.tz * auf], stirn); }
     if (Math.abs(u) > .05) { const [v, r] = u > 0 ? [a, 1] : [c, -1], k = { ...v, x: v.x + v.tx * .05 * r, z: v.z + v.tz * .05 * r }; B.platte([P(v, -h, m + .004), P(k, -h, m + .004), P(k, h, m + .004), P(v, h, m + .004)], hin, kante); }
-    for (const s of [-h, h]) { const g = p => w.h ? p.h - .1 : Math.min(p.h, H(p.x + p.qx * s, p.z + p.qz * s)) - .15; B.platte([P(a, s, g(a)), P(c, s, g(c)), P(c, s, m), P(a, s, m)], [a.qx * Math.sign(s), 0, a.qz * Math.sign(s)], stirn); }
+    for (const s of [-h, h]) { const v = Math.sign(s), n = [a.qx * v, 0, a.qz * v]; if (w.h) { B.platte([P(a, s, a.h - .1), P(c, s, c.h - .1), P(c, s, m), P(a, s, m)], n, stirn); continue; }
+      const o = s + v * .15, g = p => Math.min(p.h, H(p.x + p.qx * o, p.z + p.qz * o)) - .15, ya = a.h + dy + .1, yc = c.h + dy + .1; // Wange: schräge Kante neben den Stufen
+      B.platte([P(a, o, g(a)), P(c, o, g(c)), P(c, o, yc), P(a, o, ya)], n, stirn); B.platte([P(a, s, ya), P(c, s, yc), P(c, o, yc), P(a, o, ya)], hin, WEISS); B.platte([P(a, s, Math.min(ya, m) - .02), P(c, s, Math.min(yc, m) - .02), P(c, s, yc), P(a, s, ya)], [-n[0], 0, -n[2]], stirn);
+      for (const [p, i2, r] of [[a, i === 1, -1], [c, i === q.length - 1, 1]]) if (i2) B.platte([P(p, s, g(p)), P(p, o, g(p)), P(p, o, p.h + dy + .1), P(p, s, p.h + dy + .1)], [p.tx * r, 0, p.tz * r], stirn); }
     vor = m;
   }
 }
@@ -295,6 +298,7 @@ function* bauen(T, d) {
   const welt = fl => { const p = []; for (let i = 0; i < fl.length; i += 2) p.push([X + fl[i] / 10, Z + fl[i + 1] / 10]); return p; };
   Aufzug.wege(kx, kz, d); Bahnsteige.lesen(d, X, Z); Unten.lesen(T, d, X, Z);
   Rennbahn.vor(d, X, Z);
+  T.fb = d.fb;
   T.wege = d.w.map(([k, b, n, f, fl, hs, e0, e1], i) => ({ nr: i, tempo: Strassenbild.tempo(d.t && d.t[i]), rad: !!d.t && d.t[i] === 'F', enden: e0 || e1 ? [e0, e1] : null, k, b: b / 10, n: d.n[n] || '', bruecke: f & 1, einbahn: f & 2, gasse: f & 4, kreis: f & 8, belag: f >> 4 & 63, spuren: k ? 0 : f >> 10, gl: n >= 0 && (k === HAUPT || k === WOHN) && (hs || !(f >> 10 & 1)) ? 1.9 : 0, gr: n >= 0 && (k === HAUPT || k === WOHN) && (hs || !(f >> 11 & 1)) ? 1.9 : 0, // gl, gr: Breite des Gehwegs links und rechts
     // gasse: Durchfahrt, auch wenn sie genau auf der Naht zweier Häuser liegt
     p: welt(fl), h: hs ? hs.map(v => v / 10) : null, z: (r() * 64 | 0) / 64 }));
@@ -445,6 +449,11 @@ function* bauen(T, d) {
   const glatt = (w, p) => { const l = T.wege.filter(v => v !== w && v.k <= ZUFAHRT && [v.p[0], v.p[v.p.length - 1]].some(e => Math.abs(e[0] - p.x) + Math.abs(e[1] - p.z) < .6)); if (l.length !== 1 || !l[0].h) return false; const arm = v => { const vorn = Math.abs(v.p[0][0] - p.x) + Math.abs(v.p[0][1] - p.z) < .6, [a, b] = vorn ? [v.p[0], v.p[1]] : [v.p[v.p.length - 1], v.p[v.p.length - 2]], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; }, [ax, az] = arm(w), [bx, bz] = arm(l[0]); return ax * bx + az * bz < -.95; };
   const gitter = (P, Q2, y0, y1, s0, s1, art, f) => { for (const t of [1, -1]) { Y.art = [E.beton, 8, 0, art]; Y.wand = [s1 - s0, y1 - y0, 0, 0]; const hin = [(Q2[2] - P[2]) * t, 0, (P[0] - Q2[0]) * t]; Y.platte([[P[0], P[1] + y0, P[2]], [Q2[0], Q2[1] + y0, Q2[2]], [Q2[0], Q2[1] + y1, Q2[2]], [P[0], P[1] + y1, P[2]]], hin, f, [[s0, 0], [s1, 0], [s1, y1 - y0], [s0, y1 - y0]]); } };
   Gleisbett.bauen(T, N, S[0]);
+  /** Handlauf neben einer Treppe: Pfosten und ein runder Holm, von Punkt zu Punkt; frei(p) sagt, ob dort Platz ist */
+  const handlauf = (q, s, frei) => { const v = Math.sign(s), P = (p, y, k = 0) => [p.x + p.qx * (s + v * k), y, p.z + p.qz * (s + v * k)], geht = q.map(frei); G.art = [E.beton, 7, -1, 0];
+    for (let i = 0, j; i < q.length; i = j + 1) { j = i; if (!geht[i]) continue; while (j + 1 < q.length && geht[j + 1]) j++; if (q[j].s - q[i].s < 1.2) continue;
+      for (let k = i; k <= j; k++) { const p = q[k], u = p.h - .1, o = p.h + 1; for (const t of [1, -1]) { G.platte([P(p, u, -.022), P(p, u, .022), P(p, o, .022), P(p, o, -.022)], [p.tx * t, 0, p.tz * t], STAHL); const e = r => [p.x + p.qx * s + p.tx * r, 0, p.z + p.qz * s + p.tz * r], [x0, , z0] = e(-.022), [x1, , z1] = e(.022); G.platte([[x0, u, z0], [x1, u, z1], [x1, o, z1], [x0, o, z0]], [p.qx * t, 0, p.qz * t], STAHL); }
+        if (k === j) break; const c = q[k + 1], hin = [p.qx * v, 0, p.qz * v]; for (const [y, d] of [[.97, .03], [.5, .018]]) { for (const t of [1, -1]) G.platte([P(p, p.h + y - d, d * t), P(c, c.h + y - d, d * t), P(c, c.h + y + d, d * t), P(p, p.h + y + d, d * t)], [hin[0] * t, 0, hin[2] * t], STAHL); G.platte([P(p, p.h + y + d, -d), P(c, c.h + y + d, -d), P(c, c.h + y + d, d), P(p, p.h + y + d, d)], [0, 1, 0], STAHL); } } } };
   /** Vieleck auf dem Boden, in Dreiecke geteilt, bis es dem Gelände folgt */
   const stueck = (p, s, y, art, f = WEISS) => {
     const R = []; for (let i = 0; i < p.length; i += 2) R.push(new THREE.Vector2(p[i] / 20, p[i + 1] / 20)); N.art = art; N.quer = [1, 0, 0]; const da = new Map(), ecke = q => { const k = q.x.toFixed(2) + ',' + q.y.toFixed(2); let e = da.get(k); if (e === undefined) da.set(k, e = bodenEcke(N, X + q.x, Z + q.y, y, f, q.x, -q.y)); return e; };
@@ -475,7 +484,8 @@ function* bauen(T, d) {
       if (steig) { const l = laeufe(w, q, h), kante = [E.beton, 3, h + .14, w.z]; if (!l) band(N, S[0], q, -h - w.gl, h + w.gr, .1, WEISS, geh); if (w.gl && w.gr) enden.forEach(p => zweig(p) || kappe(N, S[0], p, h + 1.9, .1, WEISS, geh));
         for (const s of [-1, 1]) if (s < 0 ? w.gl : w.gr) for (const u of l ? l[s] : [q]) { const dy = u.tief ? .085 : .1; if (l) band(N, S[0], u, s > 0 ? h - .1 : -h - 1.9, s > 0 ? h + 1.9 : .1 - h, dy, WEISS, geh); band(N, S[1], u, s > 0 ? h - .05 : -h - .14, s > 0 ? h + .14 : -h + .05, dy, WEISS, kante); } }
       if ((w.belag & 25) === 25 && w.b < 6) band(N, S[1], q, -h - 1, h + 1, .1, hell('#fff', .62), [E.schotter, 5, h + 1, w.z]); // alter Abschnitt des RS1: Schotterstreifen neben der Fahrbahn
-      if (w.k === TREPPE) stufen(B, w, h, .11, T.wege); else if (w.k !== TRAM) { const s = S[w.k === ZUFAHRT ? 3 : w.k === WOHN ? 4 : w.k <= HAUPT ? 5 : 2]; band(N, s, q, -h, h, .11, ton, art); if (w.k !== BAHN) enden.forEach(p => kappe(N, s, p, h, .11, ton, art)); }
+      if (w.k === TREPPE) { stufen(B, w, h, .11, T.wege); const f = zug(w.p, null, 1.6); for (const p of f) p.h = H(p.x, p.z) + .1; const hs = f.map(p => p.h);
+        if (Math.max(...hs) - Math.min(...hs) > .75) { const str = strassenPruefer(w, T.wege); for (const s of [-1, 1]) handlauf(f, s * (h + .075), p => !str(p.x, p.z, p.h - .1) && ![.35, .8].some(o => M[stelle(p.x + p.qx * s * (h + o), p.z + p.qz * s * (h + o))] & 24) && !deckBei(w, p.x + p.qx * s * (h + .3), p.z + p.qz * s * (h + .3), p.h, 0)); } } else if (w.k !== TRAM) { const s = S[w.k === ZUFAHRT ? 3 : w.k === WOHN ? 4 : w.k <= HAUPT ? 5 : 2]; band(N, s, q, -h, h, .11, ton, art); if (w.k !== BAHN) enden.forEach(p => { let t = 0; for (const v of T.wege) if (v.k === TREPPE) for (const [e, f] of [[v.p[0], v.p[1]], [v.p[v.p.length - 1], v.p[v.p.length - 2]]]) if (Math.abs(e[0] - p.x) + Math.abs(e[1] - p.z) < .3) t = Math.abs((f[0] - e[0]) * p.tx + (f[1] - e[1]) * p.tz) > .9 * Math.hypot(f[0] - e[0], f[1] - e[1]) ? 2 : t || 1; if (t < 2) kappe(N, s, p, h, t ? .065 : .11, ton, art); }); } // vor einer Treppe schaut das runde Wegende nicht aus den Stufen
       if (w.k >= BAHN) for (const o of [-.72, .72]) band(N, S[7], q, o - .035, o + .035, .13, WEISS, ST);
       const M2 = [E.asphalt, 2, h, w.z];
       if (w.k === AUTOBAHN) autobahnLinien(N, S[6], w, h, .12, M2, T.wege); else if (w.k === HAUPT && w.b >= 6) {
@@ -549,6 +559,8 @@ function* bauen(T, d) {
         const s = n ? b : -b, g = L.map(e => !!e && e.g), P = (p, y, k = 0) => [p.x + p.qx * (s + k), y, p.z + p.qz * (s + k)];
         for (let i = 0; i < L.length; i++) { if (!g[i]) continue; let j = i + 1; while (j < L.length && !g[j] && L[j] && L[j].kann) j++; if (j - i < 8 && g[j]) while (i < j) g[i++] = true; }
         for (const r of [1, -1]) for (let i = r > 0 ? 0 : L.length - 1, m = 0; i >= 0 && i < L.length; i += r) if (g[i]) m = 6; else if (m && L[i] && L[i].kann && L[i].fall > .4) { g[i] = true; m--; } else m = 0;
+        if (w.k === TREPPE && Math.max(...q.map(p => p.h)) - Math.min(...q.map(p => p.h)) > .75) for (let i = 0, j; i < L.length; i = j) { // geht es daneben nicht hinunter: Handlauf statt Geländer
+          if (g[i] || !L[i] || !L[i].kann) { j = i + 1; continue; } j = i; while (j < L.length && !g[j] && L[j] && L[j].kann) j++; const f = [L[i].A]; for (let k = i; k < j; k++) if (L[k].C.s - f[f.length - 1].s > 1.5 || k === j - 1) f.push(L[k].C); for (const p of f) { const a = q[L[i].i - 1]; p.tx ??= a.tx; p.tz ??= a.tz; } nahe = platten; handlauf(f, s, () => true); }
         for (let i = 0, j; i < L.length; i = j) {
           if (!g[i]) { j = i + 1; continue; } j = i; let tiefst = 0; while (j < L.length && g[j]) tiefst = Math.max(tiefst, L[j++].fall);
           const zuL = i ? L[i - 1] && !L[i - 1].kann : !lose[0], zuR = j < L.length ? L[j] && !L[j].kann : !lose[1]; if (j - i < 4 && zuL && zuR && (i || j < L.length)) { // Loch zwischen zwei Decks: Platte statt Geländer

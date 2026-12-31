@@ -125,7 +125,20 @@ const Leben = (() => {
     if (mit) { P.zu = mit; P.tempo = mit.tempo; } const o = punkt(q), s = spur(q, P) + (mit ? .65 : 0); P.x = o.x - o.uz * s; P.z = o.z + o.ux * s; P.kurs = Math.atan2(o.ux, -o.uz); P.y = hoehe(P.x, P.z, o.h); return P;
   }
   /** Auf Plätzen ohne eingezeichnete Wege: quer über das Pflaster von Punkt zu Punkt */
-  const imTrog = (x, z) => { const T = kachelBei(x, z); return !!T && !!T.troege && T.troege.length > 0 && Trog.grund(T, x, z) != null; }, gepflastert = (x, z) => untergrund(x, z) === 'strasse' && !imTrog(x, z) && !fahrbahn(x, z) && !Sport.feld(x, z), fahrbahn = (x, z) => { const w = naechsterWeg(x, z, w => w.k <= ZUFAHRT, 9); return w && w.d < w.w.b / 2 + .6 || !!naechsterWeg(x, z, w => w.k === TRAM, 2.1) || autobahn(x, z); }, autobahn = (x, z) => { const w = naechsterWeg(x, z, w => w.k === AUTOBAHN, 24); return !!w && w.d < w.w.b / 2 + 14; }; // Standstreifen und Mittelstreifen sind kein Platz
+  /** Ausgerundete Ecken und Einmündungen (fb, Zwanzigstel Meter) gehören zur Fahrbahn */
+  const aufEcke = (T, x, z) => { if (!T.fb) return false; const u = (x - T.kx * K) * 20, v = (z - T.kz * K) * 20; for (const r of T.fb) { if (Math.abs(r[0] - u) > 900 || Math.abs(r[1] - v) > 900) continue; let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > v !== r[j + 1] > v && u < (r[j] - r[i]) * (v - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; if (c) return true; } return false; };
+  /** Wer plaudert und ein Auto aufhält, geht nach kurzer Zeit von der Fahrbahn auf den nächsten freien Fleck */
+  function platzMachen(P, dt) {
+    if (!P.raus) {
+      if ((P.takt = (P.takt | 0) + 1) % 10) return false; const vor = Verkehr.fahrzeuge.some(A => { const dx = P.x - A.x, dz = P.z - A.z; if (dx * dx + dz * dz > 200 || Math.abs(P.y - A.y) > 1.8 || A.v > 1.5) return false; const s = Math.sin(A.kurs), c = -Math.cos(A.kurs), v = dx * s + dz * c; return v > -2 && v < 12 && Math.abs(dz * s - dx * c) < 2.3; });
+      P.steht = vor ? (P.steht || 0) + dt * 10 : 0; if (P.steht < 1.8) return false;
+      for (let r = 1; r < 14 && !P.raus; r += .8) for (let n = 0; n < 14; n++) { const a = n * .4488 + P.saat, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r, u = untergrund(x, z); if (u !== 'haus' && u !== 'wasser' && !fahrbahn(x, z)) { P.raus = [x, z]; break; } }
+      if (!P.raus) { P.weg = true; return false; }
+    }
+    const dx = P.raus[0] - P.x, dz = P.raus[1] - P.z, d = Math.hypot(dx, dz), g = Math.min(d, 1.5 * dt); if (d < .1) { P.raus = null; P.steht = 0; return false; }
+    P.x += dx / d * g; P.z += dz / d * g; P.y = H(P.x, P.z) + (untergrund(P.x, P.z) === 'strasse' ? .11 : .03); P.kurs += wink(Math.atan2(dx, -dz) - P.kurs) * Math.min(1, dt * 6); P.v = 1.5; P.weite += (1 - P.weite) * Math.min(1, dt * 7); P.ph += P.v * dt * 4.3 / P.gr; return true;
+  }
+  const imTrog = (x, z) => { const T = kachelBei(x, z); return !!T && !!T.troege && T.troege.length > 0 && Trog.grund(T, x, z) != null; }, gepflastert = (x, z) => untergrund(x, z) === 'strasse' && !imTrog(x, z) && !fahrbahn(x, z) && !Sport.feld(x, z), fahrbahn = (x, z) => { for (const T of kacheln.values()) if (T.wege && abstand(T, x, z) < 1 && aufEcke(T, x, z)) return true; let nah = false; naechsterWeg(x, z, w => { if (w.k > ZUFAHRT || nah) return false; const r = w.b / 2 + .6; for (let i = 1; i < w.p.length; i++) { const [ax, az] = w.p[i - 1], ux = w.p[i][0] - ax, uz = w.p[i][1] - az, f = Math.min(1, Math.max(0, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1))); if ((x - ax - ux * f) ** 2 + (z - az - uz * f) ** 2 < r * r) { nah = true; break; } } return false; }, 9); return nah || !!naechsterWeg(x, z, w => w.k === TRAM, 2.1) || autobahn(x, z); }, autobahn = (x, z) => { const w = naechsterWeg(x, z, w => w.k === AUTOBAHN, 24); return !!w && w.d < w.w.b / 2 + 14; }; // Standstreifen und Mittelstreifen sind kein Platz
   function platzweg(x, z, weit) { for (let n = 0; n < 7; n++) { const a = zz(0, 6.28), l = zz(6, weit), u = x + Math.cos(a) * l, v = z + Math.sin(a) * l; let gut = true; for (let s = 1.5; s <= l && gut; s += 1.5) gut = gepflastert(x + Math.cos(a) * s, z + Math.sin(a) * s); if (gut) return [[x, z], [u, v]]; } return null; }
   function platzleute(R, ab, zahl) {
     for (let n = 0; n < (ab < 9 ? 50 : 14) && zahl > 0; n++) { const a = zz(0, 6.28), r = Math.sqrt(Math.random()) * 80, x = R.x + Math.cos(a) * r, z = R.z + Math.sin(a) * r; if (r < ab || !gepflastert(x, z)) continue; const T = kachelBei(x, z);
@@ -142,7 +155,7 @@ const Leben = (() => {
   function ampelWarten(P, ux, uz) { if (P.rot ? P.takt % 6 : Math.abs(P.x - P.rx) + Math.abs(P.z - P.rz) < .35) return P.rot ? 1 : 0; P.rx = P.x; P.rz = P.z; P.rot = Verkehr.fussRot(P.x + ux, P.z + uz, ux, uz) && !fahrbahn(P.x, P.z) && fahrbahn(P.x + ux * 1.1, P.z + uz * 1.1); return P.rot ? 1 : 0; }
   function gehen(P, dt, R) {
     let zx, zz2, h; const q = P.q;
-    if (P.fest) { P.v = 0; P.weite += (0 - P.weite) * Math.min(1, dt * 5); return; }
+    if (P.fest) { if (P.platz && platzMachen(P, dt)) return; P.v = 0; P.weite += (0 - P.weite) * Math.min(1, dt * 5); return; }
     if (P.zu) { const L = P.zu; const c = Math.cos(L.kurs), s = Math.sin(L.kurs); if ((P.takt = (P.takt | 0) + 1) % 8 === 0) P.hinter = L.h == null && untergrund(L.x + c * .66 + s * .5, L.z + s * .66 - c * .5) === 'haus' || L.q.w.h && L.q.w.b < 1.9; zx = P.hinter ? L.x - s * .95 : L.x + c * .66; zz2 = P.hinter ? L.z + c * .95 : L.z + s * .66; h = L.h; } // zu zweit nebeneinander, an engen Stellen hintereinander
     else {
       const o = punkt(q), s = spur(q, P); let a = P.aus; // Hindernissen seitlich ausweichen: Autos, Laternen, Bänke

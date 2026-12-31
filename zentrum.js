@@ -139,10 +139,13 @@ const Zentrum = (() => {
   const blatt = new THREE.OctahedronGeometry(1, 0), laub = (w, T, x, y, z, r, n, farben) => { const f = T.zufall; for (let i = 0; i < n; i++) { const a = i * 2.4 + f(), h = (i + .5) / n, k = Math.sqrt(1 - (h * 1.7 - .75) ** 2 * .9 || .1) * r; w.teile.push([blatt, farben[i % farben.length], [x - w.mx + Math.cos(a) * k * .62, y + h * r * 1.5, z - w.mz + Math.sin(a) * k * .62], [r * .36, r * .13, r * .2], [.8, 0, .34], [f() * .9 - .45, -a, .35 + f() * .5]]); } };
   /** Ein Tisch mit zwei bis vier Stühlen, manchmal sitzt jemand daran */
   function tischgruppe(w, T, P, t, q, y, leute, f = '#a3a8ab', st = '#c9b27a') { const { teile, mx, mz } = w, [x, z] = P(t, q); teile.push([rohr, f, [x - mx, y + .73, z - mz], [.42, .04, .42], [.4, .3, .1]], [rohr, '#6c7276', [x - mx, y + .36, z - mz], [.04, .72, .04], MET]); for (const [a, b] of [[.72, 0], [-.72, 0], [0, .72], [0, -.72]].slice(0, 2 + (Math.abs(t * 7 + q * 3) | 0) % 3)) { T.kasten(P, t + a - .2, q + b - .2, t + a + .2, q + b + .2, y + .42, y + .47, st); T.kasten(P, t + a * 1.24 - (a ? .02 : .2), q + b * 1.24 - (b ? .02 : .2), t + a * 1.24 + (a ? .02 : .2), q + b * 1.24 + (b ? .02 : .2), y + .47, y + .88, st); T.kasten(P, t + a - .03, q + b - .03, t + a + .03, q + b + .03, y, y + .42, '#6c7276'); } T.sperren(P, t - .4, q - .4, t + .4, q + .4, y); if (T.zufall() < .5) leute.push({ O: P, u: t + .72, v: q, y, blick: [-1, 0], sitz: 1 }); }
+  const behalten = l => { const f = l.filter(e => e.fest); l.length = 0; l.push(...f); };
+  /** Menschen und Laufwege, die immer bleiben (Bahnhof): leute = {p, y, kurs}, gaenge = {y, b: [innen, außen], p: Punkte der Karte} */
+  const dazu = (leute, gaenge) => { orte.push(...leute.map(({ p, y, kurs }) => ({ x: p[0], z: p[1], y, kurs, fest: true }))); for (const { y, b, p } of gaenge) for (const s of [1, -1]) wege.push({ y, b: [b[0] * s, b[1] * s].sort((a, b) => a - b), p, fest: true }); };
   /** Menschen und Laufwege eines Hauses übergeben: wege = [Höhe, [innen, außen], [t, q], …] */
   function beleben(T, P, leute, gaenge) {
-    wege.length = 0; for (const [y, b, ...p] of gaenge) for (const s of [1, -1]) wege.push({ y, b: [b[0] * s, b[1] * s].sort((a, b) => a - b), p: p.map(([t, q]) => P(t, q)) });
-    orte.length = 0; orte.push(...leute.map(l => { const [x, z] = l.O(l.u, l.v), n = T.naht(l.O, ...l.blick); return { x, z, y: l.y, kurs: Math.atan2(n[0], -n[2]), sitz: l.sitz, wirt: l.wirt }; }));
+    behalten(wege); for (const [y, b, ...p] of gaenge) for (const s of [1, -1]) wege.push({ y, b: [b[0] * s, b[1] * s].sort((a, b) => a - b), p: p.map(([t, q]) => P(t, q)) });
+    behalten(orte); orte.push(...leute.map(l => { const [x, z] = l.O(l.u, l.v), n = T.naht(l.O, ...l.blick); return { x, z, y: l.y, kurs: Math.atan2(n[0], -n[2]), sitz: l.sitz, wirt: l.wirt }; }));
   }
 
   // ---------- Kundschaft: steht in den Läden, sitzt an Tischen und schlendert durch die Gänge
@@ -156,5 +159,5 @@ const Zentrum = (() => {
     for (const P of bummler) { const [a, b] = [P.w.p[P.i], P.w.p[P.i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l * P.r, uz = (b[1] - a[1]) / l * P.r, nah = Math.hypot(P.x + ux * .9 - R.x, P.z + uz * .9 - R.z) < 1.1 && Math.abs(P.y - R.y) < 1.5; P.v += ((nah ? 0 : P.tempo) - P.v) * Math.min(1, dt * 4); P.f += P.v * dt * P.r; if (P.f > l || P.f < 0) { const j = P.i + P.r; if (j >= 0 && j < P.w.p.length - 1) { P.i = j; P.f = P.r > 0 ? 0 : Math.hypot(P.w.p[j + 1][0] - P.w.p[j][0], P.w.p[j + 1][1] - P.w.p[j][1]); } else { P.r = -P.r; P.f = Math.max(0, Math.min(l, P.f)); } }
       const zx = a[0] + (b[0] - a[0]) / l * P.f - uz * P.q, zz = a[1] + (b[1] - a[1]) / l * P.f + ux * P.q, k = Math.min(1, dt * 3); P.x += (zx - P.x) * k; P.z += (zz - P.z) * k; const z = Math.atan2(ux, -uz); P.kurs += Math.atan2(Math.sin(z - P.kurs), Math.cos(z - P.kurs)) * Math.min(1, dt * 5); P.weite += (Math.min(1.2, P.v) - P.weite) * Math.min(1, dt * 5); P.ph += P.v * dt * 4.1 / P.gr; }
   }
-  return { ecken, flur, laeden, werkzeug, einrichten, stoffe, terrazzo, sitzinsel, parkdeck, raster, laub, tischgruppe, beleben, orte, wege, bild, get leute() { return leute.length || bummler.length ? [...leute, ...bummler] : []; }, ARTEN };
+  return { ecken, flur, laeden, werkzeug, einrichten, stoffe, terrazzo, sitzinsel, parkdeck, raster, laub, tischgruppe, beleben, dazu, orte, wege, bild, get leute() { return leute.length || bummler.length ? [...leute, ...bummler] : []; }, ARTEN };
 })();

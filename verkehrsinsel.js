@@ -5,7 +5,7 @@ const Verkehrsinsel = (() => {
   const HOCH = .19, FLACH = 4, BRAUN = hell('#8d6a4c', 1.15), HELL = hell('#ffffff', 1.12), WIESE = new THREE.Color(1.25, .74, .95), RUNDUM = 6;
   /** T.inseln: Mittellinie p, halbe Breite b, Belag art (0 Pflaster, 1 rot, 2 Gras, 3 Beet, 4 ebener Durchgang), Schild 1 am Anfang, 2 am Ende */
   function lesen(T, d, X, Z) {
-    T.inseln = (d.vi || []).map(([l, b, art, schild]) => { const p = []; for (let i = 0; i < l.length; i += 2) p.push([X + l[i] / 20, Z + l[i + 1] / 20]); let lang = 0; for (let i = 1; i < p.length; i++) lang += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); const a = p[0], e = p[p.length - 1], w = Math.hypot(e[0] - a[0], e[1] - a[1]) || 1; return { p, b: b / 100, art, schild, lang, x: (a[0] + e[0]) / 2, z: (a[1] + e[1]) / 2, ux: (e[0] - a[0]) / w, uz: (e[1] - a[1]) / w }; });
+    T.inseln = (d.vi || []).map(([l, b, art, schild]) => { const p = []; for (let i = 0; i < l.length; i += 2) p.push([X + l[i] / 20, Z + l[i + 1] / 20]); let lang = 0; for (let i = 1; i < p.length; i++) lang += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); const a = p[0], e = p[p.length - 1], w = Math.hypot(e[0] - a[0], e[1] - a[1]) || 1; return { p, b: b / 100, art, schild, lang, x: (a[0] + e[0]) / 2, z: (a[1] + e[1]) / 2, ux: (e[0] - a[0]) / w, uz: (e[1] - a[1]) / w }; }).filter(I => I.p.length > 1 && I.lang > .2);
   }
   /** Schilder für strassenbild.js: am freien Ende, dem Verkehr zugewandt, der darauf zufährt */
   function schilder(T) {
