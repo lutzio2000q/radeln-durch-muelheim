@@ -35,7 +35,7 @@ const Menue = (() => {
     e.append(wahlreihe('Kamera', [[0, 'Hinter dem Rad'], [1, 'Weiter weg'], [2, 'Über den Lenker']], S.kamera, S.kameraSetzen));
     const r = neu('input', { type: 'range', min: 0, max: 100, step: 5, id: 'm-ton', value: Klang.an ? Math.round(Klang.staerke() * 100) : 0 }), z = neu('output'), zeigen = () => { z.textContent = +r.value ? r.value + ' %' : 'Aus'; r.style.setProperty('--v', r.value + '%'); };
     r.oninput = () => { Klang.staerke(r.value / 100); zeigen(); }; r.onchange = () => +r.value && Klang.klingel(1); zeigen(); e.append(neu('section', {}, neu('h3', {}, neu('label', { htmlFor: 'm-ton', textContent: 'Lautstärke' })), neu('div', { className: 'm-regler' }, r, z)));
-    e.append(wahlreihe('Grafik', Object.keys(STUFEN).map(k => [k, k[0].toUpperCase() + k.slice(1)]), () => stufe, k => k !== stufe && S.grafik(k), 'Beim Umstellen lädt das Spiel kurz neu. Ruckelt es, wähle eine Stufe niedriger.'));
+    e.append(wahlreihe('Grafik', Object.keys(STUFEN).map(k => [k, k[0].toUpperCase() + k.slice(1)]), () => stufe, k => k !== stufe && S.grafik(k), 'Beim Umstellen lädt das Spiel kurz neu. Ruckelt es, wähle eine Stufe niedriger.'), Offline.abschnitt());
   }
   /** Kachel mit Vorschaubild, Name und einer Zeile Text */
   function kachel(bild, n, text, onclick, id = '') { const c = neu('canvas', { width: 400, height: 225 }); foto(`bilder/${bild}.jpg`).then(f => c.getContext('2d').drawImage(f, 0, 0, 400, 225), () => c.classList.add('leer')); return neu('button', { id, onclick }, c, neu('b', { textContent: n }), neu('span', { textContent: text })); }

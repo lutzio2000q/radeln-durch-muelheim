@@ -100,6 +100,7 @@ Die Browser verbinden sich direkt miteinander. Den ersten Kontakt vermitteln [Pe
 - **Zeitreise im Stadtplan:** Oben im Stadtplan wechselst du von der Karte zu Luftbildern von heute bis 1926 und zu zwei alten Landkarten von 1892 und um 1843.
 - **Dein Haus finden:** Gib im Stadtplan Straße und Hausnummer ein, zum Beispiel „Am Rathaus 1“. Neben den Haustüren hängen die Hausnummern, soweit sie in OpenStreetMap stehen.
 - **Es ruckelt?** Wähle im Menü unter „Einstellungen“ eine niedrigere Grafikstufe.
+- **Ohne Internet spielen:** Ganz unten in den Einstellungen lädt „Spiel aufs Gerät laden“ die ganze Stadt herunter, auf dem Handy rund 35 MB, auf dem Computer rund 47 MB. Danach startet das Spiel auch im Funkloch. Auf iPhone und iPad vorher über das Teilen-Symbol „Zum Home-Bildschirm“ wählen, das Spiel von dort öffnen und dort laden. Neue Fassungen holt sich das Spiel, sobald wieder Internet da ist. Ohne Netz fehlen das echte Wetter, der echte Pegel, die Luftbilder und das Zusammenfahren.
 - **Du steckst fest?** Am Computer setzt `R` dich zurück auf den Weg. Auf dem Handy wählst du im Menü unter „Startort“ einen neuen Ort und tippst auf „Hier losfahren“.
 - **Fahrplan:** Er gilt bis 31. März 2027. Verspätungen und Ausfälle kennt das Spiel nicht, also bitte nicht danach zum Zug gehen.
 - **Wasserstand:** Bei Hochwasser oder Niedrigwasser steigt oder fällt die Ruhr zwischen Kahlenberg und Raffelberg auch im Spiel, aber nur so weit, dass die Wege am Ufer trocken bleiben. Unter „Einstellungen“ lässt sich der gewöhnliche Stand wählen.
