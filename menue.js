@@ -6,7 +6,10 @@ const Menue = (() => {
   const ORTE = [['Heißener Marktplatz', 'Heißen', 0, 0, 90, 'markt'], ['Schloßstraße', 'Innenstadt', -2895, 488, 236, 'schlossstr'], ['Ruhrbrücke des RS1', 'Radschnellweg', -3300, 332, 265, 'rs1'], ['Ruhrufer am Wasserbahnhof', 'Schleuseninsel', -3390, 1219, 4, 'wasserbahnhof'], ['MüGa-Park', 'Broich', -3611, 531, 225, 'muega'], ['Kloster Saarn', 'Saarn', -2961, 3341, 286, 'saarn'],
     ['Witthausbusch', 'Holthausen', -1892, 2194, 207, 'witthausbusch'], ['Luftschiffhalle', 'Flughafen', 1116, 2850, 155, 'flughafen'], ['Mausegattsiedlung', 'Heißen', -80, 568, 56, 'mausegatt'], ['Schlosspark Styrum', 'Styrum', -4743, -1314, 175, 'styrum'], ['Raffelbergpark', 'Speldorf', -6975, -890, 207, 'raffelberg'], ['Ruhrtalbrücke', 'Mintard', -2147, 6332, 39, 'mintard']];
   // Name, was man dort macht, Bild und id, Aufruf in spiel.js
-  const AUSFLUEGE = [['U 18', 'als Gast oder Fahrer', 'u18', 'mitbahn'], ['Luftschiff', 'über die Stadt', 'flug', 'mitfliegen'], ['Ballonfahrt', 'mit dem Wind', 'ballon', 'mitballon'], ['Weiße Flotte', 'an Bord auf der Ruhr', 'schiff', 'mitschiff'], ['Robotaxi', 'Stadtrundfahrt', 'robo', 'mitrobo'], ['Kanu', 'auf der Ruhr paddeln', 'kanu', 'mitkanu'], ['Tretboot', 'vom Stadthafen los', 'tret', 'mittret'], ['Drachenboot', '250 m im Takt', 'drache', 'mitdrache'], ['Trecker', 'über die Felder', 'trecker', 'mittrecker']];
+  const AUSFLUEGE = [
+    ['Auf dem Wasser', ['Weiße Flotte', 'an Bord auf der Ruhr', 'schiff', 'mitschiff'], ['Kanu', 'auf der Ruhr paddeln', 'kanu', 'mitkanu'], ['Tretboot', 'vom Stadthafen los', 'tret', 'mittret'], ['Drachenboot', '250 m im Takt', 'drache', 'mitdrache'], ['Jetski', 'mit Vollgas um die Bojen', 'jet', 'mitjet'], ['Wasserski', 'hinter dem Motorboot', 'ski', 'mitski'], ['Bananenboot', 'zu fünft festhalten', 'banane', 'mitbanane']],
+    ['In der Luft', ['Luftschiff', 'über die Stadt', 'flug', 'mitfliegen'], ['Ballonfahrt', 'mit dem Wind', 'ballon', 'mitballon']],
+    ['An Land', ['U 18', 'als Gast oder Fahrer', 'u18', 'mitbahn'], ['Robotaxi', 'Stadtrundfahrt', 'robo', 'mitrobo'], ['Trecker', 'über die Felder', 'trecker', 'mittrecker']]];
   const neu = (art, was = {}, ...drin) => { const e = Object.assign(document.createElement(art), was); e.append(...drin); return e; };
   const tafel = (id, text, wert) => { const e = $(id); if (!e) return; e.children[0].textContent = text; e.children[1].textContent = wert || ''; };
 
@@ -39,7 +42,7 @@ const Menue = (() => {
   }
   /** Kachel mit Vorschaubild, Name und einer Zeile Text */
   function kachel(bild, n, text, onclick, id = '') { const c = neu('canvas', { width: 400, height: 225 }); foto(`bilder/${bild}.jpg`).then(f => c.getContext('2d').drawImage(f, 0, 0, 400, 225), () => c.classList.add('leer')); return neu('button', { id, onclick }, c, neu('b', { textContent: n }), neu('span', { textContent: text })); }
-  const ausfluege = e => e.append(neu('div', { className: 'm-orte' }, ...AUSFLUEGE.map(([n, text, b, tun]) => kachel('ausflug_' + b, n, text, () => S[tun](), 'm-t-' + b))));
+  const ausfluege = e => e.append(...AUSFLUEGE.map(([wo, ...l]) => neu('section', { className: 'm-gruppe' }, neu('h3', { textContent: wo }), neu('div', { className: 'm-orte' }, ...l.map(([n, text, b, tun]) => kachel('ausflug_' + b, n, text, () => S[tun](), 'm-t-' + b))))));
   function orte(e) {
     const l = neu('div', { className: 'm-orte' }), malen = () => [...l.children].forEach((b, i) => b.setAttribute('aria-pressed', i === wahl)); e.append(neu('button', { id: 'm-plan', textContent: 'Straße oder Ort auf dem Stadtplan suchen', onclick: S.plan }), l);
     ORTE.forEach(([n, teil, x, zz, k, b], i) => l.append(kachel('ort_' + b, n, teil, () => { wahl = i; malen(); S.hin(x, zz, k / 57.29578); })));

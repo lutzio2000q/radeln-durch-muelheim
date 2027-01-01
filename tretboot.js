@@ -88,10 +88,10 @@ const Tretboot = (() => {
     uhr += dt; const w = Math.hypot(R.x + 3255, R.z - 576), da = w < (FERN ? 450 : 800); if (da && !steht && fertigUm(-3255, 572, 20)) verleih(); if (steht) { steht.visible = da; if (da) { const y = H(AB[0], AB[1]); steht.boote.position.y = y + Math.sin(uhr * 1.1) * .008; } } // die Boote folgen dem Wasserstand
     if (da || mine.length || flotte) { gruppe().leeren(R.x, R.z); andere(dt, R, zeit); for (const B of mine) if (B.da && B.g.visible && !(B.g === (Kanu.boot || {}).g && !Kanu.sichtbar)) besetzen(B.wer, B.da[0], B.da[1], B.da[2], B.da[3], B.da[4], B.da[5]); leute.fertig(); }
     if (!faehrt || Kanu.wechselt) return;
-    if (Kanu.tret) { if (Math.abs(R.v) < 1.6 && amVerleih(R)) Tun.biete('Tretboot zurückgeben', () => zurueck(R), -2); else if (Math.abs(R.v) < .6) Tun.biete('Zurück zum Verleih', () => zurueck(R), -1); return; }
+    if (Kanu.fahr === FAHR) { if (Math.abs(R.v) < 1.6 && amVerleih(R)) Tun.biete('Tretboot zurückgeben', () => zurueck(R), -2); else if (Math.abs(R.v) < .6) Tun.biete('Zurück zum Verleih', () => zurueck(R), -1); return; }
     if (Kanu.an || Fahrgast.dabei || Trecker.an || Aufzug.fahrt || Math.abs(R.v) > 5) return; const d = Math.hypot(R.x - LAND[0], R.z - LAND[1]); if (d < 7.5 && Math.abs(R.y - STEG) < .9) Tun.biete('Tretboot ausleihen', () => losfahren(R), 1 + d * .1);
   }
-  const losfahren = R => Kanu.ausleihen(R, AB, 'Treten und lenken wie beim Rad. Dein Rad wartet hier am Steg');
+  const losfahren = R => Kanu.ausleihen(R, AB, 'Treten und lenken wie beim Rad. Dein Rad wartet hier am Steg', FAHR);
   const zurueck = R => Kanu.blende(() => { S.stellen(LAND[0], LAND[1], LAND[2], STEG); S.melde('Tretboot zurückgegeben, weiter mit dem Rad'); });
   const start = () => [...LAND, STEG];
   /** Für Kanu und Tretboot: Boote am Steg und unterwegs */
@@ -101,5 +101,7 @@ const Tretboot = (() => {
   }
   /** Ein fahrendes Boot schiebt das eigene sanft zur Seite */
   function schieben(x, z, dt) { if (flotte) for (const B of flotte) if (B.ort && B.g.visible) { const s = Math.sin(B.ort[2]), c = -Math.cos(B.ort[2]), dx = x - B.ort[0], dz = z - B.ort[1], l = dx * s + dz * c, q = dz * s - dx * c; if (Math.abs(l) < 6.2 && Math.abs(q) < 2.05) { let v = q < 0 ? -1 : 1; if (!Kanu.nass(x - c * v * 2.6, z + s * v * 2.6)) v = -v; const r = v * 1.5 * dt; return [-c * r, s * r]; } } return null; }
-  return { bild, bauen, blockt, schieben, start, losfahren, zurueck, RUMPF, RAD: [RAD[0], STEG, RAD[1], RAD[2]], AB, LAND, WEGE, bahn, anbinden: s => { S = s; }, get boote() { return flotte; }, get verleih() { return steht; } };
+  const FAHR = Kanu.art({ von: 14, bis: 18, bauen, RUMPF, knopf: 'Treten', brems: 'Bremse', dem: 'dem Tretboot', innen: 'Blick aus dem Tretboot', titel: 'Tretboot auf der Ruhr', rad: [RAD[0], STEG, RAD[1], RAD[2]], kam: { nah: 6.2, fern: 11, hoch: 2.15, vorn: .02, auge: 1.42, tief: .7 },
+    mass: { soll: [1.9, 2.7], schub: [.8, 1.15], zurueck: [1.5, .7, -1.1, -.9], roll: [.2, .16], max: 2.8, lenk: [.6, .3, .3, .1], schlag: .05, stoss: 1.3 } });
+  return { bild, bauen, blockt, schieben, start, losfahren, zurueck, RUMPF, AB, LAND, WEGE, bahn, anbinden: s => { S = s; }, get boote() { return flotte; }, get verleih() { return steht; } };
 })();
