@@ -147,6 +147,7 @@ const Kanu = (() => {
   function schritt(dt, R, lenk, gas, kraft, brems, rueck) {
     if (!an) return false; if (wechsel) { R.v *= 1 - Math.min(1, dt * 3); return true; }
     if (fahr && fahr.schritt) { fahr.schritt(dt, R, lenk, gas, kraft, brems, rueck); wasserstand(dt, R); return true; }
+    if (fahr && fahr.vor) [lenk, gas, kraft, brems] = fahr.vor(dt, R, lenk, gas, kraft, brems);
     const M = fahr ? fahr.mass : MASS; R.lenk += (lenk - R.lenk) * Math.min(1, dt * (M.flink || 4)); const v = R.v, w = Math.abs(v), soll = M.soll[+!!kraft]; let a = 0;
     if (gas) a += v < 0 ? 1.6 : M.schub[+!!kraft] * (1.02 - (v / soll) ** 2); if (brems) { if (v > .12) a -= M.zurueck[0]; else if (rueck) a -= v > M.zurueck[2] ? M.zurueck[1] : 0; } if (!gas) a -= Math.sign(v) * (M.roll[0] + M.roll[1] * v * v); // Boot gleitet weiter, das breite Tretboot kürzer
     R.v = klemm(v + a * dt, M.zurueck[3], M.max); if (!gas && !brems && w < .06) R.v = 0; if (brems && v > 0 && R.v < 0) R.v = 0;
