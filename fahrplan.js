@@ -129,5 +129,5 @@ const Fahrplan = (() => {
     return rufe = ids.length ? abfahrten(ids, 1e9, 90000).filter(a => { if (!a.mit || a.abruf || a.linie === 'U18' || a.tief !== !!R.unten || !kante(a)) return false; const k = a.linie + '>' + (mast ? a.M.ids[a.i + 1] : a.q > 0); a.k = k; return !da.has(k) && da.add(k); }).filter(a => mast || Math.abs(a.q) < nah[a.q > 0 ? 1 : 0] + 1.6) : [];
   }
 
-  return { laden, bild, takt, uhr, get ms() { return jetztMs(); }, vor, rufbar, rand, jetzt, feiertag, nahe, zeitAm, abfahrten, linienAn, busweg, punktBei, FARBE, /** Steige des Mastes, an dem man steht */ get mast() { return feldAn && feldAn[0]; }, get da() { return !!D; }, get halte() { return D ? D.halte : []; }, get muster() { return muster; }, get stand() { return D && D.stand; } };
+  return { laden, bild, takt, uhr, get ms() { return jetztMs(); }, vor, rufbar, rand, jetzt, feiertag, nahe, zeitAm, abfahrten, linienAn, busweg, punktBei, FARBE, /** Steige des Mastes, an dem man steht */ get mast() { return feldAn && feldAn[0]; }, get da() { return !!D; }, get halte() { return D ? D.halte : []; }, get muster() { return muster; }, get stand() { return D && D.stand; }, /** Tunnelmünder: [x, z, Höhe] am Tor und weiter drinnen, in dm */ get muender() { return D && D.muender || []; } };
 })();

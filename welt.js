@@ -153,7 +153,7 @@ function autobahnLinien(N, idx, w, h, dy, art, wege) {
 /** Prüfer: Liegt dieser Punkt eines Weges oder einer Treppe schon auf Fahrbahn oder Gehsteig einer Straße? In den Stadtdaten reichen sie bis zur Straßenmitte. */
 function strassenPruefer(w, wege) {
   const nah = wege.filter(v => v !== w && !v.h && v.k <= ZUFAHRT && v.k !== AUTOBAHN && v.p.some((e, i) => { const [ax, az] = v.p[Math.max(0, i - 1)], r = 20 + Math.hypot(e[0] - ax, e[1] - az) / 2, x = (e[0] + ax) / 2, z = (e[1] + az) / 2; return w.p.some(o => Math.hypot(x - o[0], z - o[1]) < r); }));
-  return (x, z, y) => nah.length > 0 && Math.abs(y - H(x, z)) < .2 && nah.some(v => v.p.some(([bx, bz], i) => { if (!i) return false; const [ax, az] = v.p[i - 1], ux = bx - ax, uz = bz - az, l2 = ux * ux + uz * uz || 1, f = ((x - ax) * ux + (z - az) * uz) / l2; if (f < 0 || f > 1) return false; const o = ((x - ax) * -uz + (z - az) * ux) / Math.sqrt(l2); return o > -v.b / 2 - v.gl + .15 && o < v.b / 2 + v.gr - .15; }));
+  return (x, z, y) => nah.length > 0 && Math.abs(y - H(x, z)) < .2 && nah.some(v => v.p.some(([bx, bz], i) => { if (!i) return false; const [ax, az] = v.p[i - 1], ux = bx - ax, uz = bz - az, l2 = ux * ux + uz * uz, f = ((x - ax) * ux + (z - az) * uz) / l2; if (!(l2 > .001) || f < 0 || f > 1) return false; /* doppelte Punkte zählen nicht, sonst läge alles auf der Straße */ const o = ((x - ax) * -uz + (z - az) * ux) / Math.sqrt(l2); return o > -v.b / 2 - v.gl + .15 && o < v.b / 2 + v.gr - .15; }));
 }
 /** Wegpunkte dort ergänzen, wo der Weg den Straßenraum erreicht: genau da hört seine Platte auf */
 function amStrassenrand(w, pruef) {
@@ -169,15 +169,17 @@ function stufen(B, w, h, dy, wege) { // Wo die Treppe unten bis zur Straßenmitt
   const aufStrasse = strassenPruefer(w, wege);
   let l = 0, dh = 0; const Y = p => H(p[0], p[1]); for (let i = 1; i < w.p.length; i++) { l += Math.hypot(w.p[i][0] - w.p[i - 1][0], w.p[i][1] - w.p[i - 1][1]); dh += Math.abs(w.h ? w.h[i] - w.h[i - 1] : Y(w.p[i]) - Y(w.p[i - 1])); }
   const q = zug(w.p, w.h, Math.min(.9, Math.max(.26, l / Math.max(1, dh / .165)))), P = (p, s, y) => [p.x + p.qx * s, y, p.z + p.qz * s], hin = [0, 1, 0]; if (!w.h) for (const p of q) p.h = H(p.x, p.z);
+  // Am Hang steigt das Gras auch zur Seite an: Jede Stufe liegt so hoch, dass es auf der Bergseite nicht durchsticht, höchstens 16 cm höher
+  const T = w.h ? null : q.map(p => Math.max(...[-h, -h / 2, h / 2, h].map(s => H(p.x + p.qx * s, p.z + p.qz * s)))), heb = q.map((c, i) => T && i ? Math.min(.16, Math.max(0, Math.max(T[i - 1], T[i]) + .02 - (q[i - 1].h + c.h) / 2 - dy)) : 0), hub = i => Math.max(heb[i], heb[i + 1] || 0);
   let vor = null; const flach = [E.beton, 5, 0, w.z], kante = hell('#fff', .8), stirn = hell('#fff', .72);
   for (let i = 1; i < q.length; i++) {
-    const a = q[i - 1], c = q[i], m = (a.h + c.h) / 2 + dy, u = c.h - a.h; if (aufStrasse((a.x + c.x) / 2, (a.z + c.z) / 2, m - dy)) { vor = null; continue; } B.quer = [a.qx, a.qz, 0]; B.art = flach; B.platte([P(a, -h, m), P(c, -h, m), P(c, h, m), P(a, h, m)], hin, WEISS);
+    const a = q[i - 1], c = q[i], m = (a.h + c.h) / 2 + dy + heb[i], u = c.h - a.h; if (aufStrasse((a.x + c.x) / 2, (a.z + c.z) / 2, m - dy - heb[i])) { vor = null; continue; } B.quer = [a.qx, a.qz, 0]; B.art = flach; B.platte([P(a, -h, m), P(c, -h, m), P(c, h, m), P(a, h, m)], hin, WEISS);
     if (vor != null && Math.abs(vor - m) > .01) { const auf = m > vor ? -1 : 1; B.platte([P(a, -h, Math.min(vor, m)), P(a, h, Math.min(vor, m)), P(a, h, Math.max(vor, m)), P(a, -h, Math.max(vor, m))], [a.tx * auf, 0, a.tz * auf], stirn); }
     if (Math.abs(u) > .05) { const [v, r] = u > 0 ? [a, 1] : [c, -1], k = { ...v, x: v.x + v.tx * .05 * r, z: v.z + v.tz * .05 * r }; B.platte([P(v, -h, m + .004), P(k, -h, m + .004), P(k, h, m + .004), P(v, h, m + .004)], hin, kante); }
     for (const s of [-h, h]) { const v = Math.sign(s), n = [a.qx * v, 0, a.qz * v]; if (w.h) { B.platte([P(a, s, a.h - .1), P(c, s, c.h - .1), P(c, s, m), P(a, s, m)], n, stirn); continue; }
-      const o = s + v * .15, g = p => Math.min(p.h, H(p.x + p.qx * o, p.z + p.qz * o)) - .15, ya = a.h + dy + .1, yc = c.h + dy + .1; // Wange: schräge Kante neben den Stufen
+      const o = s + v * .15, g = p => Math.min(p.h, H(p.x + p.qx * o, p.z + p.qz * o)) - .15, ya = a.h + dy + .1 + hub(i - 1), yc = c.h + dy + .1 + hub(i); // Wange: schräge Kante neben den Stufen
       B.platte([P(a, o, g(a)), P(c, o, g(c)), P(c, o, yc), P(a, o, ya)], n, stirn); B.platte([P(a, s, ya), P(c, s, yc), P(c, o, yc), P(a, o, ya)], hin, WEISS); B.platte([P(a, s, Math.min(ya, m) - .02), P(c, s, Math.min(yc, m) - .02), P(c, s, yc), P(a, s, ya)], [-n[0], 0, -n[2]], stirn);
-      for (const [p, i2, r] of [[a, i === 1, -1], [c, i === q.length - 1, 1]]) if (i2) B.platte([P(p, s, g(p)), P(p, o, g(p)), P(p, o, p.h + dy + .1), P(p, s, p.h + dy + .1)], [p.tx * r, 0, p.tz * r], stirn); }
+      for (const [p, i2, r] of [[a, i === 1, -1], [c, i === q.length - 1, 1]]) if (i2) B.platte([P(p, s, g(p)), P(p, o, g(p)), P(p, o, r < 0 ? ya : yc), P(p, s, r < 0 ? ya : yc)], [p.tx * r, 0, p.tz * r], stirn); }
     vor = m;
   }
 }
@@ -614,7 +616,7 @@ function* bauen(T, d) {
   // Hecken, Mauern, Zäune
   Hafen.bauen(T, G, X, Z); Baeche.bauen(T, gr, G, (x, z) => gruen[4 * (((z - Z + 40) * ws | 0) * WN + ((x - X + 40) * ws | 0))] > 127); G.wand = [0, 0, 0, 0]; for (const [q, hin, s0, s1] of steinwand) { const M = .42; G.art = [E.kopfstein, 0, -1, 0]; G.platte(q, hin, Leinpfad.STEIN, q.map((p, i) => [(i % 3 ? s1 : s0) * M, p[1] * M])); }
   for (const [a, h, x1, z1, x2, z2, y1, y2] of zaeune) { if (!h && a === 1) continue;
-    if (a > 19) { Rennbahn.stueck(G, a, h, x1, z1, x2, z2, (x, z) => M[stelle(x, z)] & 8); continue; } if (a > 7) { Leinpfad.stueck(G, a, h, x1, z1, x2, z2, y1, y2); continue; } if (a > 2) { Autobahn.zaun(G, a, h, x1, z1, x2, z2, y1, y2); continue; }
+    if (a > 19) { Rennbahn.stueck(G, a, h, x1, z1, x2, z2, (x, z) => M[stelle(x, z)] & 8); continue; } if (a === 9 && T.wege.some(w => w.k === TREPPE && w.h && w.p.some((p, i) => { if (!i) return false; const q = w.p[i - 1], d = Math.hypot(x2 - x1, z2 - z1) || 1; return [.6, 1.6].some(o => segAbstand((x1 + x2) / 2 - (z2 - z1) / d * o, (z1 + z2) / 2 + (x2 - x1) / d * o, q[0], q[1], p[0], p[1]) < w.b / 2); }))) continue; /* hier führt eine Treppe die Mauer hinunter, ihre Seiten sind selbst aus Bruchstein */ if (a > 7) { Leinpfad.stueck(G, a, h, x1, z1, x2, z2, y1, y2); continue; } if (a > 2) { Autobahn.zaun(G, a, h, x1, z1, x2, z2, y1, y2); continue; }
     const l = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.round(l / 3)), ux = (x2 - x1) / (l || 1), uz = (z2 - z1) / (l || 1), z = Math.round(r() * 996) / 997, b = a ? .12 : h < .6 || T.park && Parks.irrgarten(T, x1, z1) ? .17 : .36; if (l < .3) continue;
     for (let i = 0; i < n; i++) {
       const s0 = i / n * l, s1 = (i + 1) / n * l, P = (s, q, y) => { const x = x1 + ux * s, w = z1 + uz * s; return [x - uz * q, H(x, w) + y, w + ux * q]; }; let auf = false; for (let k = 0; k <= 4; k++) { const p = P(s0 + (s1 - s0) * k / 4, 0, 0); if (M[stelle(p[0], p[2])] & 8) auf = true; } if (auf) continue; if (a === 1 && h > .35 && h < 1.6 && s1 - s0 > .9) { const p = P((s0 + s1) / 2, 0, h); T.mauern.push([...p, Math.atan2(ux, -uz)]); } // Sitzplätze für Katzen

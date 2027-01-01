@@ -55,8 +55,22 @@ const Linien = (() => {
       if (M.art === 0 && fertig) r.gleise = this.gleise(T, r);
       if (M.art) r.y = r.h != null ? r.h + (M.art === 1 ? .13 : .3) : H(r.x, r.z) - Math.min(7, tief * .13) + (M.art === 1 ? .13 : .3);
       const u = M.art ? Unten.schiene(r.x, r.z) : null; if (u) { const v = r.ux * u.ux + r.uz * u.uz < 0 ? -1 : 1; Object.assign(r, { x: u.x, z: u.z, ux: u.ux * v, uz: u.uz * v, h: u.y, y: u.y + (M.art === 1 ? .13 : .3), tief: 0, unten: true }); }
-      let sicher = fertig; if (M.art && tief > 0 && tief < 60 && !g && !u) { const [a, b] = M.tief.find(([a, b]) => s > a && s < b); for (let q = Math.floor(Math.min(16, tief - 1, (b - a) / 2)); q > -4; q--) { const e = this.m(Math.round(s - a <= b - s ? a + q : b - q)); if (!e.T?.fertig) sicher = false; if (e.treffer) { if (e.innen != null) r.y = e.y; break; } } } // weiter drinnen bleibt es auf der Höhe des Tunnelanfangs
+      const t = M.art && tief > 0 && !g && !u ? this.tunnel(s) : null; if (t != null) r.y = t + (M.art === 1 ? .13 : .3);
+      let sicher = fertig; if (t == null && M.art && tief > 0 && tief < 60 && !g && !u) { const [a, b] = M.tief.find(([a, b]) => s > a && s < b); for (let q = Math.floor(Math.min(16, tief - 1, (b - a) / 2)); q > -4; q--) { const e = this.m(Math.round(s - a <= b - s ? a + q : b - q)); if (!e.T?.fertig) sicher = false; if (e.treffer) { if (e.innen != null) r.y = e.y; break; } } } // weiter drinnen bleibt es auf der Höhe des Tunnelanfangs
       if (g) this.alt = r; if (sicher) { this.t.set(i, r); if (this.t.size > 420) for (const k of this.t.keys()) if (Math.abs(k - i) > 200) this.t.delete(k); } return r;
+    }
+    /** Schienenhöhe im Tunnel: gleitet zwischen den gebauten Haltestellen und den Tunnelmündern (werkzeuge/2z_u18.py); null, wenn beides fehlt */
+    tunnel(s) {
+      const M = this.M, n = M.tief.findIndex(([a, b]) => s > a && s < b); if (n < 0) return null; this.tunnels ??= []; let A = this.tunnels[n];
+      if (!A) {
+        const [a, b] = M.tief[n], P = [], l = []; for (let q = Math.max(0, Math.floor(a) - 25); q < Math.min(M.lang, b + 25); q++) { const p = Fahrplan.punktBei(M, q), u = Unten.schiene(p[0], p[1]); P.push([q, p[0], p[1]]); if (u) l.push([q, u.y]); }
+        for (const m of Fahrplan.muender) for (const i of [0, 3]) { const x = m[i] / 10, z = m[i + 1] / 10; let best = null, bd = 2; for (const p of P) { const d = Math.hypot(p[1] - x, p[2] - z); if (d < bd) { bd = d; best = p[0]; } } if (best != null && !l.some(e => Math.abs(e[0] - best) < 2)) l.push([best, m[i + 2] / 10]); }
+        A = this.tunnels[n] = l.sort((p, q) => p[0] - q[0]);
+      }
+      if (!A.length) return null; let i = A.findIndex(e => e[0] > s); if (i < 0) return A[A.length - 1][1]; if (!i) return A[0][1];
+      const [p, q] = [A[i - 1], A[i]], l = q[0] - p[0], neigung = (a, b) => a && b && b[0] - a[0] < 24 ? (b[1] - a[1]) / (b[0] - a[0]) : 0; if (l < 24) return p[1] + (q[1] - p[1]) * (s - p[0]) / l;
+      const r = Math.min(20, l / 4), m0 = neigung(A[i - 2], p), m1 = neigung(q, A[i + 1]), v = (q[1] - p[1] - r * (m0 + m1) / 2) / (l - r), t = s - p[0], e = l - t; // gleichmäßig geneigt, an beiden Enden ausgerundet
+      return t < r ? p[1] + m0 * t + (v - m0) * t * t / 2 / r : e < r ? q[1] - m1 * e - (v - m1) * e * e / 2 / r : p[1] + r * (m0 + v) / 2 + v * (t - r);
     }
     /** Straßenbahngleise längs der Straße: [eigenes Gleis, Gegengleis] als Abstand nach rechts von der Straßenmitte, sonst null */
     gleise(T, r) {
