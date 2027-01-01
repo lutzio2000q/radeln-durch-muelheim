@@ -61,8 +61,8 @@ const Luftschiff = (() => {
     } else if (faehrt && !Fahrgast.dabei && Math.hypot(R.x - PLATZ[0], R.z - PLATZ[1]) < PLATZ[2] && Math.abs(R.y - H(R.x, R.z)) < 3) {
       const nah = Math.hypot(R.x - MAST[0], R.z - MAST[1]) < 45, amMast = !(eigen ?? (zeit < 2 && tag() < dauer ? tag() : 0)); Tun.biete('Mitfliegen · Luftschiff', nah && amMast ? () => einsteigen(R) : spiel.mitfliegen, nah ? 3 : 30);
     }
-    { const f = !!(sitzt && eigen > 0); if ($('b-landen').hidden === f) { $('b-landen').hidden = !f; document.body.classList.toggle('flug', f); $('gas').textContent = f ? 'Gas' : 'Treten'; } } const da = new Set(); // Freunde, die gerade mitfliegen, sitzen in ihrem eigenen Luftschiff
-    for (const f of freunde || []) { if (f.y < H(f.x, f.z) + 25 || Math.hypot(f.x - g.position.x, f.z - g.position.z) < 40) continue; let F = fremd.get(f.id); if (!F) { F = g.clone(); szene.add(F); fremd.set(f.id, F); } F.rotation.set(0, -f.kurs, 0, 'YXZ'); v.set(...TUER).applyEuler(F.rotation); F.position.set(f.x - v.x, f.y - v.y, f.z - v.z); da.add(f.id); }
+    { const f = !!(sitzt && eigen > 0); if (!Ballon.sitzt && $('b-landen').hidden === f) { $('b-landen').hidden = !f; document.body.classList.toggle('flug', f); $('gas').textContent = f ? 'Gas' : 'Treten'; } } const da = new Set(); // Freunde, die gerade mitfliegen, sitzen in ihrem eigenen Luftschiff
+    for (const f of freunde || []) { if (f.ballon != null || f.y < H(f.x, f.z) + 25 || Math.hypot(f.x - g.position.x, f.z - g.position.z) < 40) continue; let F = fremd.get(f.id); if (!F) { F = g.clone(); szene.add(F); fremd.set(f.id, F); } F.rotation.set(0, -f.kurs, 0, 'YXZ'); v.set(...TUER).applyEuler(F.rotation); F.position.set(f.x - v.x, f.y - v.y, f.z - v.z); da.add(f.id); }
     for (const [id, F] of fremd) F.visible = da.has(id);
   }
   return { bild, stellen, landen, zumMast, einsteigen, melder: s => { spiel = s; melde = s.melde; Luftbild.melder(melde); }, get ort() { return g && g.position; }, get dauer() { return dauer; }, get eigen() { return eigen; }, set eigen(s) { eigen = s; }, get wagen() { return wagen; } };

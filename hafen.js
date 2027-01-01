@@ -9,7 +9,7 @@ const Hafen = (() => {
     { u: [[-3246.5, 563], [-3246.9, 579.4]], o: [[-3239.4, 559.7], [-3240, 580]], h: [35.5, 35.54, 35.62, 35.76, 36.05], w: [35.58, 35.73, 35.82, 35.93, 36.12] }];
   const RAND = [[-3301.4, 535], [-3249, 564.2], [-3249.7, 579.9]], UNTEN = [[-3297.8, 533.5], [-3246.5, 563], [-3246.9, 579.4]]; // Kai: Wasserseite, Landseite
   const MAUER = [[-3300.6, 577.5], [-3246.9, 579.9]], OBEN = [34.2, 34.85]; // Mauer am Holzsteg, Höhe der Terrasse darüber
-  const MOLENWEG = [[-3300.3, 546.8], [-3300, 551], [-3300.2, 555], [-3301.4, 562], [-3302.4, 569.5]], RAMPE = [[-3302.4, 569.2], [-3303, 580.4]], FINGERZ = [[-3290.5, 5], [-3280.4, 9], [-3272, 9], [-3264.4, 9]];
+  const MOLENWEG = [[-3300.3, 546.8], [-3300, 551], [-3300.2, 555], [-3301.4, 562], [-3302.4, 569.5]], RAMPE = [[-3302.4, 569.2], [-3303, 580.4]], FINGERZ = [[-3290.5, 5], [-3280.4, 9], [-3272, 9], [-3264.4, 9], [-3258.4, 8]], PFAEHLE = [[-3293, 562], [-3284, 559], [-3275.5, 561.5], [-3267, 563.5], [-3258, 567], [-3289, 551]], KAEHNE = [[-3277.9, 571, 4.6, 1.75], [-3269.6, 571.8, 5.2, 1.9], [-3262, 572.6, 4.2, 1.6]];
   const mi = (a, b, f) => a + (b - a) * f, auf = ([a, b], f) => [mi(a[0], b[0], f), mi(a[1], b[1], f)], mauerZ = x => mi(MAUER[0][1], MAUER[1][1], (x - MAUER[0][0]) / (MAUER[1][0] - MAUER[0][0]));
   const drin = (R, x, z) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) if (R[i][1] > z !== R[j][1] > z && x < (R[j][0] - R[i][0]) * (z - R[i][1]) / (R[j][1] - R[i][1]) + R[i][0]) c = !c; return c; };
   const STUFENFELD = [...UNTEN, [-3240, 580], [-3239.4, 559.7], [-3294.2, 531.4]], hier = (X, Z) => X === -3500 && Z === 500;
@@ -25,9 +25,11 @@ const Hafen = (() => {
     for (let i = 0; i < 2; i++) { const a = auf([RAND[i], UNTEN[i]], .55), b = auf([RAND[i + 1], UNTEN[i + 1]], .55); D(a, b, KAI, KAI, 1.35); }
     D([-3301, 581], [-3246.9, 582.3], 34.26, 34.95, 2.7); D([-3246.9, 582.4], [-3240, 582.4], 34.95, 36.1, 2.5); D([-3299, mauerZ(-3299) - 1.35], [-3248.5, mauerZ(-3248.5) - 1.35], STEG, STEG, 1.15); for (let i = 1; i < MOLENWEG.length; i++) D(MOLENWEG[i - 1], MOLENWEG[i], MOLE, MOLE, 1.2); D(RAMPE[0], RAMPE[1], MOLE, 34.24, 1.3);
   }
+  /** Auf dem Wasser: Holzsteg, Bootsstege, Pfähle und die festgemachten Boote */
+  const imBecken = (x, z) => z > mauerZ(x) - 2.6 && x > MAUER[0][0] || FINGERZ.some(([a, l]) => Math.abs(x - a) < .68 && z > mauerZ(a) - 2.6 - l) || PFAEHLE.some(([a, b]) => Math.hypot(x - a, z - b) < .24) || KAEHNE.some(([a, b, l, w]) => Math.abs(x - a) < w / 2 + .05 && Math.abs(z - b) < l / 2 + .05);
   /** Sitzstufen, Mauer am Steg und Geländer */
   function blockt(x, z, y) {
-    if (x < -3306 || x > -3237 || z < 529 || z > 583) return false; if (drin(STUFENFELD, x, z)) return z < 578.6 || y > 34.5;
+    if (x < -3306 || x > -3237 || z < 529 || z > 583) return false; if (y < 32.9 && x < -3249 && imBecken(x, z)) return true; if (drin(STUFENFELD, x, z)) return z < 578.6 || y > 34.5;
     if (x > MAUER[0][0] && x < MAUER[1][0] && Math.abs(z - mauerZ(x)) < .4) return true; return false;
   }
 
@@ -63,8 +65,8 @@ const Hafen = (() => {
     stoff('gehweg'); band([-3246.9, 579.9], [-3240, 579.9], [-3240, 585.1], [-3246.9, 585.1], 34.89, 36.08, hell('#fff', .85), H(-3246.9, 585.1) + .04, H(-3240, 585.1) + .04);
     // Bootsstege mit Pfählen am Ende, einzelne Pfähle im Becken
     for (const [x, l] of FINGERZ) { const z1 = mauerZ(x) - 2.5, z0 = z1 - l; stoff('asphalt', 10, 1); G.platte([[x - .6, FINGER, z0], [x + .6, FINGER, z0], [x + .6, FINGER, z1], [x - .6, FINGER, z1]], eben, BRETT, [[0, z0], [1.2, z0], [1.2, z1], [0, z1]]); for (const [a, b, h] of [[[x - .6, z0], [x + .6, z0], [0, 0, -1]], [[x - .6, z0], [x - .6, z1], [-1, 0, 0]], [[x + .6, z0], [x + .6, z1], [1, 0, 0]]]) G.platte([[a[0], FINGER - .4, a[1]], [b[0], FINGER - .4, b[1]], [b[0], FINGER, b[1]], [a[0], FINGER, a[1]]], h, SPUND); stoff('asphalt', 10); rund(x + .78, z0 + .4, WASSER - 1, 35.5, .17, PFAHL, KAPPE); rund(x - .78, z0 + l * .55, WASSER - 1, 34.6, .17, PFAHL, KAPPE); }
-    stoff('asphalt', 10); for (const [x, z] of [[-3293, 562], [-3284, 559], [-3275.5, 561.5], [-3267, 563.5], [-3258, 567], [-3289, 551]]) rund(x, z, WASSER - 1, 35.4, .17, PFAHL, KAPPE);
-    boot(G, stoff, -3277.9, 571, 4.6, 1.75, farbe('#e9e7df'), hell('#2f5d8a', 1.1)); boot(G, stoff, -3269.6, 571.8, 5.2, 1.9, farbe('#efeee9'), hell('#6d7378', 1.1)); boot(G, stoff, -3262, 572.6, 4.2, 1.6, hell('#7a4a2b', 1.2), hell('#c9c4b6', 1));
+    stoff('asphalt', 10); for (const [x, z] of PFAEHLE) rund(x, z, WASSER - 1, 35.4, .17, PFAHL, KAPPE);
+    boot(G, stoff, ...KAEHNE[0], farbe('#e9e7df'), hell('#2f5d8a', 1.1)); boot(G, stoff, ...KAEHNE[1], farbe('#efeee9'), hell('#6d7378', 1.1)); boot(G, stoff, ...KAEHNE[2], hell('#7a4a2b', 1.2), hell('#c9c4b6', 1));
     // Mole: Spundwand, heller Betonkopf, runder Abschluss, Fahnenmast und Schifffahrtszeichen
     { const W = 1.55, n = MOLENWEG.length, nor = i => { const a = MOLENWEG[Math.max(0, i - 1)], b = MOLENWEG[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; }, S = (i, s) => { const [x, z] = MOLENWEG[i], q = nor(i); return [x + q[0] * s, z + q[1] * s]; };
       for (let i = 1; i < n; i++) { for (const s of [W, -W]) { const a = S(i - 1, s), b = S(i, s), q = nor(i), hin = [q[0] * s, 0, q[1] * s]; stoff('putz'); G.platte([[a[0], WASSER - .5, a[1]], [b[0], WASSER - .5, b[1]], [b[0], MOLE - .4, b[1]], [a[0], MOLE - .4, a[1]]], hin, SPUND); stoff('beton'); G.platte([[a[0], MOLE - .4, a[1]], [b[0], MOLE - .4, b[1]], [b[0], MOLE + .05, b[1]], [a[0], MOLE + .05, a[1]]], hin, KANTE); band(a, b, S(i, s * .74), S(i - 1, s * .74), MOLE + .05, MOLE + .05, KANTE); } stoff('schotter'); band(S(i - 1, W * .74), S(i, W * .74), S(i, -W * .74), S(i - 1, -W * .74), MOLE - .01, MOLE - .01, hell('#fff', .9)); }

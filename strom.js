@@ -40,5 +40,7 @@ const Strom = (() => {
   function bild(dt, R) { if (!D) { if (!laedt) { laedt = true; holen('strom.json').then(d => { D = d; einrichten(); }).catch(() => { setTimeout(() => laedt = false, 20000); }); } return; } uhr -= dt; if (uhr > 0) return; uhr = .7; ordnen(R); }
   /** Die vier Füße sind fest, dazwischen kommt man durch */
   const blockt = (x, z, y) => { for (const m of masten) { const dx = x - m.x, dz = z - m.z; if (dx * dx + dz * dz > 90 || Math.abs(m.y - y) > 3) continue; const c = Math.cos(m.k), s = Math.sin(m.k), u = Math.abs(dx * c + dz * s), v = Math.abs(dz * c - dx * s), f = D.art[m.a][1] / 20; if (f ? Math.abs(u - f) < .6 && Math.abs(v - f) < .6 : Math.abs(u - 7.5) < .4 && v < .9) return true; } return false; };
-  return { bild, blockt, get masten() { return masten; } };
+  /** Oberkante der Masten und Seile im Umkreis r, sonst -1e9 */
+  function hoch(x, z, r) { let h = -1e9; if (!D || !masten.length) return h; const o = m => m.y + D.art[m.a][0] * m.e / 10; for (const [i, j] of D.s) { const a = masten[i], b = masten[j], u = b.x - a.x, v = b.z - a.z, f = Math.min(1, Math.max(0, ((x - a.x) * u + (z - a.z) * v) / (u * u + v * v || 1))); if (Math.hypot(a.x + u * f - x, a.z + v * f - z) < r) h = Math.max(h, o(a) + (o(b) - o(a)) * f); } return h; }
+  return { bild, blockt, hoch, get masten() { return masten; } };
 })();

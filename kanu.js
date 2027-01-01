@@ -11,7 +11,7 @@ const Kanu = (() => {
   const TRAGEN = [{ n: 'Schleuse', o: [-3338.6, 1086, Math.PI], u: [-3338.6, 985, 0] }, { n: 'Kahlenbergwehr', o: [-3372, 2172, 2.2], u: [-3436, 2100, -.75] }, { n: 'Broicher Wehr', o: [-3511, 800, Math.PI], u: [-3466, 822, 1.2] }];
   const TORE = [[-3341.7, 1065.4, -3335.9, 1065.4], [-3341.7, 1005.6, -3335.2, 1005.6], [-6620.2, -1063.4, -6622.1, -1048.2]]; // geschlossene Schleusentore
   const ORTE = [['am Raffelberg', -5800, -1150], ['bei Speldorf', -4900, -850], ['unter der Konrad-Adenauer-Brücke', -3470, 90], ['bei Styrum', -4200, -620], ['am Stadthafen', -3310, 560], ['am Schloss Broich', -3376, 500], ['an der Schloßbrücke', -3400, 660], ['unter dem Radschnellweg', -3350, 332], ['an der Schleuseninsel', -3400, 900], ['am Wasserbahnhof', -3350, 1200], ['am Kahlenberg', -3340, 1900], ['am Kahlenbergwehr', -3390, 2170], ['an der Mendener Brücke', -2500, 2440], ['am Bootshaus', -2175, 2850], ['in den Saarner Auen', -2070, 3150], ['an der Hahnenfähre', -2048, 3350], ['in den Saarner Auen', -2250, 3850], ['Am Damm', -2336, 4200], ['in den Mintarder Auen', -2100, 4800], ['in den Mintarder Auen', -1750, 5480], ['unter der Ruhrtalbrücke', -1480, 6130], ['in Mintard', -1375, 6325], ['oberhalb von Mintard', -800, 6700]];
-  let S = null, an = false, boot = null, pegel = 0, land = null, landTakt = 0, seite = 1, warnung = 0, schub = 0, wechsel = null, gebaut = null; const ringe = [];
+  let S = null, an = false, boot = null, pegel = 0, land = null, landTakt = 0, seite = 1, warnung = 0, schub = 0, wechsel = null, tret = false, sichtbar = true /* tret: statt des Kanus ein Tretboot vom Verleih (tretboot.js) */; const ringe = [];
 
   // ---------- Wo Wasser ist
   function nass(x, z) { const T = kachelBei(x, z); if (!T || !T.maske) return false; const m = T.maske[((z - T.kz * K + 40) * T.ms | 0) * T.MP + ((x - T.kx * K + 40) * T.ms | 0)]; return !!(m & 2) && !(m & 1); }
@@ -19,7 +19,7 @@ const Kanu = (() => {
   /** Rumpf eines Schiffs der Weißen Flotte */
   function imSchiff(x, z, rand = .3) { for (const F of [Flotte.A, Flotte.B]) { if (F.x == null || Math.abs(F.x - x) + Math.abs(F.z - z) > 40) continue; const s = Math.sin(F.kurs), c = -Math.cos(F.kurs), dx = x - F.x, dz = z - F.z; if (Math.abs(dx * s + dz * c) < F.lang / 2 + rand && Math.abs(dx * -c + dz * s) < 2.6 + rand) return true; } return false; }
   function frei(x, z) {
-    if (!nass(x, z) || Math.abs(H(x, z) - pegel) > .34 || imSchiff(x, z) || Drachen.blockt(x, z) || Drachen.sperrt(x, z) || Ruderer.blockt(x, z) || Bruecken.pfeiler(x, z, pegel)) return false; const y = pegel + .1; for (const t of TORE) if (strecke(x, z, t) < .6) return false;
+    if (!nass(x, z) || Math.abs(H(x, z) - pegel) > .34 || imSchiff(x, z) || Drachen.blockt(x, z) || Drachen.sperrt(x, z) || Ruderer.blockt(x, z) || Tretboot.blockt(x, z) || Bruecken.pfeiler(x, z, pegel)) return false; const y = pegel + .1; for (const t of TORE) if (strecke(x, z, t) < .6) return false;
     for (const s of STEGE) if (s.bis && Math.abs(x - s.x) + Math.abs(z - s.z) < 30 && strecke(x, z, [s.x, s.z, ...s.bis]) < .85) return false;
     for (const h of Flotte.HALT) if (h.kopf && Math.hypot(h.kopf[0] - x, h.kopf[1] - z) < 7) { const s = Math.sin(h.r), c = Math.cos(h.r), dx = x - h.kopf[0], dz = z - h.kopf[1]; if (Math.abs(dx * c + dz * s) < 1.4 && Math.abs(-dx * s + dz * c) < h.lang / 2 + .3) return false; }
     return !Ufer.blockt(x, z, y) && !Hafen.blockt(x, z, y) && !Promenade.blockt(x, z, y);
@@ -115,13 +115,16 @@ const Kanu = (() => {
 
   // ---------- Ein- und Aussteigen, Umtragen: kurz abblenden, dann steht alles am neuen Platz
   let vorhang = null; function blende(dann) { if (wechsel) return; if (!vorhang) { vorhang = document.createElement('div'); vorhang.style.cssText = 'position:absolute;inset:0;background:#0c1418;opacity:0;transition:opacity .28s;pointer-events:none;z-index:-1'; document.getElementById('hud').prepend(vorhang); } vorhang.style.opacity = 1; wechsel = { t: 0, dann }; }
+  const neuesBoot = () => { const b = (tret ? Tretboot.bauen : bauen)(Mit.ich ? Mit.ich.nr : 0, MeinRad.bau(MeinRad.wahl)); b.wahl = MeinRad.wahl.join(); return b; };
   const tretknopf = t => { document.getElementById('gas').textContent = t; };
-  function insBoot(R, x, z, kurs) { S.stellen(x, z, kurs); an = true; pegel = pegelHier(x, z); R.y = pegel; R.deck = R.unten = false; land = null; landTakt = 0; tretknopf('Paddeln'); if (!boot) boot = bauen(Mit.ich ? Mit.ich.nr : 0, MeinRad.bau(MeinRad.wahl)); boot.wahl = MeinRad.wahl.join(); }
+  function insBoot(R, x, z, kurs, t = false) { S.stellen(x, z, kurs); an = true; tret = t; pegel = pegelHier(x, z); R.y = pegel; R.deck = R.unten = false; land = null; landTakt = 0; tretknopf(tret ? 'Treten' : 'Paddeln'); if (!boot) boot = neuesBoot(); }
+  /** Ins Tretboot am Verleih */
+  function ausleihen(R, [x, z, kurs], satz) { if (an || wechsel) return; blende(() => { insBoot(R, x, z, kurs, true); S.melde(satz); }); }
   function einsteigen(s, R) { if (an || wechsel) return; if (!s.g) stegBauen(s); blende(() => { insBoot(R, ...s.liegt); s.von = true; S.melde('Treten heißt jetzt paddeln, lenken geht auch im Stand'); }); }
   function aussteigen(R) { const l = land; if (!l || wechsel) return; blende(() => { S.stellen(l.x, l.z, l.kurs, l.y); S.melde('Wieder an Land, das Rad ist zusammengebaut'); }); }
   function tragen(T, hinab, R) { blende(() => { const [x, z, k] = hinab ? T.u : T.o; insBoot(R, x, z, k); S.melde(`${T.n}: Boot ${hinab ? 'hinunter' : 'hinauf'} getragen`); }); }
   /** Springen, Zurücksetzen oder Aussteigen: Boot weg, Rad wieder da */
-  function abbrechen() { if (!an) return; an = false; if (boot) { boot.abbauen(); boot = null; } tretknopf('Treten'); }
+  function abbrechen() { if (!an) return; an = tret = false; if (boot) { boot.abbauen(); boot = null; } tretknopf('Treten'); }
   /** Nächste Stelle am Ufer, von der aus man weiterfahren kann */
   function ufer(R) {
     for (const s of STEGE) if (s.g && s.bis && Math.min(Math.hypot(s.bis[0] - R.x, s.bis[1] - R.z), Math.hypot(s.liegt[0] - R.x, s.liegt[1] - R.z)) < 5) return { x: s.x, z: s.z, kurs: s.w + Math.PI, y: H(s.x, s.z) }; // am Steg immer
@@ -140,28 +143,28 @@ const Kanu = (() => {
   /** Statt des Fahrens mit dem Rad; true, solange man im Boot sitzt */
   function schritt(dt, R, lenk, gas, kraft, brems, rueck) {
     if (!an) return false; if (wechsel) { R.v *= 1 - Math.min(1, dt * 3); return true; }
-    R.lenk += (lenk - R.lenk) * Math.min(1, dt * 4); const v = R.v, w = Math.abs(v), soll = kraft ? 4.4 : 3.1; let a = 0;
-    if (gas) a += v < 0 ? 1.6 : (kraft ? 1.15 : .8) * (1.02 - (v / soll) ** 2); if (brems) { if (v > .12) a -= 1.5; else if (rueck) a -= v > -1.1 ? .7 : 0; } if (!gas) a -= Math.sign(v) * (.1 + .05 * v * v); // Boot gleitet weiter
-    R.v = klemm(v + a * dt, -1.2, 4.6); if (!gas && !brems && w < .06) R.v = 0; if (brems && v > 0 && R.v < 0) R.v = 0;
-    const rate = R.lenk * (gas || w > .4 ? .62 : .72) * (R.v < -.1 ? -1 : 1) / (1 + w * .1); R.kurs = dreh(R.kurs + rate * dt); const s = Math.sin(R.kurs), c = -Math.cos(R.kurs); let x = R.x + s * R.v * dt, z = R.z + c * R.v * dt; const W = welle(R, dt) || Drachen.schieben(x, z, dt) || Ruderer.schieben(x, z, dt); if (W && nass(x + W[0], z + W[1])) { x += W[0]; z += W[1]; }
+    R.lenk += (lenk - R.lenk) * Math.min(1, dt * 4); const v = R.v, w = Math.abs(v), soll = tret ? kraft ? 2.7 : 1.9 : kraft ? 4.4 : 3.1; let a = 0;
+    if (gas) a += v < 0 ? 1.6 : (kraft ? 1.15 : .8) * (1.02 - (v / soll) ** 2); if (brems) { if (v > .12) a -= 1.5; else if (rueck) a -= v > -1.1 ? .7 : 0; } if (!gas) a -= Math.sign(v) * (tret ? .2 + .16 * v * v : .1 + .05 * v * v); // Boot gleitet weiter, das breite Tretboot kürzer
+    R.v = klemm(v + a * dt, tret ? -.9 : -1.2, tret ? 2.8 : 4.6); if (!gas && !brems && w < .06) R.v = 0; if (brems && v > 0 && R.v < 0) R.v = 0;
+    const rate = R.lenk * (tret ? gas || w > .3 ? .6 : .3 : gas || w > .4 ? .62 : .72) * (R.v < -.1 ? -1 : 1) / (1 + w * .1); R.kurs = dreh(R.kurs + rate * dt); const s = Math.sin(R.kurs), c = -Math.cos(R.kurs); let x = R.x + s * R.v * dt, z = R.z + c * R.v * dt; const W = welle(R, dt) || Drachen.schieben(x, z, dt) || Ruderer.schieben(x, z, dt) || Tretboot.schieben(x, z, dt); if (W && nass(x + W[0], z + W[1])) { x += W[0]; z += W[1]; }
     // Berührt der Rumpf Ufer, Steg oder Schiff, schiebt ihn das sanft davon weg
-    let px = 0, pz = 0, n = 0; for (const [l, q] of RUMPF) { const u = x + s * l - c * q, o = z + c * l + s * q; if (!frei(u, o)) { const dx = x - u, dz = z - o, d = Math.hypot(dx, dz); px += dx / d; pz += dz / d; n++; if (q) { px += c * q * 1.6; pz -= s * q * 1.6; } } }
+    let px = 0, pz = 0, n = 0; for (const [l, q] of tret ? Tretboot.RUMPF : RUMPF) { const u = x + s * l - c * q, o = z + c * l + s * q; if (!frei(u, o)) { const dx = x - u, dz = z - o, d = Math.hypot(dx, dz); px += dx / d; pz += dz / d; n++; if (q) { px += c * q * 1.6; pz -= s * q * 1.6; } } }
     if (n) { const d = Math.hypot(px, pz) || 1, k = Math.max(1.1, Math.abs(R.v) * 1.15) * dt, ux = x + px / d * k, uz = z + pz / d * k; R.v *= 1 - Math.min(1, dt * 2.6); if (frei(ux, uz)) { x = ux; z = uz; } if (w > 1.3 && !R.streift) { R.stoesse++; Klang.platsch && Klang.platsch(.7); } R.streift = true; } else R.streift = false;
     if (!frei(x, z)) { if (frei(R.x, R.z) || !nass(x, z)) { x = R.x; z = R.z; R.v *= -.15; } } if (S.vonGrenze(x, z) > 0 && S.vonGrenze(x, z) > S.vonGrenze(R.x, R.z)) { x = R.x; z = R.z; R.v = 0; if (performance.now() > warnung) { warnung = performance.now() + 4000; S.melde('Hier hört Mülheim auf'); } }
     R.weg += Math.hypot(x - R.x, z - R.z); R.x = x; R.z = z; const h = pegelHier(x, z, pegel); if (Math.abs(h - pegel) < .9) pegel += klemm(h - pegel, -dt * .2, dt * .2); R.y += (Math.max(pegel, Math.min(H(x, z), pegel + .3)) - R.y) * Math.min(1, dt * 5); R.hub = 0; R.deck = R.unten = false; R.nick = 0; R.neig += (klemm(-rate * w * .05, -.09, .09) - R.neig) * Math.min(1, dt * 4); R.steht = w < .2; R.brems = false; R.gleitet = 0;
     if (Math.abs(R.lenk) > .25) seite = R.lenk > 0 ? -1 : 1; // gepaddelt wird auf der Seite gegenüber der Kurve
     R.art = gas || Math.abs(R.lenk) > .3 && !brems ? 1 : brems ? v > .3 ? 2 : rueck && v <= .12 ? -1 : 0 : 0; R.kraft = kraft; R.tritt = 0; return true;
   }
-  const kode = R => 10 + (R.art === 1 ? 1 : R.art === -1 ? 2 : R.art === 2 ? 3 : 0) + (seite > 0 ? .5 : 0); // für die Mitfahrenden, anstelle des Tretens
+  const kode = R => (tret ? 14 : 10) + (R.art === 1 ? 1 : R.art === -1 ? 2 : R.art === 2 ? 3 : 0) + (seite > 0 ? .5 : 0); // für die Mitfahrenden, anstelle des Tretens
 
   function bild(dt, R, zt, faehrt) {
     ringeMalen(dt); if (wechsel) { wechsel.t += dt; if (wechsel.dann && wechsel.t > .32) { const f = wechsel.dann; wechsel.dann = null; f(); } if (wechsel && !wechsel.dann && wechsel.t > .5 && fertigUm(R.x, R.z, 20)) { vorhang.style.opacity = 0; wechsel = null; } }
     for (const s of STEGE) { const w = Math.hypot(s.x - R.x, s.z - R.z); if (w > 620) { if (s.g) s.g.visible = false; continue; } if (!s.g) { if (!fertigUm(s.x, s.z, 30) || !Flotte.A) continue; stegBauen(s); } s.g.visible = true; if (s.von && !an && w > 60) s.von = false; s.kahn.visible = !s.von && !(an && Math.hypot(s.liegt[0] - R.x, s.liegt[1] - R.z) < 5); }
     if (an) {
-      if (boot && boot.wahl !== MeinRad.wahl.join()) { boot.abbauen(); boot = bauen(Mit.ich ? Mit.ich.nr : 0, MeinRad.bau(MeinRad.wahl)); boot.wahl = MeinRad.wahl.join(); }
+      if (boot && boot.wahl !== MeinRad.wahl.join()) { boot.abbauen(); boot = neuesBoot(); }
       const taucht = boot.malen(dt, R.x, R.y, R.z, R.kurs, R.neig, R.v, faehrt && !wechsel ? R.art || 0 : 0, seite, R.kraft ? 1.8 : 1); if (taucht && Klang.platsch) Klang.platsch(R.kraft ? .9 : .6); if (!faehrt || wechsel) return;
-      for (const T of TRAGEN) for (const [p, hinab] of [[T.o, true], [T.u, false]]) if (Math.hypot(p[0] - R.x, p[1] - R.z) < 26 && Math.abs(H(p[0], p[1]) - pegel) < .4) { Tun.biete(`${T.n}: Boot umtragen`, () => tragen(T, hinab, R), -2); return; }
-      if ((landTakt -= dt) < 0) { landTakt = .5; land = Math.abs(R.v) < 2.2 ? ufer(R) : null; } if (land) Tun.biete('Aussteigen', () => aussteigen(R), -1);
+      if (!tret) for (const T of TRAGEN) for (const [p, hinab] of [[T.o, true], [T.u, false]]) if (Math.hypot(p[0] - R.x, p[1] - R.z) < 26 && Math.abs(H(p[0], p[1]) - pegel) < .4) { Tun.biete(`${T.n}: Boot umtragen`, () => tragen(T, hinab, R), -2); return; }
+      if (tret) land = null; else if ((landTakt -= dt) < 0) { landTakt = .5; land = Math.abs(R.v) < 2.2 ? ufer(R) : null; } if (land) Tun.biete('Aussteigen', () => aussteigen(R), -1);
       for (const F of [Flotte.A, Flotte.B]) { if (F.x == null || !(F.v > .5)) continue; const dx = R.x - F.x, dz = R.z - F.z, s = Math.sin(F.kurs), c = -Math.cos(F.kurs), vor = (dx * s + dz * c) * (F.rueck ? -1 : 1), quer = Math.abs(dx * -c + dz * s); if (vor > 0 && vor < 95 && quer < 7 && performance.now() > warnung) { warnung = performance.now() + 14000; S.melde('Ein Schiff kommt, fahr zur Seite'); Klang.horn && Klang.horn(vor); } }
       return;
     }
@@ -170,11 +173,11 @@ const Kanu = (() => {
   }
   /** Vom Menü aus: an den Steg am Wasserbahnhof */
   const start = () => { const s = STEGE[0]; return [s.x, s.z, s.w]; }, losfahren = R => einsteigen(STEGE[0], R);
-  function titel(R) { let b = null, bd = 1e9; for (const [n, x, z] of ORTE) { const d = Math.hypot(x - R.x, z - R.z); if (d < bd) { bd = d; b = n; } } return ['Kanu auf der Ruhr', b]; }
+  function titel(R) { let b = null, bd = 1e9; for (const [n, x, z] of ORTE) { const d = Math.hypot(x - R.x, z - R.z); if (d < bd) { bd = d; b = n; } } return [tret ? 'Tretboot auf der Ruhr' : 'Kanu auf der Ruhr', b]; }
 
   // ---------- Mitfahrende im Kanu
   /** Statt des Rades eines Mitfahrenden; k: übertragener Kode */
-  function freund(a, dt, x, y, z, kurs, neig, v, k, nah) { if (!a.kanu) { if (!nah) return; a.kanu = bauen(a.nr, a.bau); a.kanu.wahl = a.radwahl + a.nr; } if (a.kanu.wahl !== a.radwahl + a.nr) { a.kanu.abbauen(); a.kanu = null; return; } a.kanu.g.visible = nah; const n = Math.floor(k) - 10; a.kanu.malen(dt, x, y, z, kurs, neig, v, n === 1 ? 1 : n === 2 ? -1 : n === 3 ? 2 : 0, k % 1 > .25 ? 1 : -1); }
+  function freund(a, dt, x, y, z, kurs, neig, v, k, nah) { const t = k >= 14, wahl = a.radwahl + a.nr + t; if (!a.kanu) { if (!nah) return; a.kanu = (t ? Tretboot.bauen : bauen)(a.nr, a.bau); a.kanu.wahl = wahl; } if (a.kanu.wahl !== wahl) { a.kanu.abbauen(); a.kanu = null; return; } a.kanu.g.visible = nah; const n = Math.floor(k) - (t ? 14 : 10); a.kanu.malen(dt, x, y, z, kurs, neig, v, n === 1 ? 1 : n === 2 ? -1 : n === 3 ? 2 : 0, k % 1 > .25 ? 1 : -1); }
   const freundWeg = a => { if (a.kanu) { a.kanu.abbauen(); a.kanu = null; } };
-  return { schritt, bild, abbrechen, blende, start, losfahren, einsteigen, titel, kode, freund, freundWeg, frei, passt, nass, bauen, spur, STEGE, TRAGEN, anbinden: s => { S = s; }, zeigen: j => { if (boot) boot.g.visible = j; }, get an() { return an; }, get land() { return land; }, get wechselt() { return !!wechsel; }, get boot() { return boot; }, get pegel() { return pegel; } };
+  return { schritt, bild, abbrechen, blende, start, losfahren, einsteigen, titel, kode, freund, freundWeg, frei, passt, nass, bauen, spur, STEGE, TRAGEN, anbinden: s => { S = s; }, ausleihen, zeigen: j => { sichtbar = j; if (boot) boot.g.visible = j; }, get sichtbar() { return sichtbar; }, get tret() { return an && tret; }, get an() { return an; }, get land() { return land; }, get wechselt() { return !!wechsel; }, get boot() { return boot; }, get pegel() { return pegel; } };
 })();
