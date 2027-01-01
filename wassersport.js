@@ -203,5 +203,5 @@ const Wassersport = (() => {
   function besatzung(R) { if (mine.length) { gruppe().leeren(R.x, R.z); for (const B of mine) if (B.da && B.g.visible) B.leute(leute); leute.fertig(); } else if (leute && leute.n) { leute.leeren(R.x, R.z); leute.fertig(); } }
   /** Vom Menü aus */
   const start = a => { const [x, z, sx, sz] = ort(S0 + BRETT[a][2], -45.6); return [x, z, Math.atan2(sx, -sz)]; };
-  return { bild, besatzung, blockt, start, losfahren, landen, sturz, wege, stegort, Gischt, KURS, anbinden: s => { S = s; }, get zug() { return Z; }, get bojen() { return bojen; }, get lauf() { return lauf; }, get steg() { return steht; } };
+  return { /** Formen für andere Fahrzeuge */ bau: { kiste, rohr, kugel, haut, netz, schlauch }, bild, besatzung, blockt, start, losfahren, landen, sturz, wege, stegort, Gischt, KURS, anbinden: s => { S = s; }, get zug() { return Z; }, get bojen() { return bojen; }, get lauf() { return lauf; }, get steg() { return steht; } };
 })();

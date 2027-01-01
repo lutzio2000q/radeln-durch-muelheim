@@ -9,7 +9,7 @@ const Menue = (() => {
   const AUSFLUEGE = [
     ['Auf dem Wasser', ['Weiße Flotte', 'an Bord auf der Ruhr', 'schiff', 'mitschiff'], ['Kanu', 'auf der Ruhr paddeln', 'kanu', 'mitkanu'], ['Tretboot', 'vom Stadthafen los', 'tret', 'mittret'], ['Stand-up-Paddeln', 'bloß nicht wackeln', 'sup', 'mitsup'], ['Drachenboot', '250 m im Takt', 'drache', 'mitdrache'], ['Jetski', 'mit Vollgas um die Bojen', 'jet', 'mitjet'], ['Wasserski', 'hinter dem Motorboot', 'ski', 'mitski'], ['Bananenboot', 'zu fünft festhalten', 'banane', 'mitbanane']],
     ['In der Luft', ['Luftschiff', 'über die Stadt', 'flug', 'mitfliegen'], ['Ballonfahrt', 'mit dem Wind', 'ballon', 'mitballon']],
-    ['An Land', ['U 18', 'als Gast oder Fahrer', 'u18', 'mitbahn'], ['Robotaxi', 'Stadtrundfahrt', 'robo', 'mitrobo'], ['Trecker', 'über die Felder', 'trecker', 'mittrecker']]];
+    ['An Land', ['U 18', 'als Gast oder Fahrer', 'u18', 'mitbahn'], ['Robotaxi', 'Stadtrundfahrt', 'robo', 'mitrobo'], ['Trecker', 'über die Felder', 'trecker', 'mittrecker'], ['Schlittenfahren', 'durch den Schnee', 'schlitten', 'mitschlitten']]];
   const neu = (art, was = {}, ...drin) => { const e = Object.assign(document.createElement(art), was); e.append(...drin); return e; };
   const tafel = (id, text, wert) => { const e = $(id); if (!e) return; e.children[0].textContent = text; e.children[1].textContent = wert || ''; };
 

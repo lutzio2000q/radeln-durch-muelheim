@@ -3,10 +3,10 @@
 const Foto = (() => {
   const $ = i => document.getElementById(i), finger = new Map(); let S, an = false, w = 0, neig = .16, weit = 5, hoch = 0, mitRad = true, bild = null, url = '';
   function auf() {
-    if (an || !S.unterwegs()) return; an = true; S.halt(); w = S.R.kurs + 2.5; neig = .16; const W = Fahrgast.dabei; weit = W ? W.blick[0][0] : Trecker.an ? 9.5 : MeinRad.jetzt.vorn ? 5.8 : 4.8; hoch = 0; $('hud').hidden = true; $('foto').hidden = false; $('f-bild').hidden = true; zeigen();
+    if (an || !S.unterwegs()) return; an = true; S.halt(); w = S.R.kurs + 2.5; neig = .16; const W = Fahrgast.dabei; weit = W ? W.blick[0][0] : Trecker.fahr ? Trecker.fahr.kam.nah : Trecker.an ? 9.5 : MeinRad.jetzt.vorn ? 5.8 : 4.8; hoch = 0; $('hud').hidden = true; $('foto').hidden = false; $('f-bild').hidden = true; zeigen();
   }
   function zu() { if (!an) return; an = false; finger.clear(); weglegen(); $('foto').hidden = true; $('hud').hidden = false; S.halt(); }
-  const zeigen = () => { $('f-rad').textContent = (mitRad ? 'Ohne ' : 'Mit ') + (Kanu.an ? 'Kanu' : Trecker.an ? 'Trecker' : 'Rad'); };
+  const zeigen = () => { $('f-rad').textContent = (mitRad ? 'Ohne ' : 'Mit ') + (Kanu.an ? 'Kanu' : Trecker.an ? Trecker.fahr ? Trecker.fahr.name : 'Trecker' : 'Rad'); };
   /** Kamera um das Rad; true: Der Fotomodus bestimmt das Bild */
   function kamera(kam, R, boden) {
     if (!an) return false; const c = Math.cos(neig), W = Fahrgast.dabei, [mx, my, mz] = W ? W.mitte() : [R.x, R.y + R.hub, R.z], y0 = my + (W ? W.auge ?? 1.6 : 1.05) + hoch; // unterwegs mit Bus, Bahn, Schiff oder Luftschiff kreist die Kamera um das Fahrzeug
